@@ -15,7 +15,7 @@
   body {
     background-color: #09090B;
     color: #F8FAFC;
-    font-family: var(--font-vazirmatn), system-ui, -apple-system, sans-serif;
+    font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
     font-feature-settings: "ss01" 1, "tnum" 1;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
