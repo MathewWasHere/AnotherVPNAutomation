@@ -120,8 +120,10 @@ let memoryOrders: VpnOrder[] | null = null;
 
 async function getCloudflareKV(): Promise<KVLike | null> {
   try {
-    const cf = (await import("cloudflare:workers")) as { env?: { ORDERS_KV?: KVLike } };
-    return cf.env?.ORDERS_KV ?? null;
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const ctx = await getCloudflareContext({ async: true });
+    const env = ctx.env as unknown as { ORDERS_KV?: KVLike } | undefined;
+    return env?.ORDERS_KV ?? null;
   } catch {
     return null;
   }

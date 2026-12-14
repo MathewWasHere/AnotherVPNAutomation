@@ -8,16 +8,16 @@
     "start": "next start",
     "lint": "next lint",
     "dev:vinext": "vite dev --port 3001",
-    "build:vinext": "vite build",
-    "start:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy"
+    "build:vinext": "opennextjs-cloudflare build",
+    "start:vinext": "wrangler dev",
+    "deploy:vinext": "wrangler deploy"
   },
   "dependencies": {
     "@vinext/cloudflare": "^1.5.1",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^12.6.3",
     "lucide-react": "^0.511.0",
-    "next": "15.3.3",
+    "next": "^15.5.29",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.14.1",
