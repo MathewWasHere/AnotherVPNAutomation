@@ -1,0 +1,103 @@
+import type { VpnOrder } from "./orders-store";
+import { formatToman, toPersianDigits } from "./format";
+
+function buildOrderCaption(order: VpnOrder): string {
+  const typeLabel = order.orderType === "renewal" ? "تمدید اشتراک" : "سرویس جدید";
+  const lines = [
+    `📥 <b>سفارش جدید ${order.orderCode}</b>`,
+    `• نوع: ${typeLabel}`,
+    `• پلن: ${order.planName} (${order.trafficLabel})`,
+    `• مدت: ${toPersianDigits(order.durationMonths)} ماهه`,
+    `• مبلغ: <b>${formatToman(order.amountToman)} تومان</b>`,
+  ];
+  if (order.existingSubCode) {
+    lines.push(`• کد اشتراک قبلی: <code>${order.existingSubCode}</code>`);
+  }
+  if (order.customerContact) {
+    lines.push(`• ارتباط مشتری: ${order.customerContact}`);
+  }
+  return lines.join("\n");
+}
+
+function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
+  const match = /^data:(image\/(jpeg|jpg|png|webp));base64,(.+)$/i.exec(dataUrl);
+  if (!match) return null;
+  const mime = match[1];
+  const ext = match[2] === "jpeg" ? "jpg" : match[2];
+  const buffer = Buffer.from(match[3], "base64");
+  return { blob: new Blob([buffer], { type: mime }), ext };
+}
+
+export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolean; error?: string }> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+
+  if (!token || !chatId) {
+    return { ok: false, error: "Telegram credentials missing" };
+  }
+
+  const caption = buildOrderCaption(order);
+  const parsed = dataUrlToBlob(order.receiptDataUrl);
+
+  try {
+    if (parsed) {
+      const form = new FormData();
+      form.append("chat_id", chatId);
+      form.append("photo", parsed.blob, `receipt-${order.orderCode}.${parsed.ext}`);
+      form.append("caption", caption);
+      form.append("parse_mode", "HTML");
+
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+        method: "POST",
+        body: form,
+      });
+      if (res.ok) return { ok: true };
+    }
+
+    const fallbackRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: caption,
+        parse_mode: "HTML",
+      }),
+    });
+
+    if (!fallbackRes.ok) {
+      const errText = await fallbackRes.text();
+      return { ok: false, error: errText };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Telegram error" };
+  }
+}
+
+export async function notifyAdminOrderApproved(order: VpnOrder): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!token || !chatId) return;
+
+  const text = [
+    `✅ <b>سفارش ${order.orderCode} تایید شد</b>`,
+    `• پلن: ${order.planName} (${toPersianDigits(order.durationMonths)} ماهه)`,
+    order.subscriptionUrl ? `• لینک: <code>${order.subscriptionUrl}</code>` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+      }),
+    });
+  } catch {
+    // Non-blocking notification
+  }
+}

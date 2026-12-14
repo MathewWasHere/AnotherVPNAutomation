@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #09090B;
+  --bg-elevated: #111216;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --accent-emerald: #10B981;
+  --accent-amber: #F59E0B;
+  --text-slate: #94A3B8;
+  --text-crisp: #F8FAFC;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #09090B;
+    color: #F8FAFC;
+    font-family: var(--font-vazirmatn), system-ui, -apple-system, sans-serif;
+    font-feature-settings: "ss01" 1, "tnum" 1;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  * {
+    font-feature-settings: "ss01" 1, "tnum" 1;
+  }
+}
+
+.ambient-bg {
+  background:
+    radial-gradient(70% 35% at 50% 0%, rgba(16, 185, 129, 0.07) 0%, rgba(99, 102, 241, 0.03) 45%, rgba(9, 9, 11, 0) 100%),
+    #09090B;
+}
+
+.surface-card {
+  background-color: #111216;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.glass-card {
+  background-color: rgba(17, 18, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.pb-safe {
+  padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 25%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.03) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
