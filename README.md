@@ -81,8 +81,17 @@ npm run start
 
 ---
 
-## Deployment Note
+## Deployment on Cloudflare Workers
 
-This project uses Next.js Server API Routes (`/api/orders`, `/api/orders/[id]`) and server-side secrets (`TELEGRAM_BOT_TOKEN`, `PASARGUARD_API_KEY`).
-- **GitHub Actions** (`.github/workflows/ci.yml`) automatically typechecks and builds the app on every push to `main`.
-- **GitHub Pages** only supports static files and cannot run Node.js API routes or keep secrets private—deploy to **Vercel**, **Railway**, or a **Node.js VPS** with the environment variables above.
+This project is pre-configured with **vinext** (`cloudflare.config.ts` + `vite.config.ts`) and **Cloudflare KV** (`ORDERS_KV` binding) so it runs natively on Cloudflare Workers:
+
+1. Connect `MathewWasHere/AnotherVPNAutomation` (`main`) in **Cloudflare Dashboard → Workers & Pages → Create → Import a repository**.
+2. Build & Deploy commands:
+   - **Build command:** `npm run build:vinext`
+   - **Deploy command:** `npm run deploy:vinext`
+3. Bind a **KV Namespace** named `ORDERS_KV` (or let `cf` / `vinext-cloudflare deploy` provision `pars-vpn-orders` automatically).
+4. Add your environment secrets in **Settings → Variables and Secrets**:
+   - `TELEGRAM_BOT_TOKEN`
+   - `TELEGRAM_ADMIN_CHAT_ID`
+   - `PASARGUARD_API_KEY`
+   - `PASARGUARD_BASE_URL`

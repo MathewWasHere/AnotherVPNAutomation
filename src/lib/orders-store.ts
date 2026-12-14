@@ -1,7 +1,3 @@
-import { promises as fs } from "fs";
-import path from "path";
-import crypto from "crypto";
-
 export type OrderStatus = "pending" | "approved" | "rejected";
 export type OrderType = "new" | "renewal";
 
@@ -26,6 +22,17 @@ export interface VpnOrder {
   updatedAt: string;
 }
 
+interface KVLike {
+  get<T = unknown>(key: string, type: "json"): Promise<T | null>;
+  put(key: string, value: string): Promise<void>;
+}
+
+function randomHex(byteLength: number): string {
+  const bytes = new Uint8Array(byteLength);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function makeSampleReceiptSvg(amountText: string, refNo: string, timeText: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="720" viewBox="0 0 540 720">
     <defs>
@@ -43,9 +50,9 @@ function makeSampleReceiptSvg(amountText: string, refNo: string, timeText: strin
     <text x="460" y="330" text-anchor="end" fill="#94A3B8" font-family="Tahoma, sans-serif" font-size="18">بانک مقصد</text>
     <text x="80" y="330" text-anchor="start" fill="#F8FAFC" font-family="Tahoma, sans-serif" font-size="18">بلوبانک سامان</text>
     <text x="460" y="385" text-anchor="end" fill="#94A3B8" font-family="Tahoma, sans-serif" font-size="18">به نام</text>
-    <text x="80" y="385" text-anchor="start" fill="#F8FAFC" font-family="Tahoma, sans-serif" font-size="18">آرین محمدی</text>
+    <text x="80" y="385" text-anchor="start" fill="#F8FAFC" font-family="Tahoma, sans-serif" font-size="18">قاسم‌پور</text>
     <text x="460" y="440" text-anchor="end" fill="#94A3B8" font-family="Tahoma, sans-serif" font-size="18">شماره کارت مقصد</text>
-    <text x="80" y="440" text-anchor="start" fill="#F8FAFC" font-family="Tahoma, sans-serif" font-size="18">6219-8610-****-8371</text>
+    <text x="80" y="440" text-anchor="start" fill="#F8FAFC" font-family="Tahoma, sans-serif" font-size="18">6219-8619-****-7211</text>
     <text x="460" y="495" text-anchor="end" fill="#94A3B8" font-family="Tahoma, sans-serif" font-size="18">کد پیگیری</text>
     <text x="80" y="495" text-anchor="start" fill="#10B981" font-family="Tahoma, sans-serif" font-size="18">${refNo}</text>
     <text x="460" y="550" text-anchor="end" fill="#94A3B8" font-family="Tahoma, sans-serif" font-size="18">زمان تراکنش</text>
@@ -108,42 +115,72 @@ const SEED_ORDERS: VpnOrder[] = [
   },
 ];
 
-const DATA_DIR = path.join(process.cwd(), ".data");
-const DATA_FILE = path.join(DATA_DIR, "orders.json");
-
+const KV_KEY = "orders_list";
 let memoryOrders: VpnOrder[] | null = null;
 
-async function readOrdersFromDisk(): Promise<VpnOrder[]> {
+async function getCloudflareKV(): Promise<KVLike | null> {
+  try {
+    const cf = (await import("cloudflare:workers")) as { env?: { ORDERS_KV?: KVLike } };
+    return cf.env?.ORDERS_KV ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function readOrders(): Promise<VpnOrder[]> {
+  const kv = await getCloudflareKV();
+  if (kv) {
+    const stored = await kv.get<VpnOrder[]>(KV_KEY, "json");
+    if (Array.isArray(stored)) return stored;
+    await kv.put(KV_KEY, JSON.stringify(SEED_ORDERS));
+    return [...SEED_ORDERS];
+  }
+
   if (memoryOrders) return memoryOrders;
   try {
-    const raw = await fs.readFile(DATA_FILE, "utf8");
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const dataFile = path.join(process.cwd(), ".data", "orders.json");
+    const raw = await fs.readFile(dataFile, "utf8");
     const parsed = JSON.parse(raw) as VpnOrder[];
     memoryOrders = Array.isArray(parsed) ? parsed : [...SEED_ORDERS];
     return memoryOrders;
   } catch {
     memoryOrders = [...SEED_ORDERS];
-    await writeOrdersToDisk(memoryOrders);
+    await writeOrders(memoryOrders);
     return memoryOrders;
   }
 }
 
-async function writeOrdersToDisk(orders: VpnOrder[]): Promise<void> {
+async function writeOrders(orders: VpnOrder[]): Promise<void> {
+  const kv = await getCloudflareKV();
+  if (kv) {
+    await kv.put(KV_KEY, JSON.stringify(orders));
+    return;
+  }
+
   memoryOrders = orders;
   try {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(DATA_FILE, JSON.stringify(orders, null, 2), "utf8");
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const dataDir = path.join(process.cwd(), ".data");
+    const dataFile = path.join(dataDir, "orders.json");
+    await fs.mkdir(dataDir, { recursive: true });
+    await fs.writeFile(dataFile, JSON.stringify(orders, null, 2), "utf8");
   } catch {
     // Fallback to in-memory if filesystem is read-only
   }
 }
 
 export async function listOrders(): Promise<VpnOrder[]> {
-  const orders = await readOrdersFromDisk();
-  return [...orders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const orders = await readOrders();
+  return [...orders].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 }
 
 export async function getOrderById(id: string): Promise<VpnOrder | undefined> {
-  const orders = await readOrdersFromDisk();
+  const orders = await readOrders();
   return orders.find((o) => o.id === id);
 }
 
@@ -161,9 +198,9 @@ export interface CreateOrderInput {
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<VpnOrder> {
-  const orders = await readOrdersFromDisk();
+  const orders = await readOrders();
   const now = new Date().toISOString();
-  const id = `ord_${crypto.randomBytes(6).toString("hex")}`;
+  const id = `ord_${randomHex(6)}`;
   const numCode = 4830 + orders.length;
   const order: VpnOrder = {
     id,
@@ -183,7 +220,7 @@ export async function createOrder(input: CreateOrderInput): Promise<VpnOrder> {
     updatedAt: now,
   };
   const updated = [order, ...orders];
-  await writeOrdersToDisk(updated);
+  await writeOrders(updated);
   return order;
 }
 
@@ -193,7 +230,7 @@ export async function updateOrderStatus(
   rejectionReason?: string,
   overrideSubscriptionUrl?: string
 ): Promise<VpnOrder | null> {
-  const orders = await readOrdersFromDisk();
+  const orders = await readOrders();
   const idx = orders.findIndex((o) => o.id === id);
   if (idx === -1) return null;
 
@@ -202,8 +239,8 @@ export async function updateOrderStatus(
 
   let updatedOrder: VpnOrder;
   if (action === "approve") {
-    const token = crypto.randomBytes(8).toString("hex");
-    const refSuffix = crypto.randomBytes(2).toString("hex").toUpperCase();
+    const token = randomHex(8);
+    const refSuffix = randomHex(2).toUpperCase();
     updatedOrder = {
       ...existing,
       status: "approved",
@@ -219,13 +256,14 @@ export async function updateOrderStatus(
     updatedOrder = {
       ...existing,
       status: "rejected",
-      rejectionReason: rejectionReason?.trim() || "تصویر فیش ناخوانا است یا مبلغ مطابقت ندارد.",
+      rejectionReason:
+        rejectionReason?.trim() || "تصویر فیش ناخوانا است یا مبلغ مطابقت ندارد.",
       updatedAt: now,
     };
   }
 
   const nextOrders = [...orders];
   nextOrders[idx] = updatedOrder;
-  await writeOrdersToDisk(nextOrders);
+  await writeOrders(nextOrders);
   return updatedOrder;
 }

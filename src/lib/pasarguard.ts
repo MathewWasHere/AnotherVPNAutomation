@@ -1,4 +1,5 @@
 import type { VpnOrder } from "./orders-store";
+import { getEnvVar } from "./env";
 
 export interface PasarguardResult {
   synced: boolean;
@@ -16,8 +17,10 @@ const PLAN_DATA_LIMIT_BYTES: Record<string, number> = {
 export async function provisionPasarguardUser(
   order: VpnOrder
 ): Promise<PasarguardResult> {
-  const baseUrl = process.env.PASARGUARD_BASE_URL?.trim().replace(/\/+$/, "");
-  const apiKey = process.env.PASARGUARD_API_KEY?.trim();
+  const baseUrl = (await getEnvVar("PASARGUARD_BASE_URL"))
+    ?.trim()
+    .replace(/\/+$/, "");
+  const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
 
   if (!baseUrl || !apiKey) {
     return {

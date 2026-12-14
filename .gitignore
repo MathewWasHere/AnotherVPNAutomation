@@ -5,3 +5,6 @@ node_modules/
 .env*.local
 tsconfig.tsbuildinfo
 
+/dist/
+.vinext/
+.cloudflare/

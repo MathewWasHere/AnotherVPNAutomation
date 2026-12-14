@@ -1,5 +1,6 @@
 import type { VpnOrder } from "./orders-store";
 import { formatToman, toPersianDigits } from "./format";
+import { getEnvVar } from "./env";
 
 function buildOrderCaption(order: VpnOrder): string {
   const typeLabel = order.orderType === "renewal" ? "تمدید اشتراک" : "سرویس جدید";
@@ -29,8 +30,8 @@ function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
 }
 
 export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolean; error?: string }> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
+  const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
 
   if (!token || !chatId) {
     return { ok: false, error: "Telegram credentials missing" };
@@ -75,8 +76,8 @@ export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolea
 }
 
 export async function notifyAdminOrderApproved(order: VpnOrder): Promise<void> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
+  const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
   if (!token || !chatId) return;
 
   const text = [
