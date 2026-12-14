@@ -137,19 +137,24 @@ async function readOrders(): Promise<VpnOrder[]> {
   }
 
   if (memoryOrders) return memoryOrders;
-  try {
-    const fs = await import("node:fs/promises");
-    const path = await import("node:path");
-    const dataFile = path.join(process.cwd(), ".data", "orders.json");
-    const raw = await fs.readFile(dataFile, "utf8");
-    const parsed = JSON.parse(raw) as VpnOrder[];
-    memoryOrders = Array.isArray(parsed) ? parsed : [...SEED_ORDERS];
-    return memoryOrders;
-  } catch {
-    memoryOrders = [...SEED_ORDERS];
-    await writeOrders(memoryOrders);
-    return memoryOrders;
+  if (typeof process !== "undefined" && process.versions?.node) {
+    try {
+      const fsMod = "node:fs/promises";
+      const pathMod = "node:path";
+      const fs = await import(/* @vite-ignore */ fsMod);
+      const path = await import(/* @vite-ignore */ pathMod);
+      const dataFile = path.join(process.cwd(), ".data", "orders.json");
+      const raw = await fs.readFile(dataFile, "utf8");
+      const parsed = JSON.parse(raw) as VpnOrder[];
+      memoryOrders = Array.isArray(parsed) ? parsed : [...SEED_ORDERS];
+      return memoryOrders;
+    } catch {
+      // fall through
+    }
   }
+  memoryOrders = [...SEED_ORDERS];
+  await writeOrders(memoryOrders);
+  return memoryOrders;
 }
 
 async function writeOrders(orders: VpnOrder[]): Promise<void> {
@@ -160,15 +165,19 @@ async function writeOrders(orders: VpnOrder[]): Promise<void> {
   }
 
   memoryOrders = orders;
-  try {
-    const fs = await import("node:fs/promises");
-    const path = await import("node:path");
-    const dataDir = path.join(process.cwd(), ".data");
-    const dataFile = path.join(dataDir, "orders.json");
-    await fs.mkdir(dataDir, { recursive: true });
-    await fs.writeFile(dataFile, JSON.stringify(orders, null, 2), "utf8");
-  } catch {
-    // Fallback to in-memory if filesystem is read-only
+  if (typeof process !== "undefined" && process.versions?.node) {
+    try {
+      const fsMod = "node:fs/promises";
+      const pathMod = "node:path";
+      const fs = await import(/* @vite-ignore */ fsMod);
+      const path = await import(/* @vite-ignore */ pathMod);
+      const dataDir = path.join(process.cwd(), ".data");
+      const dataFile = path.join(dataDir, "orders.json");
+      await fs.mkdir(dataDir, { recursive: true });
+      await fs.writeFile(dataFile, JSON.stringify(orders, null, 2), "utf8");
+    } catch {
+      // Fallback to in-memory if filesystem is read-only
+    }
   }
 }
 

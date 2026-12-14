@@ -5,6 +5,7 @@ export default defineConfig({
     name: "pars-vpn-fintech",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-14",
+    compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
