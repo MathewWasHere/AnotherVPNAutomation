@@ -101,7 +101,7 @@ export function CheckoutFlow() {
           </h1>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] px-2.5 py-0.5 text-[11px] font-medium text-[#94A3B8]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            تحویل آنی
+            تحویل زیر ۲ دقیقه
           </span>
         </div>
 
@@ -129,8 +129,8 @@ export function CheckoutFlow() {
               <div className="surface-card rounded-xl p-1 grid grid-cols-2 gap-1">
                 {(
                   [
-                    { id: "new", label: "سرویس جدید" },
-                    { id: "renewal", label: "تمدید اشتراک" },
+                    { id: "new", label: "اشتراک جدید" },
+                    { id: "renewal", label: "تمدید اکانت" },
                   ] as const
                 ).map((item) => {
                   const active = orderType === item.id;
@@ -167,7 +167,7 @@ export function CheckoutFlow() {
                   type="text"
                   value={existingSubCode}
                   onChange={(e) => setExistingSubCode(e.target.value)}
-                  placeholder="کد اشتراک فعلی (اختیاری)"
+                  placeholder="کد اشتراک قبلیت (اگه داری)"
                   className="w-full rounded-xl bg-[#111216] border border-white/[0.08] focus:border-[#10B981]/60 focus:outline-none px-3.5 py-2.5 text-xs text-[#F8FAFC] placeholder:text-[#94A3B8]/50"
                 />
               )}
@@ -176,11 +176,11 @@ export function CheckoutFlow() {
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#94A3B8]">
-                    مدت اشتراک
+                    چند ماهه می‌خوای؟
                   </span>
                   {activePricing.discount > 0 && (
                     <span className="text-[11px] font-bold text-[#10B981] tabular-nums">
-                      {formatToman(activePricing.discount)} تومان تخفیف
+                      {formatToman(activePricing.discount)} تومان سود می‌کنی
                     </span>
                   )}
                 </div>
@@ -328,7 +328,7 @@ export function CheckoutFlow() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-0.5">
                   <span className="text-xs font-medium text-[#94A3B8]">
-                    کارت مقصد (لمس برای کپی)
+                    کارت به کارت کن (بزن روش کپی شه)
                   </span>
                 </div>
                 <BankCard onCopied={() => showToast("شماره کارت کپی شد ✓")} />
@@ -337,7 +337,7 @@ export function CheckoutFlow() {
               {/* Receipt Uploader */}
               <div className="space-y-2">
                 <span className="text-xs font-medium text-[#94A3B8] px-0.5 block">
-                  تصویر فیش واریزی
+                  عکس فیش واریزی رو بفرست
                 </span>
                 <ReceiptUploader value={receipt} onChange={setReceipt} />
               </div>
@@ -347,7 +347,7 @@ export function CheckoutFlow() {
                 type="text"
                 value={customerContact}
                 onChange={(e) => setCustomerContact(e.target.value)}
-                placeholder="آیدی تلگرام یا شماره تماس (اختیاری)"
+                placeholder="آیدی تلگرام یا شماره‌ت (اختیاری)"
                 className="w-full rounded-xl bg-[#111216] border border-white/[0.08] focus:border-[#10B981]/60 focus:outline-none px-3.5 py-3 text-xs text-[#F8FAFC] placeholder:text-[#94A3B8]/50"
               />
 
@@ -430,7 +430,7 @@ export function CheckoutFlow() {
                   </>
                 ) : (
                   <>
-                    <span>ثبت و ارسال فیش</span>
+                    <span>بفرست و تحویل بگیر</span>
                     <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
                   </>
                 )}

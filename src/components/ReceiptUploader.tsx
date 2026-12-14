@@ -58,10 +58,10 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
               <Loader2 className="h-8 w-8 text-[#10B981] animate-spin" />
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-[#F8FAFC]">
-                  در حال بهینه‌سازی تصویر...
+                  داریم حجم عکس رو کم می‌کنیم...
                 </p>
                 <p className="text-xs text-[#94A3B8]">
-                  فشرده‌سازی هوشمند برای ارسال زیر ۱ ثانیه
+                  حتی با نت ضعیف زیر ۱ ثانیه آپلود میشه
                 </p>
               </div>
             </>
@@ -72,10 +72,10 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-bold text-[#F8FAFC]">
-                  آپلود تصویر فیش واریزی
+                  عکس فیش رو انتخاب کن
                 </p>
                 <p className="text-xs text-[#94A3B8]">
-                  برای انتخاب از گالری لمس کنید (فشرده‌سازی خودکار)
+                  گالری باز میشه؛ خودمون حجمش رو کم می‌کنیم
                 </p>
               </div>
             </>
@@ -97,7 +97,7 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
               className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#09090B]/85 border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md hover:border-[#10B981]/50 active:scale-95 transition"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${compressing ? "animate-spin" : ""}`} />
-              <span>تغییر تصویر</span>
+              <span>تغییر عکس</span>
             </button>
           </div>
 

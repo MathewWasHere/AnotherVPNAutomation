@@ -119,7 +119,7 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
           <div className="glass-card rounded-2xl p-4 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-[#F8FAFC] px-1">
               <Smartphone className="h-4 w-4 text-[#10B981]" />
-              <span>افزودن خودکار به اپلیکیشن</span>
+              <span>با یه کلیک تو اپلیکیشن باز کن</span>
             </div>
             {apps.map((app) => (
               <a

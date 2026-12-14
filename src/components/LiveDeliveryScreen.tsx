@@ -114,9 +114,9 @@ export function LiveDeliveryScreen({
               <Check className="h-4 w-4 stroke-[2.5]" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-bold text-[#F8FAFC]">۱. ثبت سفارش ✓</p>
+              <p className="text-sm font-bold text-[#F8FAFC]">۱. سفارشت ثبت شد ✓</p>
               <p className="text-xs text-[#94A3B8]">
-                مبلغ {formatToman(order.amountToman)} تومان با موفقیت ثبت شد
+                فیش {formatToman(order.amountToman)} تومنی با موفقیت رسید دستمون
               </p>
             </div>
           </div>
@@ -146,15 +146,15 @@ export function LiveDeliveryScreen({
                 }`}
               >
                 {isRejected
-                  ? "۲. نیاز به بررسی مجدد فیش"
-                  : "۲. بررسی فیش (معمولاً زیر ۲ دقیقه)"}
+                  ? "۲. فیش نیاز به بررسی داره"
+                  : "۲. داریم فیش رو چک می‌کنیم (زیر ۲ دقیقه)"}
               </p>
               <p className="text-xs text-[#94A3B8]">
                 {isPending
-                  ? "اپراتور در حال تایید واریزی شماست — صفحه را نبندید"
+                  ? "همین الان تایید میشه — صفحه رو نبند"
                   : isApproved
-                  ? "فیش شما تایید شد"
-                  : order.rejectionReason || "لطفاً فیش واضح‌تری ارسال کنید"}
+                  ? "فیش تایید شد ✓"
+                  : order.rejectionReason || "لطفاً یه عکس واضح‌تر بفرست"}
               </p>
             </div>
           </div>
@@ -184,8 +184,8 @@ export function LiveDeliveryScreen({
               </p>
               <p className="text-xs text-[#94A3B8]">
                 {isApproved
-                  ? "اشتراک اختصاصی شما فعال و آماده اتصال است"
-                  : "بلافاصله پس از تایید، لینک و QR Code اینجا ظاهر می‌شود"}
+                  ? "اشتراکت فعاله و آماده‌ست، برو حالشو ببر!"
+                  : "به محض تایید، لینک و QR Code همین‌جا ظاهر میشه"}
               </p>
             </div>
           </div>
@@ -242,7 +242,7 @@ export function LiveDeliveryScreen({
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
                   <h2 className="text-sm font-bold text-[#F8FAFC]">
-                    لینک اشتراک اختصاصی شما
+                    اشتراک اختصاصیت آماده‌ست
                   </h2>
                 </div>
                 <span className="rounded-full bg-[#10B981]/15 border border-[#10B981]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#10B981]">
@@ -308,7 +308,7 @@ export function LiveDeliveryScreen({
                     دوستت رو دعوت کن، ۱۵ روز رایگان بگیر
                   </p>
                   <p className="text-xs text-[#94A3B8] leading-relaxed">
-                    با هر خرید از طریق کد دعوت شما، ۱۵ روز اشتراک هدیه به حساب شما اضافه می‌شود.
+                    با هر دوستی که از لینک تو خرید کنه، ۱۵ روز اشتراک هدیه می‌گیری.
                   </p>
                   <div className="pt-1 flex items-center gap-2">
                     <span
