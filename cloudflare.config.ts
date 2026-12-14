@@ -2,9 +2,9 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
-    name: "pars-vpn-fintech",
+    name: "anothervpnautomation",
     entrypoint: "vinext/server/fetch-handler",
-    compatibilityDate: "2026-12-14",
+    compatibilityDate: "2025-05-01",
     compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",
