@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
 
 export const metadata: Metadata = {
-  title: "پارس‌نت | خرید آنی اشتراک پرسرعت",
-  description: "سرویس اختصاصی بدون قطعی با تحویل آنی، پشتیبانی ۲۴ ساعته و پرداخت امن کارت‌به‌کارت",
+  title: "Another VPN | خرید سریع و آسان اشتراک",
+  description: "اینترنت آزاد، پرسرعت و بدون قطعی با تحویل زیر ۲ دقیقه",
 };
 
 export const viewport: Viewport = {
@@ -11,7 +12,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#09090B",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({
@@ -33,7 +34,8 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-dvh ambient-bg text-[#F8FAFC] antialiased selection:bg-[#10B981]/30 selection:text-[#F8FAFC]">
+      <body className="min-h-dvh bw-canvas text-white antialiased selection:bg-white/25 selection:text-white">
+        <LiquidGlassFilters />
         <div className="mx-auto min-h-dvh w-full max-w-[460px] relative flex flex-col">
           {children}
         </div>

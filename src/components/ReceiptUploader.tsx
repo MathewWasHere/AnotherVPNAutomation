@@ -25,7 +25,7 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
       const compressed = await compressReceiptImage(file);
       onChange(compressed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "خطا در پردازش تصویر");
+      setError(err instanceof Error ? err.message : "خطا در پردازش عکس");
     } finally {
       setCompressing(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -37,7 +37,7 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <input
         ref={inputRef}
         type="file"
@@ -51,39 +51,39 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
           type="button"
           onClick={triggerPicker}
           disabled={compressing}
-          className="w-full min-h-[164px] rounded-2xl border border-dashed border-white/20 bg-[#12141A]/75 hover:border-[#10B981]/60 hover:bg-[#10B981]/[0.04] active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-3 p-5 text-center"
+          className="liquid-glass-bar liquid-glass-rim w-full min-h-[176px] border border-dashed border-white/25 hover:border-white/50 active:scale-[0.985] transition-all flex flex-col items-center justify-center gap-3 p-6 text-center"
         >
           {compressing ? (
             <>
-              <Loader2 className="h-8 w-8 text-[#10B981] animate-spin" />
+              <Loader2 className="h-9 w-9 text-white animate-spin" />
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#F8FAFC]">
+                <p className="text-base font-bold text-white">
                   داریم حجم عکس رو کم می‌کنیم...
                 </p>
-                <p className="text-xs text-[#94A3B8]">
-                  حتی با نت ضعیف زیر ۱ ثانیه آپلود میشه
+                <p className="text-xs text-[#A1A1AA]">
+                  چند لحظه صبر کنید
                 </p>
               </div>
             </>
           ) : (
             <>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981]">
-                <ImagePlus className="h-6 w-6" />
+              <div className="liquid-glass-btn liquid-glass-rim flex h-14 w-14 items-center justify-center text-white">
+                <ImagePlus className="h-7 w-7" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-bold text-[#F8FAFC]">
-                  عکس فیش رو انتخاب کن
+                <p className="text-base font-extrabold text-white">
+                  انتخاب عکس فیش از گالری
                 </p>
-                <p className="text-xs text-[#94A3B8]">
-                  گالری باز میشه؛ خودمون حجمش رو کم می‌کنیم
+                <p className="text-xs text-[#A1A1AA]">
+                  اینجا بزنید تا گالری گوشیتون باز بشه
                 </p>
               </div>
             </>
           )}
         </button>
       ) : (
-        <div className="relative overflow-hidden rounded-2xl glass-card p-2.5">
-          <div className="relative h-48 w-full overflow-hidden rounded-xl bg-black/40">
+        <div className="liquid-glass-bar liquid-glass-rim overflow-hidden p-3">
+          <div className="relative h-52 w-full overflow-hidden rounded-2xl bg-black/80">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={value.dataUrl}
@@ -94,29 +94,27 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
               type="button"
               onClick={triggerPicker}
               disabled={compressing}
-              className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#09090B]/85 border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md hover:border-[#10B981]/50 active:scale-95 transition"
+              className="liquid-glass-btn liquid-glass-rim absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${compressing ? "animate-spin" : ""}`} />
               <span>تغییر عکس</span>
             </button>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between px-1.5 text-[11px] text-[#94A3B8]">
-            <span className="inline-flex items-center gap-1.5 text-[#10B981] font-medium">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              آماده ارسال آنی
+          <div className="mt-3 flex items-center justify-between px-1 text-xs text-[#A1A1AA]">
+            <span className="inline-flex items-center gap-1.5 text-white font-bold">
+              <CheckCircle2 className="h-4 w-4" />
+              عکس فیش آماده ارسال است
             </span>
             <span className="tabular-nums">
               {toPersianDigits(value.compressedSizeKB)} کیلوبایت
-              {value.originalSizeKB > value.compressedSizeKB &&
-                ` (از ${toPersianDigits(value.originalSizeKB)} KB)`}
             </span>
           </div>
         </div>
       )}
 
       {error && (
-        <p className="text-xs text-rose-400 font-medium px-1">{error}</p>
+        <p className="text-xs text-white/90 font-medium px-1">{error}</p>
       )}
     </div>
   );

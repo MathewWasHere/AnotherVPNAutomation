@@ -16,10 +16,12 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
+import type { PublicAppSettings } from "@/lib/settings-store";
 import { formatToman, toPersianDigits } from "@/lib/format";
 
 interface LiveDeliveryScreenProps {
   initialOrder: VpnOrder;
+  referralSettings: PublicAppSettings["referral"];
   onToast: (msg: string) => void;
   onRetryRejected: () => void;
   onStartNewOrder: () => void;
@@ -27,6 +29,7 @@ interface LiveDeliveryScreenProps {
 
 export function LiveDeliveryScreen({
   initialOrder,
+  referralSettings,
   onToast,
   onRetryRejected,
   onStartNewOrder,
@@ -50,7 +53,7 @@ export function LiveDeliveryScreen({
           setOrder(data.order);
         }
       } catch {
-        // Ignore transient network drops on slow mobile 4G
+        // Ignore transient drops
       }
     }, 2500);
 
@@ -61,10 +64,10 @@ export function LiveDeliveryScreen({
     if (order.status === "approved" && !confettiFiredRef.current) {
       confettiFiredRef.current = true;
       confetti({
-        particleCount: 70,
-        spread: 68,
+        particleCount: 65,
+        spread: 65,
         origin: { y: 0.58 },
-        colors: ["#10B981", "#34D399", "#F59E0B", "#F8FAFC"],
+        colors: ["#FFFFFF", "#D4D4D8", "#71717A"],
         disableForReducedMotion: true,
       });
     }
@@ -92,31 +95,30 @@ export function LiveDeliveryScreen({
 
   return (
     <div className="space-y-4 pb-10">
-      {/* 3-Step Calming Live Progress Bar */}
-      <div className="glass-card rounded-2xl p-5 space-y-5">
+      {/* 3-Step Calming Progress */}
+      <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-[#94A3B8]">کد پیگیری سفارش</p>
-            <p className="text-base font-bold text-[#F8FAFC] tabular-nums mt-0.5">
+            <p className="text-xs text-[#A1A1AA]">کد پیگیری سفارش</p>
+            <p dir="ltr" className="text-base font-extrabold text-white tabular-nums mt-0.5">
               {toPersianDigits(order.orderCode)}
             </p>
           </div>
-          <span className="rounded-full bg-white/5 border border-white/10 px-3 py-1 text-xs font-medium text-[#94A3B8] tabular-nums">
+          <span className="liquid-glass-btn liquid-glass-rim px-3 py-1.5 text-xs font-bold text-white tabular-nums">
             {order.planName} • {toPersianDigits(order.durationMonths)} ماهه
           </span>
         </div>
 
-        {/* Progress Steps */}
-        <div className="relative space-y-4">
+        <div className="space-y-4">
           {/* Step 1 */}
           <div className="flex items-center gap-3.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#10B981]/20 border border-[#10B981]/50 text-[#10B981]">
-              <Check className="h-4 w-4 stroke-[2.5]" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
+              <Check className="h-4 w-4 stroke-[3]" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-bold text-[#F8FAFC]">۱. سفارشت ثبت شد ✓</p>
-              <p className="text-xs text-[#94A3B8]">
-                فیش {formatToman(order.amountToman)} تومنی با موفقیت رسید دستمون
+              <p className="text-sm font-extrabold text-white">۱. سفارشت ثبت شد ✓</p>
+              <p className="text-xs text-[#A1A1AA]">
+                مبلغ {formatToman(order.amountToman)} تومان ثبت شد
               </p>
             </div>
           </div>
@@ -124,37 +126,33 @@ export function LiveDeliveryScreen({
           {/* Step 2 */}
           <div className="flex items-center gap-3.5">
             {isPending ? (
-              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">
-                <span className="absolute inset-0 rounded-full bg-[#10B981]/30 animate-ping" />
-                <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#10B981]/20 border border-[#10B981] text-[#10B981]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+                <span className="absolute inset-0 rounded-full bg-white/30 animate-ping" />
+                <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-black text-white">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white" />
                 </span>
               </div>
             ) : isApproved ? (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#10B981]/20 border border-[#10B981]/50 text-[#10B981]">
-                <Check className="h-4 w-4 stroke-[2.5]" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
+                <Check className="h-4 w-4 stroke-[3]" />
               </div>
             ) : (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-400">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white">
                 <AlertTriangle className="h-4 w-4" />
               </div>
             )}
             <div className="flex-1">
-              <p
-                className={`text-sm font-bold ${
-                  isRejected ? "text-rose-400" : "text-[#F8FAFC]"
-                }`}
-              >
+              <p className="text-sm font-extrabold text-white">
                 {isRejected
-                  ? "۲. فیش نیاز به بررسی داره"
+                  ? "۲. فیش نیاز به ارسال مجدد داره"
                   : "۲. داریم فیش رو چک می‌کنیم (زیر ۲ دقیقه)"}
               </p>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#A1A1AA]">
                 {isPending
-                  ? "همین الان تایید میشه — صفحه رو نبند"
+                  ? "لطفاً این صفحه را نبندید، الان تایید میشه"
                   : isApproved
                   ? "فیش تایید شد ✓"
-                  : order.rejectionReason || "لطفاً یه عکس واضح‌تر بفرست"}
+                  : order.rejectionReason || "لطفاً عکس واضح‌تری بفرستید"}
               </p>
             </div>
           </div>
@@ -162,10 +160,10 @@ export function LiveDeliveryScreen({
           {/* Step 3 */}
           <div className="flex items-center gap-3.5">
             <div
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all ${
                 isApproved
-                  ? "bg-[#10B981] border-[#10B981] text-[#09090B] shadow-[0_0_20px_rgba(16,185,129,0.45)]"
-                  : "bg-white/5 border-white/10 text-[#94A3B8]"
+                  ? "bg-white border-white text-black shadow-[0_0_24px_rgba(255,255,255,0.35)]"
+                  : "bg-white/5 border-white/15 text-[#A1A1AA]"
               }`}
             >
               {isApproved ? (
@@ -176,34 +174,20 @@ export function LiveDeliveryScreen({
             </div>
             <div className="flex-1">
               <p
-                className={`text-sm font-bold ${
-                  isApproved ? "text-[#10B981]" : "text-[#94A3B8]"
+                className={`text-sm font-extrabold ${
+                  isApproved ? "text-white" : "text-[#A1A1AA]"
                 }`}
               >
-                ۳. تحویل آنی
+                ۳. تحویل آنی اشتراک
               </p>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#A1A1AA]">
                 {isApproved
-                  ? "اشتراکت فعاله و آماده‌ست، برو حالشو ببر!"
+                  ? "اشتراکت آماده‌ست، از دکمه‌های زیر وصل شو!"
                   : "به محض تایید، لینک و QR Code همین‌جا ظاهر میشه"}
               </p>
             </div>
           </div>
         </div>
-
-        {isPending && (
-          <div className="rounded-xl bg-white/[0.03] border border-white/8 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-[#94A3B8]">
-            <span>در انتظار تایید ادمین...</span>
-            <Link
-              href="/admin/orders"
-              target="_blank"
-              className="inline-flex items-center gap-1 text-[#10B981] hover:underline font-medium"
-            >
-              <span>باز کردن پنل ادمین</span>
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-          </div>
-        )}
       </div>
 
       {/* Rejected Action */}
@@ -211,23 +195,23 @@ export function LiveDeliveryScreen({
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass-card rounded-2xl p-4 border-rose-500/30 space-y-3"
+          className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
         >
-          <p className="text-xs text-rose-300 leading-relaxed">
+          <p className="text-xs text-white/90 leading-relaxed">
             {order.rejectionReason}
           </p>
           <button
             type="button"
             onClick={onRetryRejected}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#10B981] text-[#09090B] font-bold text-sm py-3.5 active:scale-[0.98] transition"
+            className="liquid-cta-primary w-full flex items-center justify-center gap-2 font-extrabold text-sm py-3.5"
           >
             <RefreshCw className="h-4 w-4" />
-            <span>ارسال مجدد تصویر فیش</span>
+            <span>ارسال مجدد عکس فیش</span>
           </button>
         </motion.div>
       )}
 
-      {/* Approved Delivery Reveal */}
+      {/* Approved Delivery */}
       <AnimatePresence>
         {isApproved && order.subscriptionUrl && (
           <motion.div
@@ -236,60 +220,53 @@ export function LiveDeliveryScreen({
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
             className="space-y-4"
           >
-            {/* Subscription Link + QR Card */}
-            <div className="glass-card rounded-2xl p-5 border-[#10B981]/35 shadow-[0_0_32px_rgba(16,185,129,0.12)] space-y-4">
+            <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
-                  <h2 className="text-sm font-bold text-[#F8FAFC]">
-                    اشتراک اختصاصیت آماده‌ست
-                  </h2>
-                </div>
-                <span className="rounded-full bg-[#10B981]/15 border border-[#10B981]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#10B981]">
+                <h2 className="text-base font-extrabold text-white">
+                  اشتراک اختصاصی شما آماده است
+                </h2>
+                <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-extrabold text-black">
                   فعال
                 </span>
               </div>
 
-              {/* QR Code */}
               <div className="flex flex-col items-center justify-center py-2">
                 <div className="rounded-2xl bg-white p-3.5 shadow-lg">
                   <QRCodeSVG
                     value={order.subscriptionUrl}
-                    size={148}
+                    size={156}
                     level="M"
                     bgColor="#FFFFFF"
-                    fgColor="#09090B"
+                    fgColor="#000000"
                   />
                 </div>
-                <p className="mt-2 text-[11px] text-[#94A3B8]">
+                <p className="mt-2.5 text-xs text-[#A1A1AA]">
                   اسکن در برنامه‌های v2rayNG، Streisand یا Hiddify
                 </p>
               </div>
 
-              {/* Subscription URL Box */}
               <div
                 dir="ltr"
-                className="rounded-xl bg-[#09090B]/80 border border-white/10 px-3.5 py-2.5 text-xs text-[#94A3B8] font-mono truncate select-all"
+                className="rounded-2xl bg-black/70 border border-white/15 px-3.5 py-3 text-xs text-white/80 font-mono truncate select-all"
               >
                 {order.subscriptionUrl}
               </div>
 
-              {/* 1-Click Copy + Direct Connect Page */}
               <div className="grid grid-cols-1 gap-2.5">
                 <button
                   type="button"
                   onClick={() =>
                     copyText(order.subscriptionUrl!, "لینک اشتراک کپی شد ✓")
                   }
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/8 hover:bg-white/12 border border-white/12 py-3 text-sm font-semibold text-[#F8FAFC] active:scale-[0.98] transition"
+                  className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-3.5 text-sm font-bold text-white"
                 >
-                  <Copy className="h-4 w-4 text-[#10B981]" />
+                  <Copy className="h-4 w-4" />
                   <span>کپی لینک اشتراک</span>
                 </button>
 
                 <Link
                   href={`/sub/${order.id}`}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#0ea572] py-3.5 text-sm font-extrabold text-[#09090B] shadow-[0_8px_24px_rgba(16,185,129,0.28)] active:scale-[0.98] transition"
+                  className="liquid-cta-primary w-full flex items-center justify-center gap-2 py-3.5 text-sm font-extrabold"
                 >
                   <span>ورود به صفحه اشتراک و اتصال</span>
                   <ExternalLink className="h-4 w-4" />
@@ -297,48 +274,49 @@ export function LiveDeliveryScreen({
               </div>
             </div>
 
-            {/* Shareable Referral Card */}
-            <div className="relative overflow-hidden rounded-2xl border border-[#F59E0B]/30 bg-gradient-to-br from-[#F59E0B]/12 via-[#12141A] to-[#12141A] p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/20 text-[#F59E0B]">
-                  <Gift className="h-5 w-5" />
-                </div>
-                <div className="flex-1 space-y-1.5">
-                  <p className="text-sm font-bold text-[#F8FAFC]">
-                    دوستت رو دعوت کن، ۱۵ روز رایگان بگیر
-                  </p>
-                  <p className="text-xs text-[#94A3B8] leading-relaxed">
-                    با هر دوستی که از لینک تو خرید کنه، ۱۵ روز اشتراک هدیه می‌گیری.
-                  </p>
-                  <div className="pt-1 flex items-center gap-2">
-                    <span
-                      dir="ltr"
-                      className="rounded-lg bg-[#09090B]/70 border border-white/10 px-2.5 py-1.5 text-xs font-bold tracking-wider text-[#F59E0B]"
-                    >
-                      {order.referralCode || "PARS-VIP"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyText(
-                          `پارس‌نت پرسرعت و بدون قطعی با کد هدیه ${order.referralCode || "PARS-VIP"}: https://parsnet.vip/?ref=${order.referralCode || "PARS-VIP"}`,
-                          "لینک دعوت کپی شد ✓"
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#F59E0B] px-3 py-1.5 text-xs font-bold text-[#09090B] active:scale-95 transition"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>اشتراک‌گذاری</span>
-                    </button>
+            {referralSettings.enabled && (
+              <div className="liquid-glass-bar liquid-glass-rim p-4">
+                <div className="flex items-start gap-3">
+                  <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-white">
+                    <Gift className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    <p className="text-sm font-extrabold text-white">
+                      {referralSettings.title}
+                    </p>
+                    <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                      {referralSettings.description}
+                    </p>
+                    <div className="pt-1 flex items-center gap-2">
+                      <span
+                        dir="ltr"
+                        className="rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold tracking-wider text-white"
+                      >
+                        {order.referralCode || "ANOTHER-VIP"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            `Another VPN پرسرعت با کد هدیه ${order.referralCode || "ANOTHER-VIP"}`,
+                            "کد دعوت کپی شد ✓"
+                          )
+                        }
+                        className="liquid-cta-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>اشتراک‌گذاری</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <button
               type="button"
               onClick={onStartNewOrder}
-              className="w-full text-center text-xs text-[#94A3B8] hover:text-[#F8FAFC] py-2 transition"
+              className="w-full text-center text-xs text-[#A1A1AA] hover:text-white py-2 transition"
             >
               ثبت سفارش جدید
             </button>

@@ -1,5 +1,6 @@
 import type { VpnOrder } from "./orders-store";
 import { getEnvVar } from "./env";
+import { getSettings } from "./settings-store";
 
 export interface PasarguardResult {
   synced: boolean;
@@ -17,8 +18,10 @@ const PLAN_DATA_LIMIT_BYTES: Record<string, number> = {
 export async function provisionPasarguardUser(
   order: VpnOrder
 ): Promise<PasarguardResult> {
-  const baseUrl = (await getEnvVar("PASARGUARD_BASE_URL"))
-    ?.trim()
+  const settings = await getSettings();
+  const baseUrlFromSettings = settings.integrations?.pasarguardBaseUrl?.trim();
+  const baseUrl = (baseUrlFromSettings || (await getEnvVar("PASARGUARD_BASE_URL")) || "")
+    .trim()
     .replace(/\/+$/, "");
   const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
 
@@ -34,7 +37,12 @@ export async function provisionPasarguardUser(
     .slice(-4)}`;
   const expireSeconds =
     Math.floor(Date.now() / 1000) + order.durationMonths * 30 * 24 * 60 * 60;
-  const dataLimit = PLAN_DATA_LIMIT_BYTES[order.planId] ?? 100 * 1024 * 1024 * 1024;
+  const matchedPlan = settings.plans.find((p) => p.id === order.planId);
+  const dataLimit = matchedPlan
+    ? matchedPlan.dataLimitGB > 0
+      ? matchedPlan.dataLimitGB * 1024 * 1024 * 1024
+      : 0
+    : PLAN_DATA_LIMIT_BYTES[order.planId] ?? 100 * 1024 * 1024 * 1024;
 
   try {
     const res = await fetch(`${baseUrl}/api/user`, {
