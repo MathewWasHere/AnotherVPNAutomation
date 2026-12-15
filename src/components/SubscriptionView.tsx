@@ -65,12 +65,12 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
       <main className="flex-1 px-4 pb-10 space-y-4">
         <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 items-center justify-center text-white">
-                <ShieldCheck className="h-5 w-5" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-white">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
-                <h1 className="text-base font-extrabold text-white">
+              <div className="min-w-0">
+                <h1 className="text-base font-extrabold text-white truncate">
                   اشتراک {order.planName} • {order.trafficLabel}
                 </h1>
                 <p className="text-xs text-[#A1A1AA]">
@@ -78,7 +78,7 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-black">
+            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-black">
               فعال
             </span>
           </div>

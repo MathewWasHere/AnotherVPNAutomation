@@ -8,7 +8,6 @@ import {
   Wallet,
   ExternalLink,
   Loader2,
-  X,
   PauseCircle,
   PlayCircle,
   Eye,
@@ -16,6 +15,7 @@ import {
 import { formatToman, toPersianDigits } from "@/lib/format";
 import { DEFAULT_WHOLESALE_PRICES } from "@/lib/plans";
 import { Toast } from "./Toast";
+import { BottomSheet } from "./BottomSheet";
 
 interface AdminResellerRow {
   id: string;
@@ -315,157 +315,159 @@ export function AdminResellersClient() {
         )}
       </main>
 
-      {/* Create Reseller Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleCreate}
-            className="liquid-glass-bar liquid-glass-rim w-full max-w-[390px] p-5 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-white">
-                ساخت نماینده جدید
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      {/* Create Reseller Bottom Sheet */}
+      <BottomSheet
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        title="ساخت نماینده جدید"
+      >
+        <form onSubmit={handleCreate} className="space-y-3">
+          <input
+            required
+            name="brandName"
+            aria-label="نام برند نماینده"
+            placeholder="نام برند (مثلاً آریا نت)…"
+            value={form.brandName}
+            onChange={(e) => setForm({ ...form, brandName: e.target.value })}
+            className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
+          />
+          <div className="grid grid-cols-2 gap-2">
             <input
               required
-              placeholder="نام برند (مثلاً آریا نت)"
-              value={form.brandName}
-              onChange={(e) => setForm({ ...form, brandName: e.target.value })}
-              className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                required
-                dir="ltr"
-                placeholder="slug (e.g. reza)"
-                value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-              />
-              <input
-                required
-                dir="ltr"
-                placeholder="username"
-                value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                required
-                dir="ltr"
-                type="password"
-                placeholder="رمز عبور"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-              />
-              <input
-                dir="ltr"
-                type="number"
-                placeholder="شارژ اولیه (تومان)"
-                value={form.initialWallet}
-                onChange={(e) =>
-                  setForm({ ...form, initialWallet: e.target.value })
-                }
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-              />
-            </div>
-            <p className="text-[11px] text-[#A1A1AA]">قیمت عمده (۱ / ۲ / ۳ کاربره):</p>
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                dir="ltr"
-                type="number"
-                value={form.wholesaleTak}
-                onChange={(e) =>
-                  setForm({ ...form, wholesaleTak: e.target.value })
-                }
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
-              />
-              <input
-                dir="ltr"
-                type="number"
-                value={form.wholesaleDo}
-                onChange={(e) =>
-                  setForm({ ...form, wholesaleDo: e.target.value })
-                }
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
-              />
-              <input
-                dir="ltr"
-                type="number"
-                value={form.wholesaleSe}
-                onChange={(e) =>
-                  setForm({ ...form, wholesaleSe: e.target.value })
-                }
-                className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={creating}
-              className="liquid-cta-primary w-full py-3 text-xs font-extrabold flex items-center justify-center"
-            >
-              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : "ساخت نماینده"}
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* Wallet Top-up Modal */}
-      {topupTarget && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <form
-            onSubmit={handleTopup}
-            className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-5 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-white">
-                شارژ کیف پول {topupTarget.brandName}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTopupTarget(null)}
-                className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <input
-              type="number"
+              name="slug"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="اسلاگ اختصاصی"
               dir="ltr"
-              required
-              value={topupAmount}
-              onChange={(e) => setTopupAmount(e.target.value)}
-              placeholder="مبلغ به تومان"
-              className="w-full rounded-xl bg-black/70 border border-white/20 px-3 py-3 text-sm text-white text-center"
+              placeholder="slug (e.g. reza)…"
+              value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
             />
             <input
-              type="text"
-              value={topupNote}
-              onChange={(e) => setTopupNote(e.target.value)}
-              placeholder="توضیح تراکنش"
-              className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+              required
+              name="username"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="نام کاربری"
+              dir="ltr"
+              placeholder="username…"
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
             />
-            <button
-              type="submit"
-              disabled={toppingUp}
-              className="liquid-cta-primary w-full py-3 text-xs font-extrabold flex items-center justify-center"
-            >
-              {toppingUp ? <Loader2 className="h-4 w-4 animate-spin" /> : "تایید و شارژ آنی"}
-            </button>
-          </form>
-        </div>
-      )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              required
+              name="password"
+              autoComplete="new-password"
+              spellCheck={false}
+              aria-label="رمز عبور نماینده"
+              dir="ltr"
+              type="password"
+              placeholder="رمز عبور…"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
+            />
+            <input
+              name="initialWallet"
+              inputMode="numeric"
+              aria-label="شارژ اولیه به تومان"
+              dir="ltr"
+              type="number"
+              placeholder="شارژ اولیه (تومان)…"
+              value={form.initialWallet}
+              onChange={(e) =>
+                setForm({ ...form, initialWallet: e.target.value })
+              }
+              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
+            />
+          </div>
+          <p className="text-[11px] text-[#A1A1AA]">قیمت عمده (۱ / ۲ / ۳ کاربره):</p>
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              dir="ltr"
+              type="number"
+              inputMode="numeric"
+              aria-label="قیمت عمده تک کاربره"
+              value={form.wholesaleTak}
+              onChange={(e) =>
+                setForm({ ...form, wholesaleTak: e.target.value })
+              }
+              className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
+            />
+            <input
+              dir="ltr"
+              type="number"
+              inputMode="numeric"
+              aria-label="قیمت عمده دو کاربره"
+              value={form.wholesaleDo}
+              onChange={(e) =>
+                setForm({ ...form, wholesaleDo: e.target.value })
+              }
+              className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
+            />
+            <input
+              dir="ltr"
+              type="number"
+              inputMode="numeric"
+              aria-label="قیمت عمده سه کاربره"
+              value={form.wholesaleSe}
+              onChange={(e) =>
+                setForm({ ...form, wholesaleSe: e.target.value })
+              }
+              className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={creating}
+            className="liquid-cta-primary w-full py-3.5 text-xs font-extrabold flex items-center justify-center"
+          >
+            {creating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "ساخت نماینده"}
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Wallet Top-up Bottom Sheet */}
+      <BottomSheet
+        open={Boolean(topupTarget)}
+        onClose={() => setTopupTarget(null)}
+        title={topupTarget ? `شارژ کیف پول ${topupTarget.brandName}` : "شارژ کیف پول"}
+      >
+        <form onSubmit={handleTopup} className="space-y-3">
+          <input
+            type="number"
+            name="topupAmount"
+            inputMode="numeric"
+            aria-label="مبلغ شارژ به تومان"
+            dir="ltr"
+            required
+            value={topupAmount}
+            onChange={(e) => setTopupAmount(e.target.value)}
+            placeholder="مبلغ به تومان…"
+            className="w-full rounded-xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none px-3 py-3 text-sm text-white text-center"
+          />
+          <input
+            type="text"
+            name="topupNote"
+            aria-label="توضیح تراکنش"
+            value={topupNote}
+            onChange={(e) => setTopupNote(e.target.value)}
+            placeholder="توضیح تراکنش…"
+            className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
+          />
+          <button
+            type="submit"
+            disabled={toppingUp}
+            className="liquid-cta-primary w-full py-3.5 text-xs font-extrabold flex items-center justify-center"
+          >
+            {toppingUp ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "تایید و شارژ آنی"}
+          </button>
+        </form>
+      </BottomSheet>
     </>
   );
 }

@@ -477,9 +477,10 @@ export function AdminOrdersClient() {
                     <motion.article
                       key={order.id}
                       layout
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
+                      initial={{ opacity: 0, transform: "translateY(8px)" }}
+                      animate={{ opacity: 1, transform: "translateY(0px)" }}
+                      exit={{ opacity: 0, transform: "scale(0.96)" }}
+                      transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                       className="liquid-glass-bar liquid-glass-rim p-4 space-y-3.5"
                     >
                       {/* Uncropped Receipt Preview */}

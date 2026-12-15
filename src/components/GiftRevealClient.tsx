@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { QRCodeSVG } from "qrcode.react";
 import { Gift, Copy, Sparkles } from "lucide-react";
@@ -25,6 +25,7 @@ export function GiftRevealClient({
   status,
   subscriptionUrl,
 }: GiftRevealProps) {
+  const shouldReduceMotion = useReducedMotion();
   const [opened, setOpened] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -54,17 +55,22 @@ export function GiftRevealClient({
           {!opened ? (
             <motion.div
               key="closed"
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              initial={{ opacity: 0, transform: "scale(0.95)" }}
+              animate={{ opacity: 1, transform: "scale(1)" }}
+              exit={{ opacity: 0, transform: "scale(0.95)" }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
               className="liquid-glass-bar liquid-glass-rim w-full p-7 text-center space-y-5"
             >
               <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ repeat: Infinity, duration: 2.4 }}
+                animate={
+                  shouldReduceMotion
+                    ? undefined
+                    : { transform: ["translateY(0px)", "translateY(-6px)", "translateY(0px)"] }
+                }
+                transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }}
                 className="mx-auto liquid-glass-btn liquid-glass-rim h-20 w-20 flex items-center justify-center text-white"
               >
-                <Gift className="h-10 w-10" />
+                <Gift className="h-10 w-10" aria-hidden="true" />
               </motion.div>
               <div className="space-y-1.5">
                 <p dir="ltr" className="text-xs text-[#A1A1AA]">
@@ -82,15 +88,16 @@ export function GiftRevealClient({
                 onClick={handleOpen}
                 className="liquid-cta-primary w-full py-4 text-sm font-extrabold flex items-center justify-center gap-2"
               >
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>باز کردن هدیه</span>
               </button>
             </motion.div>
           ) : (
             <motion.div
               key="opened"
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
+              initial={{ opacity: 0, transform: "scale(0.95)" }}
+              animate={{ opacity: 1, transform: "scale(1)" }}
+              transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
               className="liquid-glass-bar liquid-glass-rim w-full p-6 text-center space-y-4"
             >
               <h2 className="text-lg font-extrabold text-white">

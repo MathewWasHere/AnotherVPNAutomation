@@ -41,11 +41,10 @@ export function BankCard({
   };
 
   return (
-    <motion.button
+    <button
       type="button"
       onClick={handleCopy}
-      whileTap={{ scale: 0.98 }}
-      className="liquid-glass-bar liquid-glass-rim group relative w-full aspect-[16/10] overflow-hidden text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      className="liquid-glass-bar liquid-glass-rim group relative w-full aspect-[16/10] overflow-hidden text-right active:scale-[0.97] transition-[transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/85"
       aria-label="کپی شماره کارت بانکی"
     >
       <div
@@ -59,24 +58,25 @@ export function BankCard({
       <div className="relative z-10 flex h-full flex-col justify-between p-5">
         {/* Top Row */}
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-extrabold text-white">{bankName}</p>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">به نام: {holderName}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-white truncate">{bankName}</p>
+            <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">به نام: {holderName}</p>
           </div>
 
           <span
-            className={`liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold ${
+            aria-live="polite"
+            className={`liquid-glass-btn liquid-glass-rim inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-[background-color,color] duration-200 ${
               copiedJustNow ? "bg-white text-black" : "text-white"
             }`}
           >
             {copiedJustNow ? (
               <>
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>کپی شد</span>
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>کپی شماره کارت</span>
               </>
             )}
@@ -84,7 +84,7 @@ export function BankCard({
         </div>
 
         {/* Middle: Monochrome EMV Chip */}
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex items-center justify-between pt-2" aria-hidden="true">
           <div className="h-7 w-10 rounded-md border border-white/20 bg-white/10 flex items-center justify-center">
             <div className="h-4 w-6 rounded-[3px] border border-white/20" />
           </div>
@@ -103,6 +103,6 @@ export function BankCard({
           ))}
         </div>
       </div>
-    </motion.button>
+    </button>
   );
 }

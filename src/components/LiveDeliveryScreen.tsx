@@ -167,7 +167,7 @@ export function LiveDeliveryScreen({
 
           <div className="flex items-center gap-3.5">
             <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,box-shadow,color] duration-200 ${
                 isApproved
                   ? "bg-white border-white text-black shadow-[0_0_24px_rgba(255,255,255,0.35)]"
                   : "bg-white/5 border-white/15 text-[#A1A1AA]"
@@ -210,8 +210,9 @@ export function LiveDeliveryScreen({
       {/* Rejected Action */}
       {isRejected && (
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, transform: "translateY(8px)" }}
+          animate={{ opacity: 1, transform: "translateY(0px)" }}
+          transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
           className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
         >
           <p className="text-xs text-white/90 leading-relaxed">
@@ -222,7 +223,7 @@ export function LiveDeliveryScreen({
             onClick={onRetryRejected}
             className="liquid-cta-primary w-full flex items-center justify-center gap-2 font-extrabold text-sm py-3.5"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>ارسال مجدد عکس فیش</span>
           </button>
         </motion.div>
@@ -232,9 +233,9 @@ export function LiveDeliveryScreen({
       <AnimatePresence>
         {isApproved && order.subscriptionUrl && (
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            initial={{ opacity: 0, transform: "translateY(12px) scale(0.96)" }}
+            animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
+            transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
             className="space-y-4"
           >
             {/* Gift Link Card if purchased as Gift */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
@@ -17,6 +17,18 @@ export function ReceiptLightbox({ src, onClose }: ReceiptLightboxProps) {
     setScale(1);
     onClose();
   };
+
+  useEffect(() => {
+    if (!src) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setScale(1);
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [src, onClose]);
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
@@ -39,10 +51,14 @@ export function ReceiptLightbox({ src, onClose }: ReceiptLightboxProps) {
     <AnimatePresence>
       {src && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="پیش‌نمایش تمام‌صفحه فیش واریزی"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-xl flex flex-col"
+          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-xl flex flex-col overscroll-contain"
         >
           {/* Top Bar */}
           <div className="flex items-center justify-between px-4 py-4 z-10">
@@ -50,27 +66,27 @@ export function ReceiptLightbox({ src, onClose }: ReceiptLightboxProps) {
               <button
                 type="button"
                 onClick={() => setScale((s) => Math.min(4, s + 0.5))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F8FAFC] active:scale-95 transition"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F8FAFC] active:scale-[0.95] transition-[transform,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 aria-label="بزرگنمایی"
               >
-                <ZoomIn className="h-4 w-4" />
+                <ZoomIn className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setScale((s) => Math.max(1, s - 0.5))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F8FAFC] active:scale-95 transition"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F8FAFC] active:scale-[0.95] transition-[transform,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 aria-label="کوچک‌نمایی"
               >
-                <ZoomOut className="h-4 w-4" />
+                <ZoomOut className="h-4 w-4" aria-hidden="true" />
               </button>
               {scale > 1 && (
                 <button
                   type="button"
                   onClick={() => setScale(1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F8FAFC] active:scale-95 transition"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F8FAFC] active:scale-[0.95] transition-[transform,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                   aria-label="بازنشانی"
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -78,10 +94,10 @@ export function ReceiptLightbox({ src, onClose }: ReceiptLightboxProps) {
             <button
               type="button"
               onClick={resetAndClose}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-[#F8FAFC] active:scale-95 transition"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-[#F8FAFC] active:scale-[0.95] transition-[transform,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               aria-label="بستن"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 

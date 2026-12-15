@@ -28,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl">
+    <html lang="fa" dir="rtl" className="dark">
       <head>
         <meta name="robots" content="noindex, nofollow" />
         <link rel="apple-touch-icon" href="/logo-white.png" />
@@ -44,8 +44,17 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-dvh bw-canvas text-white antialiased selection:bg-white/25 selection:text-white">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-[100] rounded-full bg-white px-4 py-2 text-xs font-extrabold text-black shadow-lg"
+        >
+          پرش به محتوای اصلی
+        </a>
         <LiquidGlassFilters />
-        <div className="mx-auto min-h-dvh w-full max-w-[460px] relative flex flex-col">
+        <div
+          id="main-content"
+          className="mx-auto min-h-dvh w-full max-w-[460px] relative flex flex-col"
+        >
           {children}
         </div>
       </body>

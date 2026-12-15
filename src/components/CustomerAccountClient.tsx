@@ -202,32 +202,44 @@ export function CustomerAccountClient({
             </p>
             <input
               type="tel"
+              name="phone"
+              inputMode="tel"
+              autoComplete="tel"
+              spellCheck={false}
+              aria-label="شماره موبایل"
               dir="ltr"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="09123456789"
-              className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3.5 text-sm text-white text-center"
+              placeholder="09123456789…"
+              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3.5 text-sm text-white text-center"
             />
             <input
               type="password"
+              name="pin"
+              inputMode="numeric"
+              autoComplete="current-password"
+              spellCheck={false}
+              aria-label="پین ۴ رقمی"
               dir="ltr"
               maxLength={4}
               required
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-              placeholder="پین ۴ رقمی"
-              className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3.5 text-sm text-white text-center tracking-widest"
+              placeholder="پین ۴ رقمی…"
+              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3.5 text-sm text-white text-center tracking-widest"
             />
-            {loginError && (
-              <p className="text-xs text-white text-center">{loginError}</p>
-            )}
+            <div aria-live="polite">
+              {loginError && (
+                <p className="text-xs text-white text-center">{loginError}</p>
+              )}
+            </div>
             <button
               type="submit"
               disabled={loggingIn}
               className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center"
             >
-              {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : "ورود"}
+              {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "ورود"}
             </button>
           </form>
         ) : (
@@ -268,7 +280,7 @@ export function CustomerAccountClient({
                     </div>
                     <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-white transition-all"
+                        className="h-full rounded-full bg-white transition-[width] duration-300 ease-out"
                         style={{
                           width: `${Math.min(
                             100,

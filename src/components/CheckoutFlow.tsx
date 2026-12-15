@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Loader2,
   Lock,
-  X,
   Wrench,
   User,
   MessageCircle,
@@ -32,6 +31,7 @@ import { Toast } from "./Toast";
 import { BankCard } from "./BankCard";
 import { ReceiptUploader } from "./ReceiptUploader";
 import { LiveDeliveryScreen } from "./LiveDeliveryScreen";
+import { BottomSheet } from "./BottomSheet";
 
 type Step = 1 | 2 | 3;
 
@@ -42,6 +42,7 @@ interface CheckoutFlowProps {
 
 export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const settings = initialSettings;
 
   const brandName = reseller ? reseller.brandName : settings.brandName;
@@ -537,7 +538,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           <button
             type="button"
             onClick={handleBrandTap}
-            className="flex items-center rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
+            aria-label="لوگو و بازگشت به صفحه اول"
+            className="flex items-center rounded-full px-2 py-1 text-right select-none active:scale-[0.97] transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
             {reseller ? (
               reseller.logoDataUrl ? (
@@ -545,6 +547,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 <img
                   src={reseller.logoDataUrl}
                   alt={brandName}
+                  width={120}
+                  height={24}
                   className="h-6 w-auto max-w-[120px] object-contain select-none"
                 />
               ) : (
@@ -559,7 +563,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src="/logo-white.png"
-                alt="Logo"
+                alt="لوگو"
+                width={72}
+                height={24}
+                fetchPriority="high"
                 className="h-6 w-auto object-contain select-none"
               />
             )}
@@ -573,7 +580,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
                 style={{ color: surfaceText }}
               >
-                <Headphones className="h-3.5 w-3.5" />
+                <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>پشتیبانی</span>
               </button>
             )}
@@ -591,7 +598,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
               style={{ color: surfaceText }}
             >
-              <User className="h-3.5 w-3.5" />
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
               <span>حساب من</span>
             </button>
           </div>
@@ -605,9 +612,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             <motion.div
               key="step-1"
               initial={false}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16 }}
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, transform: "translateY(0px)" }
+              }
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translateY(-6px)" }
+              }
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
               className="space-y-6"
             >
               {/* Calm Hero Greeting */}
@@ -785,10 +800,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                       const pricing = calcPrice(plan, duration);
 
                       return (
-                        <motion.button
+                        <button
                           key={plan.id}
                           type="button"
-                          whileTap={{ scale: 0.985 }}
                           onClick={() => setSelectedPlanId(plan.id)}
                           style={{
                             ...cardRadiusStyle,
@@ -798,15 +812,15 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                 }
                               : {}),
                           }}
-                          className={`liquid-glass-bar liquid-glass-rim w-full px-5 py-4 text-right transition-all ${
+                          className={`liquid-glass-bar liquid-glass-rim w-full px-5 py-4 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                             isSelected ? "!bg-white/[0.11]" : "opacity-85 hover:opacity-100"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-1">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
                                 <span
-                                  className="text-base font-extrabold"
+                                  className="text-base font-extrabold truncate"
                                   style={{ color: surfaceText }}
                                 >
                                   {plan.name}
@@ -817,9 +831,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                       backgroundColor: palette.primaryBg,
                                       color: palette.primaryText,
                                     }}
-                                    className="flex h-5 w-5 items-center justify-center rounded-full"
+                                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
                                   >
-                                    <Check className="h-3 w-3 stroke-[3]" />
+                                    <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                                   </span>
                                 )}
                               </div>
@@ -845,7 +859,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                               </p>
                             </div>
                           </div>
-                        </motion.button>
+                        </button>
                       );
                     })}
                   </div>
@@ -882,11 +896,15 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   {showRefInput && (
                     <input
                       type="text"
+                      name="referralCode"
+                      autoComplete="off"
+                      spellCheck={false}
                       dir="ltr"
+                      aria-label="کد معرف"
                       value={referralCodeUsed}
                       onChange={(e) => setReferralCodeUsed(e.target.value)}
-                      placeholder="کد معرف (مثلاً U4A123)"
-                      className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3 text-sm text-white text-center placeholder:text-[#A1A1AA]/50"
+                      placeholder="کد معرف (مثلاً U4A123)…"
+                      className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center placeholder:text-[#A1A1AA]/50"
                     />
                   )}
                 </>
@@ -897,10 +915,22 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           {step === 2 && selectedPlan && (
             <motion.div
               key="step-2"
-              initial={{ opacity: 0, x: -12 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 12 }}
-              transition={{ duration: 0.18 }}
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translateX(-12px)" }
+              }
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, transform: "translateX(0px)" }
+              }
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translateX(12px)" }
+              }
+              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
               className="space-y-5"
             >
               <div
@@ -946,26 +976,40 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 style={cardRadiusStyle}
                 className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
               >
-                <p className="text-sm font-bold" style={{ color: surfaceText }}>
+                <label
+                  htmlFor="checkout-customer-phone"
+                  className="block text-sm font-bold"
+                  style={{ color: surfaceText }}
+                >
                   ۲. شماره موبایل برای دریافت اشتراک و ورود به حساب:
-                </p>
+                </label>
                 <input
+                  id="checkout-customer-phone"
+                  name="phone"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  spellCheck={false}
                   dir="ltr"
                   required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="09123456789"
-                  className="w-full rounded-2xl bg-black/70 border border-white/20 focus:border-white focus:outline-none px-4 py-3.5 text-sm text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
+                  placeholder="09123456789…"
+                  className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3.5 text-sm text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
                 />
                 <input
                   type="password"
+                  name="pin"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  aria-label="پین ۴ رقمی دلخواه"
                   dir="ltr"
                   maxLength={4}
                   value={customerPin}
                   onChange={(e) => setCustomerPin(e.target.value.replace(/\D/g, ""))}
-                  placeholder="پین ۴ رقمی دلخواه (خالی = ۴ رقم آخر موبایل)"
-                  className="w-full rounded-2xl bg-black/70 border border-white/15 focus:border-white focus:outline-none px-4 py-3 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
+                  placeholder="پین ۴ رقمی دلخواه (خالی = ۴ رقم آخر موبایل)…"
+                  className="w-full rounded-2xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
                 />
               </div>
 
@@ -976,20 +1020,30 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 <ReceiptUploader value={receipt} onChange={setReceipt} />
               </div>
 
-              {submitError && (
-                <p className="rounded-2xl bg-white/10 border border-white/25 px-4 py-3 text-xs text-white">
-                  {submitError}
-                </p>
-              )}
+              <div aria-live="polite">
+                {submitError && (
+                  <p className="rounded-2xl bg-white/10 border border-white/25 px-4 py-3 text-xs text-white">
+                    {submitError}
+                  </p>
+                )}
+              </div>
             </motion.div>
           )}
 
           {step === 3 && activeOrder && (
             <motion.div
               key="step-3"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translateY(10px)" }
+              }
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, transform: "translateY(0px)" }
+              }
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             >
               <LiveDeliveryScreen
                 initialOrder={activeOrder}
@@ -1075,13 +1129,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>در حال ارسال...</span>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>در حال ارسال…</span>
                   </>
                 ) : (
                   <>
                     <span>ثبت و ارسال فیش</span>
-                    <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
+                    <ArrowLeft className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -1090,339 +1144,275 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         </div>
       )}
 
-      {/* Support Channels Modal (Clean & Uncluttered) */}
-      <AnimatePresence>
-        {showSupportModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setShowSupportModal(false);
-            }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              className="liquid-glass-bar liquid-glass-rim w-full max-w-[350px] p-5 space-y-3"
+      {/* Support Channels iOS Bottom Sheet */}
+      <BottomSheet
+        open={showSupportModal}
+        onClose={() => setShowSupportModal(false)}
+        title="پشتیبانی مستقیم"
+        subtitle="برای پاسخ‌گویی سریع یکی از پیام‌رسان‌های زیر را انتخاب کنید"
+      >
+        <div className="space-y-2.5">
+          {telegramSupportUrl && (
+            <a
+              href={
+                telegramSupportUrl.startsWith("http")
+                  ? telegramSupportUrl
+                  : `https://t.me/${telegramSupportUrl.replace("@", "")}`
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-white">
-                  ارتباط مستقیم با پشتیبانی
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowSupportModal(false)}
-                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {telegramSupportUrl && (
-                <a
-                  href={
-                    telegramSupportUrl.startsWith("http")
-                      ? telegramSupportUrl
-                      : `https://t.me/${telegramSupportUrl.replace("@", "")}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/telegram-icon.png"
-                    alt="تلگرام"
-                    className="h-5 w-5 rounded-full object-contain"
-                  />
-                  <span>پشتیبانی تلگرام</span>
-                </a>
-              )}
-
-              {baleSupportUrl && (
-                <a
-                  href={
-                    baleSupportUrl.startsWith("http")
-                      ? baleSupportUrl
-                      : `https://ble.ir/${baleSupportUrl.replace("@", "")}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/bale-icon.png"
-                    alt="بله"
-                    className="h-5 w-5 rounded-full object-contain"
-                  />
-                  <span>پشتیبانی بله</span>
-                </a>
-              )}
-
-              {!telegramSupportUrl && !baleSupportUrl && whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
-                >
-                  <MessageCircle className="h-5 w-5 text-emerald-400" />
-                  <span>پشتیبانی آنلاین</span>
-                </a>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Customer Login Modal */}
-      <AnimatePresence>
-        {showLoginModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
-          >
-            <motion.form
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onSubmit={handleCustomerLogin}
-              className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-5 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-white">
-                  ورود به حساب من
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowLoginModal(false)}
-                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <input
-                type="tel"
-                dir="ltr"
-                required
-                value={loginPhone}
-                onChange={(e) => setLoginPhone(e.target.value)}
-                placeholder="شماره موبایل (09...)"
-                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/telegram-icon.png"
+                alt=""
+                width={20}
+                height={20}
+                className="h-5 w-5 rounded-full object-contain"
               />
-              <input
-                type="password"
-                dir="ltr"
-                maxLength={4}
-                required
-                value={loginPin}
-                onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ""))}
-                placeholder="پین ۴ رقمی (پیش‌فرض: ۴ رقم آخر موبایل)"
-                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-xs text-white text-center"
-              />
-              {loginError && (
-                <p className="text-xs text-white text-center">{loginError}</p>
-              )}
-              <button
-                type="submit"
-                disabled={loggingIn}
-                className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center"
-              >
-                {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : "ورود به حساب"}
-              </button>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <span>پشتیبانی تلگرام</span>
+            </a>
+          )}
 
-      {/* Free 24h Trial Modal */}
-      <AnimatePresence>
-        {showTrialModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              className="liquid-glass-bar liquid-glass-rim w-full max-w-[370px] p-5 space-y-4"
+          {baleSupportUrl && (
+            <a
+              href={
+                baleSupportUrl.startsWith("http")
+                  ? baleSupportUrl
+                  : `https://ble.ir/${baleSupportUrl.replace("@", "")}`
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-white">
-                  تست رایگان ۲۴ ساعته (۱ گیگابایت)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowTrialModal(false)}
-                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/bale-icon.png"
+                alt=""
+                width={20}
+                height={20}
+                className="h-5 w-5 rounded-full object-contain"
+              />
+              <span>پشتیبانی بله</span>
+            </a>
+          )}
 
-              {!trialResult ? (
-                <form onSubmit={handleRequestTrial} className="space-y-3">
-                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                    شماره موبایلتون رو وارد کنید تا بلافاصله لینک تست ۲۴ ساعته براتون ساخته بشه.
-                  </p>
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    required
-                    value={trialPhone}
-                    onChange={(e) => setTrialPhone(e.target.value)}
-                    placeholder="09123456789"
-                    className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center"
-                  />
-                  {trialError && (
-                    <p className="text-xs text-white text-center">{trialError}</p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={trialLoading}
-                    className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2"
-                  >
-                    {trialLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <span>دریافت فوری تست رایگان</span>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <div className="space-y-3 text-center">
-                  <div className="inline-block rounded-2xl bg-white p-3">
-                    <QRCodeSVG
-                      value={trialResult.subscriptionUrl}
-                      size={140}
-                      bgColor="#FFFFFF"
-                      fgColor="#000000"
-                    />
-                  </div>
-                  <div
-                    dir="ltr"
-                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-[11px] text-white/80 font-mono truncate"
-                  >
-                    {trialResult.subscriptionUrl}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(trialResult.subscriptionUrl);
-                      showToast("لینک تست کپی شد ✓");
-                    }}
-                    className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-white flex items-center justify-center gap-1.5"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                    <span>کپی لینک تست</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowTrialModal(false)}
-                    className="liquid-cta-primary w-full py-3 text-xs font-extrabold"
-                  >
-                    ارتقا به اشتراک ماهانه
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          {!telegramSupportUrl && !baleSupportUrl && whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
+            >
+              <MessageCircle className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+              <span>پشتیبانی آنلاین</span>
+            </a>
+          )}
+        </div>
+      </BottomSheet>
 
-      {/* Secret 5-Tap Super Admin Password Modal */}
-      <AnimatePresence>
-        {showAdminModal && (
-          <AdminPasswordModal
-            password={adminPasswordInput}
-            onPasswordChange={setAdminPasswordInput}
-            error={adminAuthError}
-            loading={adminChecking}
-            onSubmit={handleAdminUnlock}
-            onClose={() => setShowAdminModal(false)}
+      {/* Customer Login iOS Bottom Sheet */}
+      <BottomSheet
+        open={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="ورود به حساب من"
+        subtitle="شماره موبایل و پین ۴ رقمی خود را وارد کنید"
+      >
+        <form onSubmit={handleCustomerLogin} className="space-y-3.5">
+          <input
+            type="tel"
+            name="phone"
+            inputMode="tel"
+            autoComplete="tel"
+            spellCheck={false}
+            aria-label="شماره موبایل"
+            dir="ltr"
+            required
+            value={loginPhone}
+            onChange={(e) => setLoginPhone(e.target.value)}
+            placeholder="09123456789…"
+            className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center"
           />
-        )}
-      </AnimatePresence>
-
-      {/* Secret 3-Tap Reseller Login Modal */}
-      <AnimatePresence>
-        {showResellerLoginModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
+          <input
+            type="password"
+            name="pin"
+            inputMode="numeric"
+            autoComplete="current-password"
+            spellCheck={false}
+            aria-label="پین ۴ رقمی"
+            dir="ltr"
+            maxLength={4}
+            required
+            value={loginPin}
+            onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ""))}
+            placeholder="پین ۴ رقمی (پیش‌فرض: ۴ رقم آخر موبایل)…"
+            className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-xs text-white text-center"
+          />
+          <div aria-live="polite">
+            {loginError && (
+              <p className="text-xs text-white text-center">{loginError}</p>
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={loggingIn}
+            className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center"
           >
-            <motion.form
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onSubmit={handleResellerUnlock}
-              className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-5 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Lock className="h-4 w-4 text-white" />
-                  <h3 className="text-sm font-extrabold text-white">
-                    ورود به مدیریت {brandName}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowResellerLoginModal(false)}
-                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA] hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <input
-                type="text"
-                dir="ltr"
-                required
-                value={resellerUserInput}
-                onChange={(e) => setResellerUserInput(e.target.value)}
-                placeholder="نام کاربری نماینده"
-                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center"
-              />
-              <input
-                type="password"
-                autoFocus
-                dir="ltr"
-                required
-                value={resellerPassInput}
-                onChange={(e) => setResellerPassInput(e.target.value)}
-                placeholder="رمز عبور..."
-                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal"
-              />
-              {resellerAuthError && (
-                <p className="text-xs text-white/90 text-center font-semibold">
-                  {resellerAuthError}
-                </p>
+            {loggingIn ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              "ورود به حساب"
+            )}
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Free 24h Trial iOS Bottom Sheet */}
+      <BottomSheet
+        open={showTrialModal}
+        onClose={() => setShowTrialModal(false)}
+        title="تست رایگان ۲۴ ساعته (۱ گیگابایت)"
+      >
+        {!trialResult ? (
+          <form onSubmit={handleRequestTrial} className="space-y-3.5">
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              شماره موبایلتون رو وارد کنید تا بلافاصله لینک تست ۲۴ ساعته براتون ساخته بشه.
+            </p>
+            <input
+              type="tel"
+              name="trialPhone"
+              inputMode="tel"
+              autoComplete="tel"
+              spellCheck={false}
+              aria-label="شماره موبایل برای تست رایگان"
+              dir="ltr"
+              required
+              value={trialPhone}
+              onChange={(e) => setTrialPhone(e.target.value)}
+              placeholder="09123456789…"
+              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center"
+            />
+            <div aria-live="polite">
+              {trialError && (
+                <p className="text-xs text-white text-center">{trialError}</p>
               )}
-              <button
-                type="submit"
-                disabled={resellerChecking}
-                className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center"
-              >
-                {resellerChecking ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  "ورود به پنل نماینده"
-                )}
-              </button>
-            </motion.form>
-          </motion.div>
+            </div>
+            <button
+              type="submit"
+              disabled={trialLoading}
+              className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
+            >
+              {trialLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <span>دریافت فوری تست رایگان</span>
+              )}
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-3 text-center">
+            <div className="inline-block rounded-2xl bg-white p-3">
+              <QRCodeSVG
+                value={trialResult.subscriptionUrl}
+                size={140}
+                bgColor="#FFFFFF"
+                fgColor="#000000"
+              />
+            </div>
+            <div
+              dir="ltr"
+              className="rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-[11px] text-white/80 font-mono truncate"
+            >
+              {trialResult.subscriptionUrl}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(trialResult.subscriptionUrl);
+                showToast("لینک تست کپی شد ✓");
+              }}
+              className="liquid-glass-btn liquid-glass-rim w-full py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>کپی لینک تست</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowTrialModal(false)}
+              className="liquid-cta-primary w-full py-3.5 text-xs font-extrabold"
+            >
+              ارتقا به اشتراک ماهانه
+            </button>
+          </div>
         )}
-      </AnimatePresence>
+      </BottomSheet>
+
+      {/* Secret 5-Tap Super Admin Password Sheet */}
+      {showAdminModal && (
+        <AdminPasswordModal
+          password={adminPasswordInput}
+          onPasswordChange={setAdminPasswordInput}
+          error={adminAuthError}
+          loading={adminChecking}
+          onSubmit={handleAdminUnlock}
+          onClose={() => setShowAdminModal(false)}
+        />
+      )}
+
+      {/* Secret 3-Tap Reseller Login Sheet */}
+      <BottomSheet
+        open={showResellerLoginModal}
+        onClose={() => setShowResellerLoginModal(false)}
+        title={`ورود به مدیریت ${brandName}`}
+      >
+        <form onSubmit={handleResellerUnlock} className="space-y-3.5">
+          <input
+            type="text"
+            name="resellerUsername"
+            autoComplete="username"
+            spellCheck={false}
+            aria-label="نام کاربری نماینده"
+            dir="ltr"
+            required
+            value={resellerUserInput}
+            onChange={(e) => setResellerUserInput(e.target.value)}
+            placeholder="نام کاربری نماینده…"
+            className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center"
+          />
+          <input
+            type="password"
+            name="resellerPassword"
+            autoComplete="current-password"
+            spellCheck={false}
+            aria-label="رمز عبور نماینده"
+            dir="ltr"
+            required
+            value={resellerPassInput}
+            onChange={(e) => setResellerPassInput(e.target.value)}
+            placeholder="رمز عبور…"
+            className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal"
+          />
+          <div aria-live="polite">
+            {resellerAuthError && (
+              <p className="text-xs text-white/90 text-center font-semibold">
+                {resellerAuthError}
+              </p>
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={resellerChecking}
+            className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center"
+          >
+            {resellerChecking ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              "ورود به پنل نماینده"
+            )}
+          </button>
+        </form>
+      </BottomSheet>
     </div>
   );
 }
@@ -1443,63 +1433,46 @@ function AdminPasswordModal({
   onClose: () => void;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
-    >
-      <motion.form
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
-        onSubmit={onSubmit}
-        className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-5 space-y-4"
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-white" />
-            <h3 className="text-sm font-extrabold text-white">
-              ورود به پنل مدیریت
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA] hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <BottomSheet open={true} onClose={onClose} title="ورود به پنل مدیریت">
+      <form onSubmit={onSubmit} className="space-y-3.5">
+        <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
+          <Lock className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+          <span>رمز مدیریت را وارد کنید</span>
         </div>
 
         <input
           type="password"
-          autoFocus
+          name="adminPassword"
+          autoComplete="current-password"
+          spellCheck={false}
+          aria-label="رمز عبور مدیریت"
           dir="ltr"
           value={password}
           onChange={(e) => onPasswordChange(e.target.value)}
-          placeholder="رمز عبور مدیریت..."
-          className="w-full rounded-2xl bg-black/70 border border-white/20 focus:border-white focus:outline-none px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal placeholder:text-[#A1A1AA]/50"
+          placeholder="رمز عبور مدیریت…"
+          className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal placeholder:text-[#A1A1AA]/50"
         />
 
-        {error && (
-          <p className="text-xs text-white/90 text-center font-semibold">
-            {error}
-          </p>
-        )}
+        <div aria-live="polite">
+          {error && (
+            <p className="text-xs text-white/90 text-center font-semibold">
+              {error}
+            </p>
+          )}
+        </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2"
+          className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
         >
           {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
             <span>ورود</span>
           )}
         </button>
-      </motion.form>
-    </motion.div>
+      </form>
+    </BottomSheet>
   );
 }

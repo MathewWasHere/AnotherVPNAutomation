@@ -51,14 +51,14 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
           type="button"
           onClick={triggerPicker}
           disabled={compressing}
-          className="liquid-glass-bar liquid-glass-rim w-full min-h-[176px] border border-dashed border-white/25 hover:border-white/50 active:scale-[0.985] transition-all flex flex-col items-center justify-center gap-3 p-6 text-center"
+          className="liquid-glass-bar liquid-glass-rim w-full min-h-[176px] border border-dashed border-white/20 active:scale-[0.97] transition-[transform,border-color] duration-150 flex flex-col items-center justify-center gap-3 p-6 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         >
           {compressing ? (
             <>
-              <Loader2 className="h-9 w-9 text-white animate-spin" />
+              <Loader2 className="h-9 w-9 text-white animate-spin" aria-hidden="true" />
               <div className="space-y-1">
                 <p className="text-base font-bold text-white">
-                  داریم حجم عکس رو کم می‌کنیم...
+                  در حال آماده‌سازی تصویر…
                 </p>
                 <p className="text-xs text-[#A1A1AA]">
                   چند لحظه صبر کنید
@@ -68,7 +68,7 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
           ) : (
             <>
               <div className="liquid-glass-btn liquid-glass-rim flex h-14 w-14 items-center justify-center text-white">
-                <ImagePlus className="h-7 w-7" />
+                <ImagePlus className="h-7 w-7" aria-hidden="true" />
               </div>
               <div className="space-y-1">
                 <p className="text-base font-extrabold text-white">
