@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
     if (update.message?.text?.startsWith("/start")) {
       await tgCall(token, "sendMessage", {
         chat_id: update.message.chat.id,
-        text: "سلام! ربات مدیریت Another VPN آماده است. هر فیش واریزی جدید با دکمه‌های تایید و رد همین‌جا برایت ارسال می‌شود.",
+        text: "سلام! ربات مدیریت anotherthing آماده است. هر فیش واریزی جدید با دکمه‌های تایید و رد همین‌جا برایت ارسال می‌شود.",
       });
     }
 

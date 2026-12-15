@@ -266,7 +266,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         return;
       }
 
-      sessionStorage.setItem("anothervpn_admin_pw", adminPasswordInput.trim());
+      sessionStorage.setItem("anotherthing_admin_pw", adminPasswordInput.trim());
       setShowAdminModal(false);
       router.push("/admin/orders");
     } catch {

@@ -38,7 +38,7 @@ interface CustomerAccountClientProps {
 export function CustomerAccountClient({
   resellerId = null,
   resellerSlug,
-  brandName = "پارس‌نت",
+  brandName = "anotherthing",
 }: CustomerAccountClientProps) {
   const router = useRouter();
   const homePath = resellerSlug ? `/s/${resellerSlug}` : "/";

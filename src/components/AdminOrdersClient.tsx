@@ -78,7 +78,7 @@ export function AdminOrdersClient() {
   }, []);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("anothervpn_admin_pw");
+    const saved = sessionStorage.getItem("anotherthing_admin_pw");
     if (saved) {
       setAdminPassword(saved);
     }
@@ -127,7 +127,7 @@ export function AdminOrdersClient() {
         setPwError(data.error || "رمز عبور اشتباه است");
         return;
       }
-      sessionStorage.setItem("anothervpn_admin_pw", pwInput.trim());
+      sessionStorage.setItem("anotherthing_admin_pw", pwInput.trim());
       setAdminPassword(pwInput.trim());
     } catch {
       setPwError("خطا در ارتباط با سرور");
@@ -202,7 +202,7 @@ export function AdminOrdersClient() {
       }
       setSettings(data.settings);
       if (newAdminPass.trim().length >= 4) {
-        sessionStorage.setItem("anothervpn_admin_pw", newAdminPass.trim());
+        sessionStorage.setItem("anotherthing_admin_pw", newAdminPass.trim());
         setAdminPassword(newAdminPass.trim());
         setNewAdminPass("");
       }

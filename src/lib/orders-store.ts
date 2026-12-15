@@ -92,7 +92,7 @@ const SEED_ORDERS: VpnOrder[] = [
   },
   {
     id: "ord_seed_2",
-    orderCode: "PN-4812",
+    orderCode: "AT-4812",
     resellerId: null,
     customerPhone: "09121112233",
     planId: "tak-unlimited",
@@ -104,9 +104,9 @@ const SEED_ORDERS: VpnOrder[] = [
     orderType: "new",
     receiptDataUrl: makeSampleReceiptSvg("۳۹۹,۰۰۰ تومان", "۷۱۲۹۰۴۳۱", "۱۵:۲۰ - امروز"),
     status: "approved",
-    subscriptionUrl: "https://sub.parsnet.vip/v1/sub/pn_9a7f3c8e21b4",
-    pasarguardUsername: "pn_4812_demo",
-    referralCode: "PARS-7K9M",
+    subscriptionUrl: "https://sub.anotherthing.vip/v1/sub/at_9a7f3c8e21b4",
+    pasarguardUsername: "at_4812_demo",
+    referralCode: "AT-7K9M",
     createdAt: new Date(Date.now() - 1000 * 60 * 48).toISOString(),
     updatedAt: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
   },
@@ -279,10 +279,10 @@ export async function updateOrderStatus(
       subscriptionUrl:
         overrideSubscriptionUrl ??
         existing.subscriptionUrl ??
-        `https://sub.parsnet.vip/v1/sub/pn_${token}`,
+        `https://sub.anotherthing.vip/v1/sub/at_${token}`,
       pasarguardUsername:
         pasarguardUsername ?? existing.pasarguardUsername ?? existing.orderCode,
-      referralCode: existing.referralCode ?? `PN-${refSuffix}`,
+      referralCode: existing.referralCode ?? `AT-${refSuffix}`,
       rejectionReason: undefined,
       updatedAt: now,
     };

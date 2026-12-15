@@ -58,7 +58,7 @@ export async function provisionPasarguardUser(
   const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
   const mockFlag = (await getEnvVar("MOCK_MODE"))?.trim().toLowerCase();
 
-  const prefix = resellerSlug ? `rs_${resellerSlug.replace(/[^a-z0-9]/gi, "")}` : "pn";
+  const prefix = resellerSlug ? `rs_${resellerSlug.replace(/[^a-z0-9]/gi, "")}` : "at";
   const username =
     order.orderType === "renewal" && order.existingSubCode
       ? order.existingSubCode.trim()
@@ -77,7 +77,7 @@ export async function provisionPasarguardUser(
       expiresAt,
       subscriptionUrl:
         order.subscriptionUrl ||
-        `https://sub.parsnet.vip/v1/sub/${prefix}_${token}`,
+        `https://sub.anotherthing.vip/v1/sub/${prefix}_${token}`,
     };
   }
 
@@ -170,7 +170,7 @@ export async function provisionTrialUser(
       mockMode: true,
       username,
       expiresAt,
-      subscriptionUrl: `https://sub.parsnet.vip/v1/trial/${username}_${randomHex(4)}`,
+      subscriptionUrl: `https://sub.anotherthing.vip/v1/trial/${username}_${randomHex(4)}`,
     };
   }
 

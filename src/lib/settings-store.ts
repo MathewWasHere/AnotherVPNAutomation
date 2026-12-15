@@ -41,8 +41,8 @@ export interface AppSettings {
 export type PublicAppSettings = Omit<AppSettings, "adminPassword">;
 
 const DEFAULT_SETTINGS: AppSettings = {
-  brandName: "پارس‌نت",
-  tagline: "پورتال اشتراک هوشمند • تحویل آنی",
+  brandName: "anotherthing",
+  tagline: "سریع، امن و تحویل آنی",
   maintenanceMode: false,
   maintenanceMessage: "در حال بروزرسانی سرورها هستیم؛ لطفاً چند دقیقه دیگر سر بزنید.",
   adminPassword: "admin1234",
@@ -95,6 +95,12 @@ export async function getSettings(): Promise<AppSettings> {
     const stored = await kv.get<AppSettings>(KV_SETTINGS_KEY, "json");
     if (stored && Array.isArray(stored.plans)) {
       const merged = { ...DEFAULT_SETTINGS, ...stored };
+      if (
+        !merged.brandName ||
+        /پارس|pars|another\s*vpn/i.test(merged.brandName)
+      ) {
+        merged.brandName = "anotherthing";
+      }
       if (!merged.integrations?.pasarguardBaseUrl) {
         merged.integrations = {
           ...DEFAULT_SETTINGS.integrations,

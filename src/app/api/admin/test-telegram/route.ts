@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: chatId,
-        text: "✅ تست اتصال ربات Another VPN از پنل موبایل موفقیت‌آمیز بود!",
+        text: "✅ تست اتصال ربات anotherthing از پنل موبایل موفقیت‌آمیز بود!",
       }),
     });
     if (!res.ok) {

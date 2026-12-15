@@ -352,13 +352,13 @@ export function LiveDeliveryScreen({
                         dir="ltr"
                         className="rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold tracking-wider text-white"
                       >
-                        {order.referralCode || "PN-VIP"}
+                        {order.referralCode || "AT-VIP"}
                       </span>
                       <button
                         type="button"
                         onClick={() =>
                           copyText(
-                            `${typeof window !== "undefined" ? window.location.origin : ""}/?ref=${order.referralCode || "PN-VIP"}`,
+                            `${typeof window !== "undefined" ? window.location.origin : ""}/?ref=${order.referralCode || "AT-VIP"}`,
                             "لینک دعوت کپی شد ✓"
                           )
                         }

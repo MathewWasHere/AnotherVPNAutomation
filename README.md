@@ -1,4 +1,4 @@
-# پارس‌نت (ParsNet) — Persian Fintech VPN Checkout & Admin Panel
+# anotherthing — Liquid Glass Subscription Portal & Reseller Platform
 
 A mobile-first, RTL (`dir="rtl"`, `lang="fa"`) Next.js App Router application for instant card-to-card VPN subscription checkout and 2-second mobile admin approval, integrated with **Telegram Bot notifications** and **Pasarguard Panel** provisioning.
 

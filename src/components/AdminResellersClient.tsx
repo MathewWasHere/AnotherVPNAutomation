@@ -64,7 +64,7 @@ export function AdminResellersClient() {
   }, []);
 
   useEffect(() => {
-    setAdminPassword(sessionStorage.getItem("anothervpn_admin_pw"));
+    setAdminPassword(sessionStorage.getItem("anotherthing_admin_pw"));
   }, []);
 
   const loadResellers = useCallback(async (pw: string) => {

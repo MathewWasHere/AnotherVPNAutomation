@@ -1,18 +1,62 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
 
-export const metadata: Metadata = {
-  title: "پورتال اشتراک",
-  description: "مدیریت و تمدید سریع اشتراک",
-  robots: {
-    index: false,
-    follow: false,
-  },
-  icons: {
-    apple: "/logo-white.png",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let origin = "";
+  try {
+    const h = await headers();
+    const host = h.get("x-forwarded-host") || h.get("host");
+    const proto = h.get("x-forwarded-proto") || "https";
+    if (host) origin = `${proto}://${host}`;
+  } catch {
+    // static build fallback
+  }
+
+  const ogImageUrl = origin ? `${origin}/og-banner.png` : "/og-banner.png";
+
+  return {
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
+    title: "anotherthing",
+    description: "سرعت واقعی، بدون افت و قطعی • تحویل آنی با تست رایگان ۲۴ ساعته",
+    robots: {
+      index: false,
+      follow: false,
+    },
+    icons: {
+      icon: [
+        { url: "/favicon.png", type: "image/png", sizes: "192x192" },
+        { url: "/logo-white.png", type: "image/png" },
+      ],
+      shortcut: "/favicon.png",
+      apple: "/apple-icon.png",
+    },
+    openGraph: {
+      type: "website",
+      locale: "fa_IR",
+      siteName: "anotherthing",
+      title: "anotherthing | اتصال پرسرعت و تحویل آنی ⚡",
+      description:
+        "با یک کلیک وصل شو! سرعت ثابت، حجم نامحدود و تست رایگان ۲۴ ساعته — همین حالا باز کن",
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: "anotherthing",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "anotherthing | اتصال پرسرعت و تحویل آنی ⚡",
+      description:
+        "با یک کلیک وصل شو! سرعت ثابت، حجم نامحدود و تست رایگان ۲۴ ساعته",
+      images: [ogImageUrl],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -31,7 +75,8 @@ export default function RootLayout({
     <html lang="fa" dir="rtl" className="dark">
       <head>
         <meta name="robots" content="noindex, nofollow" />
-        <link rel="apple-touch-icon" href="/logo-white.png" />
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

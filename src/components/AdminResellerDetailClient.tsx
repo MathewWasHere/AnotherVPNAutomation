@@ -29,7 +29,7 @@ export function AdminResellerDetailClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const pw = sessionStorage.getItem("anothervpn_admin_pw");
+    const pw = sessionStorage.getItem("anotherthing_admin_pw");
     if (!pw) {
       setLoading(false);
       return;

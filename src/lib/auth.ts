@@ -16,7 +16,7 @@ async function getSigningSecret(): Promise<string> {
   return (
     (await getEnvVar("SESSION_SECRET")) ||
     (await getEnvVar("PASARGUARD_API_KEY")) ||
-    "parsnet_default_signing_secret_2026"
+    "anotherthing_default_signing_secret_2026"
   );
 }
 
