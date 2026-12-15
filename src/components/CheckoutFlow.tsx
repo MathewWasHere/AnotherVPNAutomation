@@ -13,11 +13,11 @@ import {
   X,
   Wrench,
   User,
-  Gift,
   ChevronDown,
   MessageCircle,
   Sparkles,
   Copy,
+  ShieldCheck,
 } from "lucide-react";
 import {
   ACCENT_THEMES,
@@ -74,10 +74,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   );
   const [duration, setDuration] = useState<DurationMonths>(3);
   const [orderType, setOrderType] = useState<OrderType>("new");
-  const [isGift, setIsGift] = useState(false);
   const [showRefInput, setShowRefInput] = useState(false);
   const [referralCodeUsed, setReferralCodeUsed] = useState("");
   const [existingSubCode, setExistingSubCode] = useState("");
+  const [mySubscriptions, setMySubscriptions] = useState<
+    { username: string; planId: string; planName: string; remainingDays: number; statusLabel: string }[]
+  >([]);
+  const [selectedRenewalSub, setSelectedRenewalSub] = useState<string>("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerPin, setCustomerPin] = useState("");
   const [receipt, setReceipt] = useState<CompressedImageResult | null>(null);
@@ -129,14 +132,60 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       setReferralCodeUsed(refParam);
       setShowRefInput(true);
     }
-    if (params.get("renew") === "1") {
-      setOrderType("renewal");
-      const planParam = params.get("plan");
-      const subParam = params.get("sub");
-      if (planParam && enabledPlans.some((p) => p.id === planParam)) {
-        setSelectedPlanId(planParam);
-      }
-      if (subParam) setExistingSubCode(subParam);
+    const renewParam = params.get("renew") === "1";
+    const planParam = params.get("plan");
+    const subParam = params.get("sub");
+
+    if (token) {
+      fetch("/api/customer/me", {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (
+            d: {
+              orders?: VpnOrder[];
+              liveSubscriptions?: {
+                username: string;
+                planName: string;
+                remainingDays: number;
+                statusLabel: string;
+              }[];
+            } | null
+          ) => {
+            if (!d?.liveSubscriptions) {
+              setHasCustomerToken(false);
+              return;
+            }
+            const mapped = d.liveSubscriptions.map((sub) => {
+              const ord = d.orders?.find(
+                (o) => (o.pasarguardUsername || o.orderCode) === sub.username
+              );
+              return {
+                username: sub.username,
+                planId: ord?.planId || "do-unlimited",
+                planName: sub.planName,
+                remainingDays: sub.remainingDays,
+                statusLabel: sub.statusLabel,
+              };
+            });
+            setMySubscriptions(mapped);
+
+            if (renewParam && mapped.length > 0) {
+              setOrderType("renewal");
+              const target =
+                mapped.find((m) => m.username === subParam) ?? mapped[0];
+              setSelectedRenewalSub(target.username);
+              setExistingSubCode(target.username);
+              const matchedPlanId = planParam || target.planId;
+              if (enabledPlans.some((p) => p.id === matchedPlanId)) {
+                setSelectedPlanId(matchedPlanId);
+              }
+            }
+          }
+        )
+        .catch(() => {});
     }
 
     const savedOrderId = localStorage.getItem(storageOrderKey);
@@ -247,7 +296,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           amountToman: activePricing.finalPrice,
           discountToman: activePricing.discount,
           orderType,
-          isGift,
           referralCodeUsed: referralCodeUsed || undefined,
           existingSubCode: orderType === "renewal" ? existingSubCode : undefined,
           customerPhone,
@@ -526,85 +574,116 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 </span>
               </div>
 
-              {/* 1. New or Renewal + Gift Toggle */}
+              {/* 1. New or Renewal (only shown when logged in) + Referral */}
               <div className="space-y-2.5">
-                <label className="text-sm font-bold text-white px-1 block">
-                  ۱. اشتراک جدید می‌خواهید یا تمدید؟
-                </label>
-                <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-2 gap-1.5 !rounded-[22px]">
-                  {(
-                    [
-                      { id: "new", label: "اشتراک جدید" },
-                      { id: "renewal", label: "تمدید اشتراک قبلی" },
-                    ] as const
-                  ).map((item) => {
-                    const active = orderType === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setOrderType(item.id)}
-                        className={`relative rounded-[16px] py-3 text-sm font-bold transition-colors ${
-                          active ? "text-black" : "text-[#A1A1AA] hover:text-white"
-                        }`}
-                      >
-                        {active && (
-                          <motion.span
-                            layoutId="order-type-pill"
-                            transition={{
-                              type: "spring",
-                              stiffness: 450,
-                              damping: 34,
+                {hasCustomerToken && mySubscriptions.length > 0 && (
+                  <>
+                    <label className="text-sm font-bold text-white px-1 block">
+                      ۱. اشتراک جدید می‌خواهید یا تمدید؟
+                    </label>
+                    <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-2 gap-1.5 !rounded-[22px]">
+                      {(
+                        [
+                          { id: "new", label: "اشتراک جدید" },
+                          { id: "renewal", label: "تمدید اشتراک قبلی" },
+                        ] as const
+                      ).map((item) => {
+                        const active = orderType === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setOrderType(item.id);
+                              if (item.id === "new") {
+                                setSelectedRenewalSub("");
+                                setExistingSubCode("");
+                              }
                             }}
-                            style={{
-                              cornerShape: "squircle",
-                              backgroundColor: themeColors.primaryBg,
-                            } as React.CSSProperties}
-                            className="absolute inset-0 rounded-[16px] shadow-md"
-                          />
-                        )}
-                        <span className="relative z-10">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                            className={`relative rounded-[16px] py-3 text-sm font-bold transition-colors ${
+                              active ? "text-black" : "text-[#A1A1AA] hover:text-white"
+                            }`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="order-type-pill"
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 450,
+                                  damping: 34,
+                                }}
+                                style={{
+                                  cornerShape: "squircle",
+                                  backgroundColor: themeColors.primaryBg,
+                                } as React.CSSProperties}
+                                className="absolute inset-0 rounded-[16px] shadow-md"
+                              />
+                            )}
+                            <span className="relative z-10">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                {orderType === "renewal" && (
-                  <input
-                    type="text"
-                    value={existingSubCode}
-                    onChange={(e) => setExistingSubCode(e.target.value)}
-                    placeholder="کد اشتراک قبلی را بنویسید (اختیاری)"
-                    className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3.5 text-sm text-white placeholder:text-[#A1A1AA]/60"
-                  />
+                    {orderType === "renewal" && (
+                      <div className="space-y-2 pt-1">
+                        <p className="text-xs font-bold text-white px-1">
+                          ابتدا اشتراکی که می‌خواهید تمدید شود را انتخاب کنید:
+                        </p>
+                        {mySubscriptions.map((sub) => {
+                          const isPicked = selectedRenewalSub === sub.username;
+                          return (
+                            <button
+                              key={sub.username}
+                              type="button"
+                              onClick={() => {
+                                setSelectedRenewalSub(sub.username);
+                                setExistingSubCode(sub.username);
+                                if (enabledPlans.some((p) => p.id === sub.planId)) {
+                                  setSelectedPlanId(sub.planId);
+                                }
+                              }}
+                              className={`liquid-glass-bar liquid-glass-rim w-full p-3.5 text-right flex items-center justify-between gap-2 ${
+                                isPicked
+                                  ? "!bg-white/[0.12] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.85)]"
+                                  : "opacity-85"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <ShieldCheck className="h-4 w-4 text-white shrink-0" />
+                                <div>
+                                  <p className="text-sm font-extrabold text-white">
+                                    {sub.planName}
+                                  </p>
+                                  <p dir="ltr" className="text-[11px] text-[#A1A1AA] text-right">
+                                    {sub.username}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
+                                {toPersianDigits(sub.remainingDays)} روز مانده ({sub.statusLabel})
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
                 )}
 
-                {/* Gift Mode Toggle + Referral Collapsible */}
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setIsGift((g) => !g)}
-                    className={`liquid-glass-btn liquid-glass-rim flex-1 py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-bold transition ${
-                      isGift ? "bg-white/15 text-white" : "text-[#A1A1AA]"
+                {/* Referral Collapsible */}
+                <button
+                  type="button"
+                  onClick={() => setShowRefInput((v) => !v)}
+                  className="liquid-glass-btn liquid-glass-rim w-full py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-bold text-[#A1A1AA] hover:text-white"
+                >
+                  <span>کد معرف دارید؟</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      showRefInput ? "rotate-180" : ""
                     }`}
-                  >
-                    <Gift className="h-3.5 w-3.5" />
-                    <span>{isGift ? "خرید به عنوان هدیه ✓" : "خرید به عنوان هدیه"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowRefInput((v) => !v)}
-                    className="liquid-glass-btn liquid-glass-rim py-2.5 px-3 flex items-center gap-1 text-xs font-bold text-[#A1A1AA] hover:text-white"
-                  >
-                    <span>کد معرف دارید؟</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${
-                        showRefInput ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                </div>
+                  />
+                </button>
 
                 {showRefInput && (
                   <input
@@ -617,6 +696,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   />
                 )}
               </div>
+
+              {(orderType === "new" || Boolean(selectedRenewalSub)) && (
+                <>
 
               {/* 2. Duration Selector */}
               <div className="space-y-2.5">
@@ -775,6 +857,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   <span>هنوز مطمئن نیستید؟ تست رایگان ۲۴ ساعته بگیرید</span>
                 </button>
               )}
+                </>
+              )}
             </motion.div>
           )}
 
@@ -792,7 +876,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 <div>
                   <p className="text-sm font-extrabold text-white">
                     {selectedPlan.name} • {toPersianDigits(duration)} ماهه
-                    {isGift ? " (هدیه)" : ""}
                   </p>
                   <p className="text-sm text-[#A1A1AA] font-bold tabular-nums mt-0.5">
                     مبلغ واریزی:{" "}
@@ -911,15 +994,24 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             {step === 1 ? (
               <button
                 type="button"
+                disabled={orderType === "renewal" && !selectedRenewalSub}
                 onClick={() => {
                   setStep(2);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                style={{
-                  background: themeColors.primaryBg,
-                  color: themeColors.primaryText,
-                }}
-                className="liquid-cta-primary flex-1 max-w-[215px] flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-extrabold"
+                style={
+                  !(orderType === "renewal" && !selectedRenewalSub)
+                    ? {
+                        background: themeColors.primaryBg,
+                        color: themeColors.primaryText,
+                      }
+                    : undefined
+                }
+                className={`flex-1 max-w-[215px] flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-extrabold ${
+                  orderType === "renewal" && !selectedRenewalSub
+                    ? "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"
+                    : "liquid-cta-primary"
+                }`}
               >
                 <span>ادامه و پرداخت</span>
                 <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
