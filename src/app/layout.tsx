@@ -87,6 +87,12 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              "html,body{background-color:#000;color:#fff;margin:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}",
+          }}
+        />
       </head>
       <body className="min-h-dvh bw-canvas text-white antialiased selection:bg-white/25 selection:text-white">
         <a
