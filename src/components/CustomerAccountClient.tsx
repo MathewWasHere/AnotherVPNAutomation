@@ -221,20 +221,19 @@ export function CustomerAccountClient({
               ورود به حساب من
             </h1>
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              شماره موبایل و پین ۴ رقمی (پیش‌فرض: ۴ رقم آخر موبایل) را وارد کنید تا اشتراک‌ها و سفارش‌های خود را ببینید.
+              شناسه ورود (یا آیدی دلخواه) و پین ۴ رقمی خود را وارد کنید تا اشتراک‌ها و سفارش‌های خود را ببینید.
             </p>
             <input
-              type="tel"
-              name="phone"
-              inputMode="tel"
-              autoComplete="tel"
+              type="text"
+              name="handle"
+              autoComplete="username"
               spellCheck={false}
-              aria-label="شماره موبایل"
+              aria-label="شناسه ورود یا نام کاربری"
               dir="ltr"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="09123456789…"
+              placeholder="شناسه حساب (مثلاً ali99 یا at_4821)…"
               className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3.5 text-sm text-white text-center"
             />
             <input
@@ -249,7 +248,7 @@ export function CustomerAccountClient({
               required
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-              placeholder="پین ۴ رقمی…"
+              placeholder="پین ۴ رقمی (پیش‌فرض: ۱۲۳۴)…"
               className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3.5 text-sm text-white text-center tracking-widest"
             />
             <div aria-live="polite">

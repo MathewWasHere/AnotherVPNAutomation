@@ -90,7 +90,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     { username: string; planId: string; planName: string; remainingDays: number; statusLabel: string }[]
   >([]);
   const [selectedRenewalSub, setSelectedRenewalSub] = useState<string>("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerPhone, setCustomerPhone] = useState(() =>
+    `at_${Math.floor(1000 + Math.random() * 9000)}`
+  );
   const [customerPin, setCustomerPin] = useState("");
   const [receipt, setReceipt] = useState<CompressedImageResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -112,7 +114,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
   // Free Trial Modal
   const [showTrialModal, setShowTrialModal] = useState(false);
-  const [trialPhone, setTrialPhone] = useState("");
   const [trialLoading, setTrialLoading] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   const [trialResult, setTrialResult] = useState<{
@@ -351,7 +352,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           orderType,
           referralCodeUsed: referralCodeUsed || undefined,
           existingSubCode: orderType === "renewal" ? existingSubCode : undefined,
-          customerPhone,
+          customerHandle: customerPhone,
           customerPin: customerPin || undefined,
           customerContact: customerPhone,
           receiptDataUrl: receipt.dataUrl,
@@ -396,7 +397,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone: loginPhone,
+          handle: loginPhone,
           pin: loginPin,
           resellerId: reseller?.id ?? null,
         }),
@@ -427,7 +428,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone: trialPhone,
           resellerId: reseller?.id ?? null,
         }),
       });
@@ -985,21 +985,19 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   className="block text-xs font-bold"
                   style={{ color: surfaceText }}
                 >
-                  شماره موبایل و پین (برای ورود به حساب و دریافت اشتراک):
+                  شناسه ورود دلخواه و پین (بدون نیاز به شماره موبایل):
                 </label>
                 <div className="grid grid-cols-5 gap-2">
                   <input
                     id="checkout-customer-phone"
-                    name="phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
+                    name="handle"
+                    type="text"
+                    autoComplete="username"
                     spellCheck={false}
                     dir="ltr"
-                    required
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="09123456789…"
+                    placeholder="مثلاً ali99…"
                     className="col-span-3 rounded-xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-3 py-2.5 text-xs text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
                   />
                   <input
@@ -1013,7 +1011,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     maxLength={4}
                     value={customerPin}
                     onChange={(e) => setCustomerPin(e.target.value.replace(/\D/g, ""))}
-                    placeholder="پین ۴ رقمی…"
+                    placeholder="پین (پیش‌فرض ۱۲۳۴)…"
                     className="col-span-2 rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-2.5 py-2.5 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
                   />
                 </div>
@@ -1112,10 +1110,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             ) : (
               <button
                 type="button"
-                disabled={!receipt || !customerPhone.trim() || submitting}
+                disabled={!receipt || submitting}
                 onClick={handleSubmitOrder}
                 style={
-                  receipt && customerPhone.trim() && !submitting
+                  receipt && !submitting
                     ? {
                         background: palette.primaryBg,
                         color: palette.primaryText,
@@ -1123,7 +1121,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     : undefined
                 }
                 className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold ${
-                  receipt && customerPhone.trim() && !submitting
+                  receipt && !submitting
                     ? "liquid-cta-primary"
                     : "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"
                 }`}
@@ -1218,21 +1216,20 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         open={showLoginModal}
         onClose={() => setShowLoginModal(false)}
         title="ورود به حساب من"
-        subtitle="شماره موبایل و پین ۴ رقمی خود را وارد کنید"
+        subtitle="شناسه ورود (مثلاً ali99 یا at_4821) و پین ۴ رقمی را وارد کنید"
       >
         <form onSubmit={handleCustomerLogin} className="space-y-3.5">
           <input
-            type="tel"
-            name="phone"
-            inputMode="tel"
-            autoComplete="tel"
+            type="text"
+            name="handle"
+            autoComplete="username"
             spellCheck={false}
-            aria-label="شماره موبایل"
+            aria-label="شناسه ورود"
             dir="ltr"
             required
             value={loginPhone}
             onChange={(e) => setLoginPhone(e.target.value)}
-            placeholder="09123456789…"
+            placeholder="شناسه حساب (مثلاً ali99)…"
             className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center"
           />
           <input
@@ -1247,7 +1244,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             required
             value={loginPin}
             onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ""))}
-            placeholder="پین ۴ رقمی (پیش‌فرض: ۴ رقم آخر موبایل)…"
+            placeholder="پین ۴ رقمی (پیش‌فرض: ۱۲۳۴)…"
             className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-xs text-white text-center"
           />
           <div aria-live="polite">
@@ -1278,22 +1275,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         {!trialResult ? (
           <form onSubmit={handleRequestTrial} className="space-y-3.5">
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              شماره موبایلتون رو وارد کنید تا بلافاصله لینک تست ۲۴ ساعته براتون ساخته بشه.
+              بدون نیاز به شماره موبایل یا ثبت‌نام، همین الان با یک کلیک لینک تست ۲۴ ساعته اختصاصی خودتون رو دریافت کنید.
             </p>
-            <input
-              type="tel"
-              name="trialPhone"
-              inputMode="tel"
-              autoComplete="tel"
-              spellCheck={false}
-              aria-label="شماره موبایل برای تست رایگان"
-              dir="ltr"
-              required
-              value={trialPhone}
-              onChange={(e) => setTrialPhone(e.target.value)}
-              placeholder="09123456789…"
-              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center"
-            />
             <div aria-live="polite">
               {trialError && (
                 <p className="text-xs font-semibold text-red-400 text-center">{trialError}</p>

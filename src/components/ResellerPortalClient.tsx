@@ -145,9 +145,13 @@ export function ResellerPortalClient({
   ) => {
     setActionBusy(id);
     try {
+      const token = localStorage.getItem("pn_reseller_token");
       const res = await fetch(`/api/orders/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ action, rejectionReason: reason }),
       });
       const data = (await res.json()) as { error?: string };

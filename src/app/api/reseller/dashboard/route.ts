@@ -23,6 +23,9 @@ export async function GET(req: NextRequest) {
   if (!reseller) {
     return NextResponse.json({ error: "نماینده یافت نشد" }, { status: 404 });
   }
+  if (!reseller.isActive) {
+    return NextResponse.json({ error: "حساب نمایندگی مسدود است" }, { status: 403 });
+  }
 
   const [orders, customers, transactions, mock] = await Promise.all([
     listOrders(reseller.id),

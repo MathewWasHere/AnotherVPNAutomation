@@ -242,16 +242,19 @@ export async function upsertCustomerOnOrder(params: {
     return updated;
   }
 
+  const last4Digits = params.phone.replace(/\D/g, "").slice(-4);
   const defaultPin =
     params.pin && /^\d{4}$/.test(params.pin)
       ? params.pin
-      : params.phone.slice(-4);
+      : last4Digits.length === 4
+      ? last4Digits
+      : "1234";
   const record: CustomerRecord = {
     id: `cust_${randomHex(5)}`,
     resellerId: params.resellerId,
     phone: params.phone,
     pinHash: await hashSecret(defaultPin),
-    referralCode: `U${randomHex(2).toUpperCase()}${params.phone.slice(-3)}`,
+    referralCode: `AT${randomHex(2).toUpperCase()}`,
     referredByCode: params.referredByCode?.trim() || undefined,
     bonusDaysEarned: 0,
     invitedCount: 0,
@@ -318,7 +321,8 @@ export async function findExistingTrial(
   return db.trials.find(
     (t) =>
       t.resellerId === resellerId &&
-      (t.phone === phone || (ipAddress !== "unknown" && t.ipAddress === ipAddress))
+      ((phone && t.phone === phone) ||
+        (ipAddress !== "unknown" && t.ipAddress === ipAddress))
   );
 }
 

@@ -93,10 +93,14 @@ export function AdminOrdersClient() {
   }, []);
 
   const fetchAll = useCallback(async (silent = false) => {
+    if (!adminPassword) return;
     if (!silent) setLoading(true);
     try {
       const [ordRes, setRes] = await Promise.all([
-        fetch("/api/orders", { cache: "no-store" }),
+        fetch("/api/orders", {
+          cache: "no-store",
+          headers: { "x-admin-password": adminPassword },
+        }),
         fetch("/api/settings", { cache: "no-store" }),
       ]);
       if (ordRes.ok) {
@@ -110,7 +114,7 @@ export function AdminOrdersClient() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [adminPassword]);
 
   useEffect(() => {
     if (!adminPassword) return;
@@ -153,7 +157,10 @@ export function AdminOrdersClient() {
     try {
       const res = await fetch(`/api/orders/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(adminPassword ? { "x-admin-password": adminPassword } : {}),
+        },
         body: JSON.stringify({ action, rejectionReason: reason }),
       });
       const data = (await res.json()) as { order?: VpnOrder };

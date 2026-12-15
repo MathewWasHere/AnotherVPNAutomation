@@ -21,6 +21,9 @@ export async function PATCH(req: NextRequest) {
   if (!reseller) {
     return NextResponse.json({ error: "نماینده یافت نشد" }, { status: 404 });
   }
+  if (!reseller.isActive) {
+    return NextResponse.json({ error: "حساب نمایندگی مسدود است" }, { status: 403 });
+  }
 
   try {
     const body = (await req.json()) as {

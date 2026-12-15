@@ -47,9 +47,9 @@ export function AdminResellersClient() {
     username: "",
     password: "",
     initialWallet: "1000000",
-    wholesaleTak: String(DEFAULT_WHOLESALE_PRICES["tak-unlimited"]),
-    wholesaleDo: String(DEFAULT_WHOLESALE_PRICES["do-unlimited"]),
-    wholesaleSe: String(DEFAULT_WHOLESALE_PRICES["se-unlimited"]),
+    wholesaleTak: String(DEFAULT_WHOLESALE_PRICES["plus-unlimited"]),
+    wholesaleDo: String(DEFAULT_WHOLESALE_PRICES["pro-unlimited"]),
+    wholesaleSe: String(DEFAULT_WHOLESALE_PRICES["ultra-unlimited"]),
   });
   const [creating, setCreating] = useState(false);
 
@@ -108,9 +108,12 @@ export function AdminResellersClient() {
           password: form.password,
           initialWallet: Number(form.initialWallet || 0),
           wholesalePrices: {
+            "plus-unlimited": Number(form.wholesaleTak || 250000),
+            "pro-unlimited": Number(form.wholesaleDo || 290000),
+            "ultra-unlimited": Number(form.wholesaleSe || 390000),
             "tak-unlimited": Number(form.wholesaleTak || 250000),
             "do-unlimited": Number(form.wholesaleDo || 290000),
-            "se-unlimited": Number(form.wholesaleSe || 360000),
+            "se-unlimited": Number(form.wholesaleSe || 390000),
           },
         }),
       });

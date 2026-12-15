@@ -2,25 +2,68 @@ import { NextRequest, NextResponse } from "next/server";
 import { createOrder, listOrders } from "@/lib/orders-store";
 import { notifyAdminNewOrder } from "@/lib/telegram";
 import {
-  isValidIranPhone,
-  normalizeIranPhone,
+  checkRateLimit,
+  isValidCustomerHandle,
+  normalizeCustomerHandle,
   signToken,
+  timingSafeEqualStr,
+  verifyToken,
+  type ResellerTokenPayload,
 } from "@/lib/auth";
 import {
   getResellerById,
   upsertCustomerOnOrder,
 } from "@/lib/platform-store";
+import { getSettings } from "@/lib/settings-store";
 
 export async function GET(req: NextRequest) {
-  const resellerIdParam = req.nextUrl.searchParams.get("resellerId");
-  const orders = await listOrders(
-    resellerIdParam === null ? null : resellerIdParam === "all" ? undefined : resellerIdParam
+  const settings = await getSettings();
+  const adminPassHeader = (req.headers.get("x-admin-password") || "").trim();
+  const isSuperAdmin =
+    Boolean(adminPassHeader) &&
+    timingSafeEqualStr(adminPassHeader, settings.adminPassword);
+
+  if (isSuperAdmin) {
+    const resellerIdParam = req.nextUrl.searchParams.get("resellerId");
+    const orders = await listOrders(
+      resellerIdParam === null
+        ? null
+        : resellerIdParam === "all"
+        ? undefined
+        : resellerIdParam
+    );
+    return NextResponse.json({ orders });
+  }
+
+  const authHeader = req.headers.get("authorization");
+  const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  const cookieToken = req.cookies.get("pn_reseller_token")?.value;
+  const resellerPayload = await verifyToken<ResellerTokenPayload>(
+    bearer || cookieToken,
+    "reseller"
   );
-  return NextResponse.json({ orders });
+  if (resellerPayload) {
+    const orders = await listOrders(resellerPayload.resellerId);
+    return NextResponse.json({ orders });
+  }
+
+  return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 401 });
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const ip =
+      req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    const rl = await checkRateLimit(`order_create:${ip}`, 20, 900);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "تعداد درخواست‌ها زیاد است؛ لطفاً چند دقیقه دیگر تلاش کنید." },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     if (!body?.planId || !body?.receiptDataUrl || !body?.amountToman) {
       return NextResponse.json(
@@ -29,11 +72,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rawPhone = String(body.customerPhone || body.customerContact || "");
-    const phone = normalizeIranPhone(rawPhone);
-    if (!isValidIranPhone(phone)) {
+    const rawHandle = String(
+      body.customerHandle || body.customerPhone || body.customerContact || ""
+    );
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const handle = rawHandle.trim()
+      ? normalizeCustomerHandle(rawHandle)
+      : `at_${randomSuffix}`;
+    if (!isValidCustomerHandle(handle)) {
       return NextResponse.json(
-        { error: "لطفاً شماره موبایل معتبر وارد کنید (مثلاً 09123456789)." },
+        { error: "شناسه ورود باید حداقل ۳ کاراکتر باشد." },
         { status: 400 }
       );
     }
@@ -51,22 +99,26 @@ export async function POST(req: NextRequest) {
     let resellerTelegram: { token?: string; chatId?: string } | undefined;
     if (resellerId) {
       const reseller = await getResellerById(resellerId);
-      if (reseller) {
-        resellerSlug = reseller.slug;
-        const unitWholesale =
-          reseller.wholesalePrices[String(body.planId)] ?? 250000;
-        wholesaleToman = unitWholesale * durationMonths;
-        if (reseller.telegramBotToken && reseller.telegramChatId) {
-          resellerTelegram = {
-            token: reseller.telegramBotToken,
-            chatId: reseller.telegramChatId,
-          };
-        }
+      if (!reseller || !reseller.isActive) {
+        return NextResponse.json(
+          { error: "این فروشگاه در حال حاضر غیرفعال است." },
+          { status: 403 }
+        );
+      }
+      resellerSlug = reseller.slug;
+      const unitWholesale =
+        reseller.wholesalePrices[String(body.planId)] ?? 250000;
+      wholesaleToman = unitWholesale * durationMonths;
+      if (reseller.telegramBotToken && reseller.telegramChatId) {
+        resellerTelegram = {
+          token: reseller.telegramBotToken,
+          chatId: reseller.telegramChatId,
+        };
       }
     }
 
     const customer = await upsertCustomerOnOrder({
-      phone,
+      phone: handle,
       pin: body.customerPin ? String(body.customerPin).trim() : undefined,
       resellerId,
       referredByCode: body.referralCodeUsed
@@ -77,10 +129,10 @@ export async function POST(req: NextRequest) {
     const order = await createOrder({
       resellerId,
       customerId: customer.id,
-      customerPhone: phone,
+      customerPhone: handle,
       planId: String(body.planId),
-      planName: String(body.planName || "دوکاربره نامحدود"),
-      trafficLabel: String(body.trafficLabel || "حجم نامحدود"),
+      planName: String(body.planName || "پرو"),
+      trafficLabel: String(body.trafficLabel || "بینهایت"),
       durationMonths,
       amountToman: Number(body.amountToman),
       discountToman: Number(body.discountToman || 0),
@@ -91,7 +143,7 @@ export async function POST(req: NextRequest) {
         ? String(body.referralCodeUsed)
         : undefined,
       existingSubCode: body.existingSubCode,
-      customerContact: body.customerContact || phone,
+      customerContact: body.customerContact || handle,
       receiptDataUrl: String(body.receiptDataUrl),
     });
 

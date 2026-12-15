@@ -8,6 +8,11 @@ import {
   getResellerById,
 } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
+import {
+  timingSafeEqualStr,
+  verifyToken,
+  type ResellerTokenPayload,
+} from "@/lib/auth";
 
 export async function GET(
   _req: NextRequest,
@@ -27,15 +32,48 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   try {
+    const existing = await getOrderById(id);
+    if (!existing) {
+      return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
+    }
+
+    // Strict Authorization: Super Admin password OR matching active Reseller token
+    const settings = await getSettings();
+    const adminPassHeader = (req.headers.get("x-admin-password") || "").trim();
+    const isSuperAdmin =
+      Boolean(adminPassHeader) &&
+      timingSafeEqualStr(adminPassHeader, settings.adminPassword);
+
+    if (!isSuperAdmin) {
+      const authHeader = req.headers.get("authorization");
+      const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+      const cookieToken = req.cookies.get("pn_reseller_token")?.value;
+      const resellerPayload = await verifyToken<ResellerTokenPayload>(
+        bearer || cookieToken,
+        "reseller"
+      );
+
+      if (
+        !resellerPayload ||
+        !existing.resellerId ||
+        resellerPayload.resellerId !== existing.resellerId
+      ) {
+        return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 401 });
+      }
+
+      const ownerReseller = await getResellerById(resellerPayload.resellerId);
+      if (!ownerReseller || !ownerReseller.isActive) {
+        return NextResponse.json(
+          { error: "حساب نمایندگی غیرفعال است" },
+          { status: 403 }
+        );
+      }
+    }
+
     const body = await req.json();
     const action = body?.action;
     if (action !== "approve" && action !== "reject") {
       return NextResponse.json({ error: "عملیات نامعتبر است" }, { status: 400 });
-    }
-
-    const existing = await getOrderById(id);
-    if (!existing) {
-      return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
     }
 
     let pasarguardSubUrl: string | undefined;
@@ -70,7 +108,6 @@ export async function PATCH(
       pasarguardUsername = pg.username;
 
       if (existing.referralCodeUsed) {
-        const settings = await getSettings();
         await creditReferralReward(
           existing.referralCodeUsed,
           settings.referral?.bonusDays ?? 15

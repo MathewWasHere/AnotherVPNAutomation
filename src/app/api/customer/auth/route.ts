@@ -1,33 +1,47 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  isValidIranPhone,
-  normalizeIranPhone,
+  checkRateLimit,
+  isValidCustomerHandle,
+  normalizeCustomerHandle,
   signToken,
 } from "@/lib/auth";
 import { authenticateCustomer } from "@/lib/platform-store";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip =
+      req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    const rl = await checkRateLimit(`cust_auth:${ip}`, 15, 900);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "تعداد تلاش‌ها زیاد است؛ چند دقیقه دیگر امتحان کنید." },
+        { status: 429 }
+      );
+    }
+
     const body = (await req.json()) as {
       phone?: string;
+      handle?: string;
       pin?: string;
       resellerId?: string | null;
     };
-    const phone = normalizeIranPhone(body.phone || "");
+    const handle = normalizeCustomerHandle(body.handle || body.phone || "");
     const pin = (body.pin || "").trim();
     const resellerId = body.resellerId ? String(body.resellerId) : null;
 
-    if (!isValidIranPhone(phone) || !/^\d{4}$/.test(pin)) {
+    if (!isValidCustomerHandle(handle) || !/^\d{4}$/.test(pin)) {
       return NextResponse.json(
-        { error: "شماره موبایل یا پین ۴ رقمی معتبر نیست." },
+        { error: "شناسه ورود یا پین ۴ رقمی معتبر نیست." },
         { status: 400 }
       );
     }
 
-    const customer = await authenticateCustomer(phone, pin, resellerId);
+    const customer = await authenticateCustomer(handle, pin, resellerId);
     if (!customer) {
       return NextResponse.json(
-        { error: "شماره موبایل یا پین ۴ رقمی اشتباه است." },
+        { error: "شناسه ورود یا پین ۴ رقمی اشتباه است." },
         { status: 401 }
       );
     }
@@ -53,6 +67,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set("pn_customer_token", token, {
       httpOnly: false,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 60 * 60 * 24 * 60,
     });

@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { signToken } from "@/lib/auth";
+import { checkRateLimit, signToken } from "@/lib/auth";
 import { authenticateReseller } from "@/lib/platform-store";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip =
+      req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    const rl = await checkRateLimit(`reseller_login:${ip}`, 12, 900);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "تعداد تلاش‌ها زیاد است؛ چند دقیقه دیگر امتحان کنید." },
+        { status: 429 }
+      );
+    }
+
     const body = (await req.json()) as { username?: string; password?: string };
     const reseller = await authenticateReseller(
       body.username || "",
@@ -34,6 +46,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set("pn_reseller_token", token, {
       httpOnly: false,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
