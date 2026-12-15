@@ -1,5 +1,5 @@
 export type DurationMonths = 1 | 2 | 3;
-export type AccentTheme = "mono" | "emerald" | "ocean" | "violet";
+export type AccentTheme = "mono" | "emerald" | "ocean" | "violet" | "amber" | "rose";
 
 export interface VpnPlan {
   id: string;
@@ -137,5 +137,21 @@ export const ACCENT_THEMES: Record<
     glowRgba: "rgba(167, 139, 250, 0.16)",
     badgeBg: "rgba(167, 139, 250, 0.18)",
     badgeText: "#C4B5FD",
+  },
+  amber: {
+    label: "طلایی",
+    primaryBg: "#F59E0B",
+    primaryText: "#000000",
+    glowRgba: "rgba(245, 158, 11, 0.16)",
+    badgeBg: "rgba(245, 158, 11, 0.18)",
+    badgeText: "#FCD34D",
+  },
+  rose: {
+    label: "رز",
+    primaryBg: "#FB7185",
+    primaryText: "#000000",
+    glowRgba: "rgba(251, 113, 133, 0.16)",
+    badgeBg: "rgba(251, 113, 133, 0.18)",
+    badgeText: "#FDA4AF",
   },
 };

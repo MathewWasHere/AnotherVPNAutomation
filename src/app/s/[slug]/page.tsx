@@ -22,6 +22,8 @@ export default async function ResellerStorefrontPage({
     walletBalance: _wb,
     wholesalePrices: _wp,
     username: _un,
+    telegramBotToken: _bt,
+    telegramChatId: _bc,
     ...publicReseller
   } = reseller;
 

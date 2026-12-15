@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
   Copy,
   ExternalLink,
+  ImagePlus,
   Loader2,
   LogOut,
   Maximize2,
   RefreshCw,
   Save,
+  Send,
   Sliders,
   ShoppingBag,
+  Trash2,
   Users,
   Wallet,
   XCircle,
@@ -22,6 +25,7 @@ import { ACCENT_THEMES, type AccentTheme } from "@/lib/plans";
 import type { VpnOrder } from "@/lib/orders-store";
 import type { ManagedPlan } from "@/lib/settings-store";
 import type { WalletTransaction } from "@/lib/platform-store";
+import { compressReceiptImage } from "@/lib/image-compress";
 import {
   formatRelativeTimeFa,
   formatToman,
@@ -36,10 +40,15 @@ interface ResellerData {
   id: string;
   slug: string;
   brandName: string;
+  logoDataUrl?: string;
   accentTheme: AccentTheme;
   cardNumber: string;
   cardHolder: string;
   whatsappUrl: string;
+  telegramSupportUrl?: string;
+  baleSupportUrl?: string;
+  telegramBotToken?: string;
+  telegramChatId?: string;
   walletBalance: number;
   wholesalePrices: Record<string, number>;
   retailPlans: ManagedPlan[];
@@ -64,6 +73,8 @@ export function ResellerPortalClient({
   initialTab?: ResellerTab;
 }) {
   const router = useRouter();
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
   const [tab, setTab] = useState<ResellerTab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [reseller, setReseller] = useState<ResellerData | null>(null);
@@ -80,6 +91,7 @@ export function ResellerPortalClient({
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [testingBot, setTestingBot] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -138,6 +150,18 @@ export function ResellerPortalClient({
     }
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !reseller) return;
+    try {
+      const compressed = await compressReceiptImage(file);
+      setReseller({ ...reseller, logoDataUrl: compressed.dataUrl });
+      showToast("لوگو آماده شد؛ برای اعمال نهایی ذخیره را بزنید");
+    } catch {
+      showToast("خطا در خواندن تصویر لوگو");
+    }
+  };
+
   const handleSaveSettings = async () => {
     if (!reseller || saving) return;
     setSaving(true);
@@ -151,10 +175,15 @@ export function ResellerPortalClient({
         },
         body: JSON.stringify({
           brandName: reseller.brandName,
+          logoDataUrl: reseller.logoDataUrl || "",
           accentTheme: reseller.accentTheme,
           cardNumber: reseller.cardNumber,
           cardHolder: reseller.cardHolder,
           whatsappUrl: reseller.whatsappUrl,
+          telegramSupportUrl: reseller.telegramSupportUrl || "",
+          baleSupportUrl: reseller.baleSupportUrl || "",
+          telegramBotToken: reseller.telegramBotToken || "",
+          telegramChatId: reseller.telegramChatId || "",
           trialEnabled: reseller.trialEnabled,
           retailPlans: reseller.retailPlans,
         }),
@@ -168,9 +197,36 @@ export function ResellerPortalClient({
         return;
       }
       if (data.reseller) setReseller(data.reseller);
-      showToast("تنظیمات فروشگاه شما ذخیره شد ✓");
+      showToast("تنظیمات فروشگاه و ربات شما ذخیره شد ✓");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestTelegramBot = async () => {
+    if (!reseller || testingBot) return;
+    setTestingBot(true);
+    try {
+      const token = localStorage.getItem("pn_reseller_token");
+      const res = await fetch("/api/reseller/test-telegram", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          telegramBotToken: reseller.telegramBotToken,
+          telegramChatId: reseller.telegramChatId,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        showToast(data.error || "خطا در تست ربات");
+        return;
+      }
+      showToast("ربات تلگرام متصل شد و پیام تست ارسال شد ✓");
+    } finally {
+      setTestingBot(false);
     }
   };
 
@@ -200,12 +256,30 @@ export function ResellerPortalClient({
       <Toast message={toast} />
       <ReceiptLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
 
+      {/* Dynamic Reseller Accent Ambient Glow */}
+      {reseller && reseller.accentTheme !== "mono" && (
+        <div
+          className="fixed inset-x-0 top-0 h-72 pointer-events-none z-0"
+          style={{
+            background: `radial-gradient(70% 60% at 50% 0%, ${previewTheme.glowRgba} 0%, transparent 100%)`,
+          }}
+        />
+      )}
+
       {/* Floating Island Header */}
       <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
         <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
+            {reseller?.logoDataUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={reseller.logoDataUrl}
+                alt={reseller.brandName}
+                className="h-5 w-auto max-w-[80px] object-contain"
+              />
+            ) : null}
             <span className="text-sm font-extrabold text-white">
-              پنل نماینده {reseller ? `• ${reseller.brandName}` : ""}
+              {reseller ? reseller.brandName : "پنل نماینده"}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -232,7 +306,7 @@ export function ResellerPortalClient({
       </header>
 
       {/* Navigation Pills */}
-      <div className="px-4 pt-4">
+      <div className="px-4 pt-4 relative z-10">
         <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-4 gap-1 !rounded-[20px]">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -245,8 +319,16 @@ export function ResellerPortalClient({
                   setTab(item.id);
                   router.push(item.href);
                 }}
+                style={
+                  active
+                    ? {
+                        backgroundColor: previewTheme.primaryBg,
+                        color: previewTheme.primaryText,
+                      }
+                    : undefined
+                }
                 className={`rounded-[15px] py-2 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition-colors ${
-                  active ? "bg-white text-black" : "text-[#A1A1AA] hover:text-white"
+                  active ? "" : "text-[#A1A1AA] hover:text-white"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -257,7 +339,7 @@ export function ResellerPortalClient({
         </div>
       </div>
 
-      <main className="flex-1 px-4 pt-4 pb-20 space-y-4">
+      <main className="flex-1 px-4 pt-4 pb-20 space-y-4 relative z-10">
         {loading || !reseller ? (
           <div className="liquid-glass-bar liquid-glass-rim p-8 flex justify-center">
             <Loader2 className="h-7 w-7 animate-spin text-white" />
@@ -395,6 +477,10 @@ export function ResellerPortalClient({
                             type="button"
                             disabled={actionBusy === order.id}
                             onClick={() => handleOrderAction(order.id, "approve")}
+                            style={{
+                              background: previewTheme.primaryBg,
+                              color: previewTheme.primaryText,
+                            }}
                             className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
                           >
                             {actionBusy === order.id ? (
@@ -496,126 +582,324 @@ export function ResellerPortalClient({
 
             {tab === "settings" && (
               <div className="space-y-4">
-                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                {/* Brand, Logo & Color Palette */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3.5">
                   <h2 className="text-sm font-extrabold text-white">
-                    شخصی‌سازی فروشگاه اختصاصی
+                    برند، لوگو و پالت رنگی اختصاصی
                   </h2>
-                  <div className="space-y-2.5">
-                    <div className="space-y-1">
-                      <label className="text-[11px] text-[#A1A1AA]">نام برند شما</label>
-                      <input
-                        type="text"
-                        value={reseller.brandName}
-                        onChange={(e) =>
-                          setReseller({ ...reseller, brandName: e.target.value })
-                        }
-                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                      />
-                    </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[11px] text-[#A1A1AA]">تم رنگی</label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {(Object.keys(ACCENT_THEMES) as AccentTheme[]).map((k) => (
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-[#A1A1AA]">نام برند شما</label>
+                    <input
+                      type="text"
+                      value={reseller.brandName}
+                      onChange={(e) =>
+                        setReseller({ ...reseller, brandName: e.target.value })
+                      }
+                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    />
+                  </div>
+
+                  {/* Logo Upload */}
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] text-[#A1A1AA] block">
+                      لوگوی اختصاصی (در هدر فروشگاه و پنل شما نمایش داده می‌شود)
+                    </label>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => logoInputRef.current?.click()}
+                        className="liquid-glass-btn liquid-glass-rim flex-1 py-2.5 px-3 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        <span>
+                          {reseller.logoDataUrl ? "تغییر لوگو" : "آپلود تصویر لوگو"}
+                        </span>
+                      </button>
+                      {reseller.logoDataUrl && (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={reseller.logoDataUrl}
+                            alt="logo preview"
+                            className="h-9 w-16 rounded-xl bg-black/60 border border-white/15 object-contain p-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReseller({ ...reseller, logoDataUrl: "" })
+                            }
+                            className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-white"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 6 Accent Themes */}
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] text-[#A1A1AA]">پالت رنگی فروشگاه و پنل</label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(Object.keys(ACCENT_THEMES) as AccentTheme[]).map((k) => {
+                        const th = ACCENT_THEMES[k];
+                        const active = reseller.accentTheme === k;
+                        return (
                           <button
                             key={k}
                             type="button"
                             onClick={() =>
                               setReseller({ ...reseller, accentTheme: k })
                             }
-                            className={`rounded-xl py-2 text-[11px] font-bold border ${
-                              reseller.accentTheme === k
+                            className={`rounded-xl py-2 px-2 text-[11px] font-bold border flex items-center justify-center gap-1.5 ${
+                              active
                                 ? "border-white bg-white/15 text-white"
                                 : "border-white/10 text-[#A1A1AA]"
                             }`}
                           >
-                            {ACCENT_THEMES[k].label.split(" ")[0]}
+                            <span
+                              className="h-2.5 w-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: th.primaryBg }}
+                            />
+                            <span>{th.label.split(" ")[0]}</span>
                           </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-[#A1A1AA]">
-                          شماره کارت
-                        </label>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          value={reseller.cardNumber}
-                          onChange={(e) =>
-                            setReseller({ ...reseller, cardNumber: e.target.value })
-                          }
-                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-[#A1A1AA]">
-                          نام صاحب کارت
-                        </label>
-                        <input
-                          type="text"
-                          value={reseller.cardHolder}
-                          onChange={(e) =>
-                            setReseller({ ...reseller, cardHolder: e.target.value })
-                          }
-                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] text-[#A1A1AA]">
-                        لینک پشتیبانی واتساپ
-                      </label>
-                      <input
-                        type="url"
-                        dir="ltr"
-                        value={reseller.whatsappUrl}
-                        onChange={(e) =>
-                          setReseller({ ...reseller, whatsappUrl: e.target.value })
-                        }
-                        placeholder="https://wa.me/989..."
-                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                      />
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
-                {/* Retail Plans Editor */}
+                {/* Bank Card & Support Links (Telegram & Bale) */}
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <h2 className="text-sm font-extrabold text-white">
-                    قیمت فروش شما (حداقل برابر قیمت عمده)
+                    کارت بانکی و لینک‌های پشتیبانی
                   </h2>
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-[#A1A1AA]">شماره کارت</label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={reseller.cardNumber}
+                        onChange={(e) =>
+                          setReseller({ ...reseller, cardNumber: e.target.value })
+                        }
+                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-[#A1A1AA]">
+                        نام صاحب کارت
+                      </label>
+                      <input
+                        type="text"
+                        value={reseller.cardHolder}
+                        onChange={(e) =>
+                          setReseller({ ...reseller, cardHolder: e.target.value })
+                        }
+                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-[#A1A1AA]">
+                          لینک پشتیبانی تلگرام
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={reseller.telegramSupportUrl || ""}
+                          onChange={(e) =>
+                            setReseller({
+                              ...reseller,
+                              telegramSupportUrl: e.target.value,
+                            })
+                          }
+                          placeholder="https://t.me/username"
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-[#A1A1AA]">
+                          لینک پشتیبانی بله
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={reseller.baleSupportUrl || ""}
+                          onChange={(e) =>
+                            setReseller({
+                              ...reseller,
+                              baleSupportUrl: e.target.value,
+                            })
+                          }
+                          placeholder="https://ble.ir/username"
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Reseller's Own Telegram Bot for Instant Order Approvals */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold text-white">
+                      ربات تلگرام اختصاصی شما (تایید فیش از تلگرام)
+                    </h2>
+                  </div>
+                  <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                    توکن ربات خودتان (از BotFather) و چت‌آیدی عددی‌تان را وارد کنید تا هر فیش واریزی با دکمه‌های تایید و رد مستقیم به تلگرام شما بیاید.
+                  </p>
+                  <div className="space-y-2.5">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={reseller.telegramBotToken || ""}
+                      onChange={(e) =>
+                        setReseller({
+                          ...reseller,
+                          telegramBotToken: e.target.value,
+                        })
+                      }
+                      placeholder="Bot Token (123456:ABC-DEF...)"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={reseller.telegramChatId || ""}
+                      onChange={(e) =>
+                        setReseller({
+                          ...reseller,
+                          telegramChatId: e.target.value,
+                        })
+                      }
+                      placeholder="Numeric Chat ID (e.g. 5215123018)"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={testingBot}
+                      onClick={handleTestTelegramBot}
+                      className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-white flex items-center justify-center gap-2"
+                    >
+                      {testingBot ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      <span>تست و اتصال خودکار وب‌هوک ربات</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Retail Plans Editor + Trial Toggle */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold text-white">
+                      پلن‌ها و قیمت فروش شما
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReseller({
+                          ...reseller,
+                          trialEnabled: !reseller.trialEnabled,
+                        })
+                      }
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                        reseller.trialEnabled
+                          ? "bg-white text-black"
+                          : "bg-white/10 text-[#A1A1AA]"
+                      }`}
+                    >
+                      {reseller.trialEnabled ? "تست ۲۴ ساعته: روشن" : "تست: خاموش"}
+                    </button>
+                  </div>
+
                   {reseller.retailPlans.map((plan, idx) => {
                     const minWholesale = reseller.wholesalePrices[plan.id] ?? 0;
                     return (
                       <div
                         key={plan.id}
-                        className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2"
+                        className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2.5"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-extrabold text-white">
                             {plan.name}
                           </span>
-                          <span className="text-[10px] text-[#A1A1AA] tabular-nums">
-                            عمده: {formatToman(minWholesale)} تومان
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] text-[#A1A1AA] tabular-nums">
+                              عمده: {formatToman(minWholesale)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx ? { ...p, enabled: !p.enabled } : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                plan.enabled
+                                  ? "bg-white text-black"
+                                  : "bg-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              {plan.enabled ? "فعال" : "مخفی"}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={plan.name}
+                            onChange={(e) => {
+                              const next = reseller.retailPlans.map((p, i) =>
+                                i === idx ? { ...p, name: e.target.value } : p
+                              );
+                              setReseller({ ...reseller, retailPlans: next });
+                            }}
+                            placeholder="نام پلن"
+                            className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
+                          />
+                          <input
+                            type="number"
+                            dir="ltr"
+                            value={plan.monthlyPrice}
+                            onChange={(e) => {
+                              const next = reseller.retailPlans.map((p, i) =>
+                                i === idx
+                                  ? { ...p, monthlyPrice: Number(e.target.value) || 0 }
+                                  : p
+                              );
+                              setReseller({ ...reseller, retailPlans: next });
+                            }}
+                            placeholder="قیمت ماهانه"
+                            className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white tabular-nums"
+                          />
                         </div>
                         <input
-                          type="number"
-                          dir="ltr"
-                          value={plan.monthlyPrice}
+                          type="text"
+                          value={plan.subtitle}
                           onChange={(e) => {
                             const next = reseller.retailPlans.map((p, i) =>
-                              i === idx
-                                ? { ...p, monthlyPrice: Number(e.target.value) || 0 }
-                                : p
+                              i === idx ? { ...p, subtitle: e.target.value } : p
                             );
                             setReseller({ ...reseller, retailPlans: next });
                           }}
-                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white tabular-nums"
+                          placeholder="توضیح کوتاه"
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
                         />
                       </div>
                     );
@@ -634,25 +918,44 @@ export function ResellerPortalClient({
                     }}
                   >
                     <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-white">
-                        {reseller.brandName}
-                      </span>
-                      <span className="text-[10px] text-[#A1A1AA]">آنلاین</span>
+                      {reseller.logoDataUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={reseller.logoDataUrl}
+                          alt={reseller.brandName}
+                          className="h-5 w-auto max-w-[90px] object-contain"
+                        />
+                      ) : (
+                        <span className="text-xs font-extrabold text-white">
+                          {reseller.brandName}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-1">
+                        {reseller.telegramSupportUrl && (
+                          <span className="text-[10px] text-white/80">تلگرام</span>
+                        )}
+                        {reseller.baleSupportUrl && (
+                          <span className="text-[10px] text-white/80">بله</span>
+                        )}
+                      </div>
                     </div>
                     <div className="space-y-2">
-                      {reseller.retailPlans.slice(0, 2).map((p) => (
-                        <div
-                          key={p.id}
-                          className="rounded-2xl border border-white/15 bg-white/[0.04] px-3 py-2.5 flex items-center justify-between"
-                        >
-                          <span className="text-xs font-bold text-white">
-                            {p.name}
-                          </span>
-                          <span className="text-xs font-extrabold text-white tabular-nums">
-                            {formatToman(p.monthlyPrice)} تومان
-                          </span>
-                        </div>
-                      ))}
+                      {reseller.retailPlans
+                        .filter((p) => p.enabled !== false)
+                        .slice(0, 2)
+                        .map((p) => (
+                          <div
+                            key={p.id}
+                            className="rounded-2xl border border-white/15 bg-white/[0.04] px-3 py-2.5 flex items-center justify-between"
+                          >
+                            <span className="text-xs font-bold text-white">
+                              {p.name}
+                            </span>
+                            <span className="text-xs font-extrabold text-white tabular-nums">
+                              {formatToman(p.monthlyPrice)} تومان
+                            </span>
+                          </div>
+                        ))}
                     </div>
                     <div
                       className="rounded-2xl py-2.5 text-center text-xs font-extrabold"
@@ -670,6 +973,10 @@ export function ResellerPortalClient({
                   type="button"
                   disabled={saving}
                   onClick={handleSaveSettings}
+                  style={{
+                    background: previewTheme.primaryBg,
+                    color: previewTheme.primaryText,
+                  }}
                   className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
                   {saving ? (
@@ -677,7 +984,7 @@ export function ResellerPortalClient({
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  <span>ذخیره تغییرات فروشگاه</span>
+                  <span>ذخیره کل تغییرات فروشگاه</span>
                 </button>
               </div>
             )}

@@ -58,10 +58,11 @@ function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
 }
 
 export async function notifyAdminNewOrder(
-  order: VpnOrder
+  order: VpnOrder,
+  customCreds?: { token?: string; chatId?: string }
 ): Promise<{ ok: boolean; error?: string }> {
-  const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
-  const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
+  const token = customCreds?.token?.trim() || (await getEnvVar("TELEGRAM_BOT_TOKEN"));
+  const chatId = customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
 
   if (!token || !chatId) {
     return { ok: false, error: "Telegram credentials missing" };
@@ -114,9 +115,12 @@ export async function notifyAdminNewOrder(
   }
 }
 
-export async function notifyAdminOrderApproved(order: VpnOrder): Promise<void> {
-  const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
-  const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
+export async function notifyAdminOrderApproved(
+  order: VpnOrder,
+  customCreds?: { token?: string; chatId?: string }
+): Promise<void> {
+  const token = customCreds?.token?.trim() || (await getEnvVar("TELEGRAM_BOT_TOKEN"));
+  const chatId = customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
   if (!token || !chatId) return;
 
   const text = [

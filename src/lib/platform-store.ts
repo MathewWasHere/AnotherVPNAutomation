@@ -25,10 +25,15 @@ export interface ResellerRecord {
   username: string;
   passwordHash: string;
   brandName: string;
+  logoDataUrl?: string;
   accentTheme: AccentTheme;
   cardNumber: string;
   cardHolder: string;
   whatsappUrl: string;
+  telegramSupportUrl?: string;
+  baleSupportUrl?: string;
+  telegramBotToken?: string;
+  telegramChatId?: string;
   walletBalance: number;
   wholesalePrices: Record<string, number>;
   retailPlans: ManagedPlan[];
@@ -39,7 +44,7 @@ export interface ResellerRecord {
 
 export type PublicResellerStorefront = Omit<
   ResellerRecord,
-  "passwordHash" | "walletBalance" | "wholesalePrices" | "username"
+  "passwordHash" | "walletBalance" | "wholesalePrices" | "username" | "telegramBotToken" | "telegramChatId"
 >;
 
 export interface WalletTransaction {
@@ -112,10 +117,15 @@ async function getSeedPlatform(): Promise<PlatformData> {
         username: "ali",
         passwordHash: demoPassHash,
         brandName: "آریا نت",
+        logoDataUrl: "",
         accentTheme: "emerald",
         cardNumber: "6219861000001111",
         cardHolder: "علی رضایی",
-        whatsappUrl: "https://wa.me/989120000000",
+        whatsappUrl: "",
+        telegramSupportUrl: "",
+        baleSupportUrl: "",
+        telegramBotToken: "",
+        telegramChatId: "",
         walletBalance: 1500000,
         wholesalePrices: { ...DEFAULT_WHOLESALE_PRICES },
         retailPlans: defaultRetail,

@@ -54,9 +54,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         holderName: reseller.cardHolder,
       }
     : settings.bankCard;
-  const whatsappUrl = reseller
-    ? reseller.whatsappUrl
-    : settings.integrations?.supportTelegram || "";
+  const telegramSupportUrl = reseller
+    ? reseller.telegramSupportUrl || ""
+    : "https://t.me/mathewrepresents";
+  const baleSupportUrl = reseller
+    ? reseller.baleSupportUrl || ""
+    : "https://ble.ir/mathewoncall2";
+  const whatsappUrl = reseller ? reseller.whatsappUrl : "";
   const trialEnabled = reseller
     ? reseller.trialEnabled
     : settings.trialEnabled !== false;
@@ -468,9 +472,18 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             className="flex items-center rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
           >
             {reseller ? (
-              <span className="text-[15px] font-extrabold tracking-tight text-white">
-                {brandName}
-              </span>
+              reseller.logoDataUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={reseller.logoDataUrl}
+                  alt={brandName}
+                  className="h-6 w-auto max-w-[110px] object-contain select-none"
+                />
+              ) : (
+                <span className="text-[15px] font-extrabold tracking-tight text-white">
+                  {brandName}
+                </span>
+              )
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -482,51 +495,58 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           </button>
 
           <div className="flex items-center gap-1.5">
-            {!reseller ? (
-              <>
-                <a
-                  href="https://t.me/mathewrepresents"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="پشتیبانی تلگرام"
-                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/telegram-icon.png"
-                    alt="تلگرام"
-                    className="h-4 w-4 rounded-full object-contain"
-                  />
-                  <span className="hidden xs:inline">تلگرام</span>
-                </a>
-                <a
-                  href="https://ble.ir/mathewoncall2"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="پشتیبانی بله"
-                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/bale-icon.png"
-                    alt="بله"
-                    className="h-4 w-4 rounded-full object-contain"
-                  />
-                  <span className="hidden xs:inline">بله</span>
-                </a>
-              </>
-            ) : (
-              whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
-                >
-                  <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>پشتیبانی</span>
-                </a>
-              )
+            {telegramSupportUrl && (
+              <a
+                href={
+                  telegramSupportUrl.startsWith("http")
+                    ? telegramSupportUrl
+                    : `https://t.me/${telegramSupportUrl.replace("@", "")}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                title="پشتیبانی تلگرام"
+                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/telegram-icon.png"
+                  alt="تلگرام"
+                  className="h-4 w-4 rounded-full object-contain"
+                />
+                <span className="hidden xs:inline">تلگرام</span>
+              </a>
+            )}
+            {baleSupportUrl && (
+              <a
+                href={
+                  baleSupportUrl.startsWith("http")
+                    ? baleSupportUrl
+                    : `https://ble.ir/${baleSupportUrl.replace("@", "")}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                title="پشتیبانی بله"
+                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/bale-icon.png"
+                  alt="بله"
+                  className="h-4 w-4 rounded-full object-contain"
+                />
+                <span className="hidden xs:inline">بله</span>
+              </a>
+            )}
+            {!telegramSupportUrl && !baleSupportUrl && whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                <span>پشتیبانی</span>
+              </a>
             )}
 
             <button

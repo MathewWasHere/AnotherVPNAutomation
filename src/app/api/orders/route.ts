@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
 
     let wholesaleToman = 0;
     let resellerSlug: string | undefined;
+    let resellerTelegram: { token?: string; chatId?: string } | undefined;
     if (resellerId) {
       const reseller = await getResellerById(resellerId);
       if (reseller) {
@@ -55,6 +56,12 @@ export async function POST(req: NextRequest) {
         const unitWholesale =
           reseller.wholesalePrices[String(body.planId)] ?? 250000;
         wholesaleToman = unitWholesale * durationMonths;
+        if (reseller.telegramBotToken && reseller.telegramChatId) {
+          resellerTelegram = {
+            token: reseller.telegramBotToken,
+            chatId: reseller.telegramChatId,
+          };
+        }
       }
     }
 
@@ -100,10 +107,13 @@ export async function POST(req: NextRequest) {
       ? `/s/${resellerSlug}/account?token=${encodeURIComponent(customerToken)}`
       : `/account?token=${encodeURIComponent(customerToken)}`;
 
-    // Await Telegram notification so Cloudflare Workers does not terminate before delivery
+    // Await Telegram notification (Super Admin or Reseller's own bot)
     let telegramNotified = false;
     if (!resellerId) {
       const tg = await notifyAdminNewOrder(order);
+      telegramNotified = tg.ok;
+    } else if (resellerTelegram) {
+      const tg = await notifyAdminNewOrder(order, resellerTelegram);
       telegramNotified = tg.ok;
     }
 

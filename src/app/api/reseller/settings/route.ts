@@ -24,10 +24,15 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       brandName?: string;
+      logoDataUrl?: string;
       accentTheme?: AccentTheme;
       cardNumber?: string;
       cardHolder?: string;
       whatsappUrl?: string;
+      telegramSupportUrl?: string;
+      baleSupportUrl?: string;
+      telegramBotToken?: string;
+      telegramChatId?: string;
       trialEnabled?: boolean;
       retailPlans?: ManagedPlan[];
     };
@@ -49,6 +54,8 @@ export async function PATCH(req: NextRequest) {
 
     const updated = await updateReseller(reseller.id, {
       brandName: body.brandName?.trim() || reseller.brandName,
+      logoDataUrl:
+        body.logoDataUrl !== undefined ? body.logoDataUrl : reseller.logoDataUrl,
       accentTheme: body.accentTheme || reseller.accentTheme,
       cardNumber: body.cardNumber?.replace(/\D/g, "") || reseller.cardNumber,
       cardHolder: body.cardHolder?.trim() || reseller.cardHolder,
@@ -56,6 +63,22 @@ export async function PATCH(req: NextRequest) {
         body.whatsappUrl !== undefined
           ? body.whatsappUrl.trim()
           : reseller.whatsappUrl,
+      telegramSupportUrl:
+        body.telegramSupportUrl !== undefined
+          ? body.telegramSupportUrl.trim()
+          : reseller.telegramSupportUrl,
+      baleSupportUrl:
+        body.baleSupportUrl !== undefined
+          ? body.baleSupportUrl.trim()
+          : reseller.baleSupportUrl,
+      telegramBotToken:
+        body.telegramBotToken !== undefined
+          ? body.telegramBotToken.trim()
+          : reseller.telegramBotToken,
+      telegramChatId:
+        body.telegramChatId !== undefined
+          ? body.telegramChatId.trim()
+          : reseller.telegramChatId,
       trialEnabled:
         typeof body.trialEnabled === "boolean"
           ? body.trialEnabled
@@ -68,6 +91,27 @@ export async function PATCH(req: NextRequest) {
     if (!updated) {
       return NextResponse.json({ error: "خطا در ذخیره" }, { status: 500 });
     }
+
+    // Auto-register Telegram webhook if bot token is set
+    if (updated.telegramBotToken) {
+      const webhookUrl = `${req.nextUrl.origin}/api/telegram/webhook/${updated.id}`;
+      try {
+        await fetch(
+          `https://api.telegram.org/bot${updated.telegramBotToken}/setWebhook`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url: webhookUrl,
+              allowed_updates: ["callback_query", "message"],
+            }),
+          }
+        );
+      } catch {
+        // Non-blocking
+      }
+    }
+
     const { passwordHash: _ph, ...safe } = updated;
     return NextResponse.json({ reseller: safe });
   } catch {
