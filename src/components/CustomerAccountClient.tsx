@@ -388,7 +388,7 @@ export function CustomerAccountClient({
                   <button
                     type="button"
                     onClick={() => {
-                      const planId = latestApprovedOrder?.planId || "do-unlimited";
+                      const planId = latestApprovedOrder?.planId || "pro-unlimited";
                       router.push(
                         `${homePath}?renew=1&plan=${encodeURIComponent(planId)}&sub=${encodeURIComponent(activeSub.username)}`
                       );

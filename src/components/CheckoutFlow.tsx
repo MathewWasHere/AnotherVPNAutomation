@@ -79,9 +79,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
   const [step, setStep] = useState<Step>(1);
   const [selectedPlanId, setSelectedPlanId] = useState<string>(
-    defaultPlan?.id ?? "do-unlimited"
+    defaultPlan?.id ?? "pro-unlimited"
   );
-  const [duration, setDuration] = useState<DurationMonths>(3);
+  const [duration, setDuration] = useState<DurationMonths>(1);
   const [orderType, setOrderType] = useState<OrderType>("new");
   const [showRefInput, setShowRefInput] = useState(false);
   const [referralCodeUsed, setReferralCodeUsed] = useState("");
@@ -607,7 +607,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-6 pb-36 relative z-10">
+      <main className="flex-1 px-4 pt-3 pb-24 relative z-10">
         <AnimatePresence mode="wait" initial={false}>
           {step === 1 && (
             <motion.div
@@ -624,17 +624,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   : { opacity: 0, transform: "translateY(-6px)" }
               }
               transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-              className="space-y-6"
+              className="space-y-3"
             >
-              {/* Calm Hero Greeting */}
-              <div className="px-1 space-y-1">
+              {/* Calm Compact Hero Header */}
+              <div className="px-1 flex items-baseline justify-between gap-2">
                 <h1
-                  className="text-2xl font-extrabold tracking-tight"
+                  className="text-lg font-extrabold tracking-tight"
                   style={{ color: surfaceText }}
                 >
                   انتخاب اشتراک
                 </h1>
-                <p className="text-sm" style={{ color: surfaceMuted }}>
+                <p className="text-xs" style={{ color: surfaceMuted }}>
                   ساده، سریع و تحویل آنی
                 </p>
               </div>
@@ -739,10 +739,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
               {(orderType === "new" || Boolean(selectedRenewalSub)) && (
                 <>
-                  {/* Clean Duration Switcher */}
-                  <div className="space-y-2">
+                  {/* Clean Compact Duration Switcher */}
+                  <div className="space-y-1.5">
                     <div
-                      className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1.5"
+                      className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-3 gap-1"
                       style={pillRadiusStyle}
                     >
                       {settings.durations.map((opt) => {
@@ -752,7 +752,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             key={opt.months}
                             type="button"
                             onClick={() => setDuration(opt.months as DurationMonths)}
-                            className="relative rounded-[16px] py-3 text-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                            className="relative rounded-[14px] py-2 text-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                             style={{
                               color: isSelected ? palette.primaryText : surfaceMuted,
                             }}
@@ -766,13 +766,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                     : { type: "spring", duration: 0.34, bounce: 0.14 }
                                 }
                                 style={{
-                                  borderRadius: "16px",
+                                  borderRadius: "14px",
                                   backgroundColor: palette.primaryBg,
                                 }}
                                 className="absolute inset-0 shadow-md pointer-events-none"
                               />
                             )}
-                            <span className="relative z-10 text-sm font-extrabold">
+                            <span className="relative z-10 text-xs font-extrabold">
                               {opt.label}
                             </span>
                           </button>
@@ -782,7 +782,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
                     {activePricing.discount > 0 && (
                       <p
-                        className="text-xs font-semibold text-center tabular-nums"
+                        className="text-[11px] font-semibold text-center tabular-nums"
                         style={{ color: surfaceMuted }}
                       >
                         با انتخاب {toPersianDigits(duration)} ماهه،{" "}
@@ -794,8 +794,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     )}
                   </div>
 
-                  {/* Calm, Airy 2-Line Plan Cards */}
-                  <div className="space-y-3">
+                  {/* Calm Compact Plan Cards (fits cleanly without scrolling) */}
+                  <div className="space-y-2">
                     {enabledPlans.map((plan) => {
                       const isSelected = plan.id === selectedPlan?.id;
                       const pricing = calcPrice(plan, duration);
@@ -809,19 +809,19 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             ...cardRadiusStyle,
                             ...(isSelected
                               ? {
-                                  boxShadow: `inset 0 0 0 1.5px ${palette.primaryBg}, 0 12px 32px rgba(0,0,0,0.28)`,
+                                  boxShadow: `inset 0 0 0 1.5px ${palette.primaryBg}, 0 10px 24px rgba(0,0,0,0.28)`,
                                 }
                               : {}),
                           }}
-                          className={`liquid-glass-bar liquid-glass-rim w-full px-5 py-4 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                          className={`liquid-glass-bar liquid-glass-rim w-full px-4 py-3 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                             isSelected ? "!bg-white/[0.11]" : "opacity-85 hover:opacity-100"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0 space-y-1">
+                            <div className="min-w-0 space-y-0.5">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
-                                  className="text-base font-extrabold truncate"
+                                  className="text-sm font-extrabold truncate"
                                   style={{ color: surfaceText }}
                                 >
                                   {plan.name}
@@ -832,31 +832,31 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                       backgroundColor: palette.primaryBg,
                                       color: palette.primaryText,
                                     }}
-                                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
                                   >
-                                    <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                                    <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs" style={{ color: surfaceMuted }}>
+                              <p className="text-[11px]" style={{ color: surfaceMuted }}>
                                 {toPersianDigits(plan.devices)} کاربر همزمان • {plan.trafficLabel}
                               </p>
                             </div>
 
                             <div className="text-left shrink-0 tabular-nums">
                               {pricing.discount > 0 && (
-                                <p className="text-[11px] line-through" style={{ color: surfaceMuted }}>
+                                <p className="text-[10px] line-through leading-none mb-0.5" style={{ color: surfaceMuted }}>
                                   {formatToman(pricing.baseTotal)}
                                 </p>
                               )}
                               <p
-                                className="text-lg font-extrabold"
+                                className="text-[15px] font-extrabold leading-tight"
                                 style={{ color: surfaceText }}
                               >
-                                {formatToman(pricing.finalPrice)}
-                              </p>
-                              <p className="text-[11px]" style={{ color: surfaceMuted }}>
-                                تومان
+                                {formatToman(pricing.finalPrice)}{" "}
+                                <span className="text-[11px] font-medium" style={{ color: surfaceMuted }}>
+                                  تومان
+                                </span>
                               </p>
                             </div>
                           </div>
@@ -932,20 +932,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   : { opacity: 0, transform: "translateX(12px)" }
               }
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className="space-y-5"
+              className="space-y-3"
             >
               <div
                 style={cardRadiusStyle}
-                className="liquid-glass-bar liquid-glass-rim px-4 py-3.5 flex items-center justify-between gap-2"
+                className="liquid-glass-bar liquid-glass-rim px-3.5 py-2.5 flex items-center justify-between gap-2"
               >
-                <div>
-                  <p className="text-sm font-extrabold" style={{ color: surfaceText }}>
-                    {selectedPlan.name} • {toPersianDigits(duration)} ماهه
-                  </p>
-                  <p className="text-sm font-bold tabular-nums mt-0.5" style={{ color: surfaceMuted }}>
-                    مبلغ واریزی:{" "}
-                    <span style={{ color: surfaceText }}>
-                      {formatToman(activePricing.finalPrice)} تومان
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
+                    {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
+                    <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
+                      ({formatToman(activePricing.finalPrice)} تومان)
                     </span>
                   </p>
                 </div>
@@ -953,73 +950,65 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
+                  className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
                   style={{ color: surfaceText }}
                 >
-                  <ArrowRight className="h-3.5 w-3.5" />
-                  <span>تغییر بسته</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  <span>تغییر</span>
                 </button>
               </div>
 
-              <div className="space-y-2.5">
-                <p className="text-sm font-bold px-1" style={{ color: surfaceText }}>
-                  ۱. مبلغ را به این کارت واریز کنید (روی کارت بزنید تا کپی شود):
-                </p>
-                <BankCard
-                  rawNumber={bankCard.rawNumber}
-                  bankName={bankCard.bankName}
-                  holderName={bankCard.holderName}
-                  onCopied={() => showToast("شماره کارت کپی شد ✓")}
-                />
-              </div>
+              <BankCard
+                rawNumber={bankCard.rawNumber}
+                bankName={bankCard.bankName}
+                holderName={bankCard.holderName}
+                onCopied={() => showToast("شماره کارت کپی شد ✓")}
+              />
 
               <div
                 style={cardRadiusStyle}
-                className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
+                className="liquid-glass-bar liquid-glass-rim p-3 space-y-2"
               >
                 <label
                   htmlFor="checkout-customer-phone"
-                  className="block text-sm font-bold"
+                  className="block text-xs font-bold"
                   style={{ color: surfaceText }}
                 >
-                  ۲. شماره موبایل برای دریافت اشتراک و ورود به حساب:
+                  شماره موبایل و پین (برای ورود به حساب و دریافت اشتراک):
                 </label>
-                <input
-                  id="checkout-customer-phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  spellCheck={false}
-                  dir="ltr"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="09123456789…"
-                  className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3.5 text-sm text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
-                />
-                <input
-                  type="password"
-                  name="pin"
-                  inputMode="numeric"
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  aria-label="پین ۴ رقمی دلخواه"
-                  dir="ltr"
-                  maxLength={4}
-                  value={customerPin}
-                  onChange={(e) => setCustomerPin(e.target.value.replace(/\D/g, ""))}
-                  placeholder="پین ۴ رقمی دلخواه (خالی = ۴ رقم آخر موبایل)…"
-                  className="w-full rounded-2xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
-                />
+                <div className="grid grid-cols-5 gap-2">
+                  <input
+                    id="checkout-customer-phone"
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    spellCheck={false}
+                    dir="ltr"
+                    required
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="09123456789…"
+                    className="col-span-3 rounded-xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-3 py-2.5 text-xs text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
+                  />
+                  <input
+                    type="password"
+                    name="pin"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    aria-label="پین ۴ رقمی دلخواه"
+                    dir="ltr"
+                    maxLength={4}
+                    value={customerPin}
+                    onChange={(e) => setCustomerPin(e.target.value.replace(/\D/g, ""))}
+                    placeholder="پین ۴ رقمی…"
+                    className="col-span-2 rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-2.5 py-2.5 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-2.5">
-                <p className="text-sm font-bold px-1" style={{ color: surfaceText }}>
-                  ۳. عکس فیش واریزی را اینجا بفرستید:
-                </p>
-                <ReceiptUploader value={receipt} onChange={setReceipt} />
-              </div>
+              <ReceiptUploader value={receipt} onChange={setReceipt} />
 
               <div aria-live="polite">
                 {submitError && (
@@ -1069,16 +1058,16 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
       {/* Floating Liquid Glass Bottom Action Bar */}
       {step !== 3 && (
-        <div className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-[460px] px-4 pb-safe pt-2 pointer-events-none">
+        <div className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-[460px] px-4 pb-safe pt-1.5 pointer-events-none">
           <div
             style={cardRadiusStyle}
-            className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-3 flex items-center justify-between gap-3"
+            className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-2.5 flex items-center justify-between gap-3"
           >
             <div className="pr-2 tabular-nums">
-              <p className="text-xs text-[#A1A1AA]">مبلغ نهایی</p>
-              <p className="text-lg font-extrabold text-white">
+              <p className="text-[11px] text-[#A1A1AA]">مبلغ نهایی</p>
+              <p className="text-base font-extrabold text-white">
                 {formatToman(activePricing.finalPrice)}{" "}
-                <span className="text-xs font-medium text-[#A1A1AA]">
+                <span className="text-[11px] font-medium text-[#A1A1AA]">
                   تومان
                 </span>
               </p>
@@ -1100,14 +1089,14 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                       }
                     : undefined
                 }
-                className={`flex-1 max-w-[215px] flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-extrabold ${
+                className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold ${
                   orderType === "renewal" && !selectedRenewalSub
                     ? "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"
                     : "liquid-cta-primary"
                 }`}
               >
                 <span>ادامه و پرداخت</span>
-                <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
+                <ArrowLeft className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
               </button>
             ) : (
               <button
@@ -1122,7 +1111,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                       }
                     : undefined
                 }
-                className={`flex-1 max-w-[215px] flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-extrabold ${
+                className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold ${
                   receipt && customerPhone.trim() && !submitting
                     ? "liquid-cta-primary"
                     : "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"

@@ -22,42 +22,45 @@ export interface DurationOption {
 
 export const DURATION_OPTIONS: DurationOption[] = [
   { months: 1, label: "۱ ماهه", discountTotal: 0 },
-  { months: 2, label: "۲ ماهه", discountTotal: 50000, badge: "به‌صرفه" },
-  { months: 3, label: "۳ ماهه", discountTotal: 100000, badge: "پیشنهاد ویژه" },
+  { months: 2, label: "۲ ماهه", discountTotal: 50000, badge: "۵۰ت تخفیف" },
+  { months: 3, label: "۳ ماهه", discountTotal: 120000, badge: "۱۲۰ت تخفیف" },
 ];
 
 export const VPN_PLANS: VpnPlan[] = [
   {
-    id: "tak-unlimited",
-    name: "تک‌کاربره نامحدود",
-    trafficLabel: "حجم نامحدود",
-    subtitle: "مناسب استفاده شخصی با سرعت ثابت",
+    id: "plus-unlimited",
+    name: "پلاس",
+    trafficLabel: "بینهایت",
+    subtitle: "۱ کاربر همزمان • پرسرعت",
     devices: 1,
     monthlyPrice: 399000,
-    features: ["۱ کاربر همزمان", "حجم نامحدود", "تحویل آنی"],
+    features: ["۱ کاربر همزمان", "حجم بینهایت", "تحویل آنی"],
   },
   {
-    id: "do-unlimited",
-    name: "دوکاربره نامحدود",
-    trafficLabel: "حجم نامحدود",
-    subtitle: "پرفروش‌ترین • مناسب گوشی و لپ‌تاپ",
+    id: "pro-unlimited",
+    name: "پرو",
+    trafficLabel: "بینهایت",
+    subtitle: "۲ کاربر همزمان • پرفروش‌ترین",
     devices: 2,
     monthlyPrice: 449000,
     popular: true,
-    features: ["۲ کاربر همزمان", "حجم نامحدود", "آی‌پی ثابت"],
+    features: ["۲ کاربر همزمان", "حجم بینهایت", "آی‌پی ثابت"],
   },
   {
-    id: "se-unlimited",
-    name: "سه‌کاربره نامحدود",
-    trafficLabel: "حجم نامحدود",
-    subtitle: "مناسب خانواده، گیم و ترید",
+    id: "ultra-unlimited",
+    name: "اولترا",
+    trafficLabel: "بینهایت",
+    subtitle: "۳ کاربر همزمان • گیم و ترید",
     devices: 3,
-    monthlyPrice: 549000,
-    features: ["۳ کاربر همزمان", "حجم نامحدود", "پینگ پایین"],
+    monthlyPrice: 599000,
+    features: ["۳ کاربر همزمان", "حجم بینهایت", "پینگ پایین"],
   },
 ];
 
 export const DEFAULT_WHOLESALE_PRICES: Record<string, number> = {
+  "plus-unlimited": 250000,
+  "pro-unlimited": 290000,
+  "ultra-unlimited": 390000,
   "tak-unlimited": 250000,
   "do-unlimited": 290000,
   "se-unlimited": 360000,

@@ -14,6 +14,7 @@ export interface ManagedPlan extends VpnPlan {
 export interface AppSettings {
   brandName: string;
   tagline: string;
+  planSchemaVersion?: number;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   adminPassword: string;
@@ -40,9 +41,12 @@ export interface AppSettings {
 
 export type PublicAppSettings = Omit<AppSettings, "adminPassword">;
 
+const CURRENT_PLAN_SCHEMA_VERSION = 2;
+
 const DEFAULT_SETTINGS: AppSettings = {
   brandName: "anotherthing",
   tagline: "سریع، امن و تحویل آنی",
+  planSchemaVersion: CURRENT_PLAN_SCHEMA_VERSION,
   maintenanceMode: false,
   maintenanceMessage: "در حال بروزرسانی سرورها هستیم؛ لطفاً چند دقیقه دیگر سر بزنید.",
   adminPassword: "admin1234",
@@ -100,6 +104,12 @@ export async function getSettings(): Promise<AppSettings> {
         /پارس|pars|another\s*vpn/i.test(merged.brandName)
       ) {
         merged.brandName = "anotherthing";
+      }
+      if ((stored.planSchemaVersion ?? 0) < CURRENT_PLAN_SCHEMA_VERSION) {
+        merged.plans = DEFAULT_SETTINGS.plans;
+        merged.durations = DEFAULT_SETTINGS.durations;
+        merged.planSchemaVersion = CURRENT_PLAN_SCHEMA_VERSION;
+        await kv.put(KV_SETTINGS_KEY, JSON.stringify(merged));
       }
       if (!merged.integrations?.pasarguardBaseUrl) {
         merged.integrations = {

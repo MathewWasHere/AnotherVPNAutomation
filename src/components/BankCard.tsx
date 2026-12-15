@@ -43,7 +43,7 @@ export function BankCard({
     <button
       type="button"
       onClick={handleCopy}
-      className="liquid-glass-bar liquid-glass-rim group relative w-full overflow-hidden text-right p-4 sm:p-5 active:scale-[0.975] transition-[transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/85"
+      className="liquid-glass-bar liquid-glass-rim group relative w-full overflow-hidden text-right p-3.5 active:scale-[0.975] transition-[transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/85"
       aria-label="کپی شماره کارت بانکی"
     >
       {/* Subtle Ambient Spotlight Behind Spinning Card */}
@@ -56,21 +56,21 @@ export function BankCard({
         }}
       />
 
-      <div className="relative z-10 flex items-center justify-between gap-4">
+      <div className="relative z-10 flex items-center justify-between gap-3">
         {/* Right Column: Instant Legible Card Details & 1-Tap Copy */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between gap-3.5">
+        <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
           <div>
-            <p className="text-sm font-extrabold text-white truncate">
+            <p className="text-xs font-extrabold text-white truncate">
               {bankName}
             </p>
-            <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">
+            <p className="text-[11px] text-[#A1A1AA] mt-0.5 truncate">
               به نام: <span className="text-white/90 font-semibold">{holderName}</span>
             </p>
           </div>
 
           <div
             dir="ltr"
-            className="grid grid-cols-4 gap-1.5 text-[15px] sm:text-[17px] font-extrabold text-white tabular-nums tracking-[0.02em] select-none"
+            className="grid grid-cols-4 gap-1 text-[14px] sm:text-[15px] font-extrabold text-white tabular-nums tracking-[0.02em] select-none"
           >
             {groups.map((grp, idx) => (
               <span key={idx} className="text-center">
@@ -82,18 +82,18 @@ export function BankCard({
           <div>
             <span
               aria-live="polite"
-              className={`liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-[background-color,color] duration-200 ${
+              className={`liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold transition-[background-color,color] duration-200 ${
                 copiedJustNow ? "bg-white text-black" : "text-white"
               }`}
             >
               {copiedJustNow ? (
                 <>
-                  <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
+                  <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
                   <span>کپی شد ✓</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Copy className="h-3 w-3" aria-hidden="true" />
                   <span>کپی شماره کارت</span>
                 </>
               )}
@@ -104,15 +104,15 @@ export function BankCard({
         {/* Left Column: Real 3D Double-Sided Spinning BluBank Black Card */}
         <div
           aria-hidden="true"
-          className="blubank-perspective shrink-0 w-[108px] h-[170px] sm:w-[116px] sm:h-[182px] flex items-center justify-center select-none pointer-events-none"
+          className="blubank-perspective shrink-0 w-[86px] h-[136px] flex items-center justify-center select-none pointer-events-none"
         >
           <div className="blubank-3d-stage">
             {/* FRONT FACE — Gold EMV Chip, "bank, but lovely", Blu "b" Logo */}
-            <div className="blubank-face flex flex-col justify-between p-3">
+            <div className="blubank-face flex flex-col justify-between p-2.5">
               {/* Metallic gold EMV chip */}
-              <div className="pt-2.5 pl-4">
+              <div className="pt-1.5 pl-3">
                 <div
-                  className="w-6 h-5 rounded-[3.5px] border border-amber-200/40 relative overflow-hidden"
+                  className="w-5 h-4 rounded-[3px] border border-amber-200/40 relative overflow-hidden"
                   style={{
                     background:
                       "linear-gradient(135deg, #f6e29c 0%, #c89d3c 55%, #f3da8b 100%)",
@@ -128,7 +128,7 @@ export function BankCard({
 
               {/* Center slogan */}
               <div dir="ltr" className="text-center">
-                <span className="text-[9.5px] font-medium tracking-tight text-white/80">
+                <span className="text-[8px] font-medium tracking-tight text-white/80">
                   bank, but lovely
                 </span>
               </div>
@@ -155,18 +155,18 @@ export function BankCard({
             </div>
 
             {/* BACK FACE — Vertical Magstripe, User Holder Name, 4x4 Stacked Card Number, SamanBank */}
-            <div className="blubank-face blubank-face-back relative flex flex-col justify-between p-2.5 pl-6">
+            <div className="blubank-face blubank-face-back relative flex flex-col justify-between p-2 pl-5">
               {/* Vertical Left Magstripe matching BluBank video */}
               <div
-                className="absolute inset-y-0 left-2 w-3.5 bg-[#050506]"
+                className="absolute inset-y-0 left-1.5 w-2.5 bg-[#050506]"
                 style={{
                   boxShadow: "inset 1px 0 0 rgba(255,255,255,0.05), inset -1px 0 0 rgba(255,255,255,0.04)",
                 }}
               />
 
-              {/* Top: User's Real Name (no stranger name) */}
-              <div className="text-right pt-1 pr-0.5">
-                <p className="text-[8.5px] font-bold text-white/90 truncate leading-tight">
+              {/* Top: User's Real Name */}
+              <div className="text-right pt-0.5 pr-0.5">
+                <p className="text-[7.5px] font-bold text-white/90 truncate leading-tight">
                   {holderName}
                 </p>
               </div>
@@ -174,7 +174,7 @@ export function BankCard({
               {/* Middle: 4 Vertically Stacked 4-Digit Card Groups */}
               <div
                 dir="ltr"
-                className="flex flex-col items-start pl-1.5 space-y-[1.5px] text-[10px] font-extrabold text-white/95 tabular-nums leading-[1.15] tracking-wider"
+                className="flex flex-col items-start pl-1 space-y-[1px] text-[8.5px] font-extrabold text-white/95 tabular-nums leading-[1.15] tracking-wider"
               >
                 {groups.map((grp, idx) => (
                   <span key={idx}>{grp}</span>
