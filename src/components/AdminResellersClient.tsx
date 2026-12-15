@@ -16,6 +16,7 @@ import { formatToman, toPersianDigits } from "@/lib/format";
 import { DEFAULT_WHOLESALE_PRICES } from "@/lib/plans";
 import { Toast } from "./Toast";
 import { BottomSheet } from "./BottomSheet";
+import { ConfirmSheet } from "./AppleUiPrimitives";
 
 interface AdminResellerRow {
   id: string;
@@ -57,6 +58,8 @@ export function AdminResellersClient() {
   const [topupAmount, setTopupAmount] = useState("1000000");
   const [topupNote, setTopupNote] = useState("شارژ کیف پول");
   const [toppingUp, setToppingUp] = useState(false);
+  const [suspendTarget, setSuspendTarget] = useState<AdminResellerRow | null>(null);
+  const [togglingSuspend, setTogglingSuspend] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -153,33 +156,60 @@ export function AdminResellersClient() {
   };
 
   const toggleSuspend = async (r: AdminResellerRow) => {
-    if (!adminPassword) return;
-    const res = await fetch(`/api/admin/resellers/${r.id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-password": adminPassword,
-      },
-      body: JSON.stringify({ isActive: !r.isActive }),
-    });
-    if (res.ok) {
-      showToast(r.isActive ? "نماینده مسدود شد" : "نماینده فعال شد ✓");
-      await loadResellers(adminPassword);
+    if (!adminPassword || togglingSuspend) return;
+    setTogglingSuspend(true);
+    try {
+      const res = await fetch(`/api/admin/resellers/${r.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": adminPassword,
+        },
+        body: JSON.stringify({ isActive: !r.isActive }),
+      });
+      if (res.ok) {
+        showToast(r.isActive ? "نماینده مسدود شد" : "نماینده فعال شد ✓");
+        await loadResellers(adminPassword);
+      }
+    } finally {
+      setTogglingSuspend(false);
+      setSuspendTarget(null);
     }
   };
 
   if (!adminPassword) {
     return (
-      <main className="flex-1 flex items-center justify-center px-5">
-        <div className="liquid-glass-bar liquid-glass-rim p-6 text-center space-y-3">
-          <p className="text-sm font-bold text-white">
-            ابتدا وارد پنل مدیریت شوید
-          </p>
-          <Link href="/admin/orders" className="liquid-cta-primary inline-block px-5 py-2.5 text-xs font-extrabold">
-            ورود به مدیریت
-          </Link>
-        </div>
-      </main>
+      <>
+        <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
+          <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
+            <Link
+              href="/admin/orders"
+              aria-label="بازگشت به پنل مدیریت"
+              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
+            >
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>مدیریت</span>
+            </Link>
+            <span className="text-xs font-extrabold text-[#A1A1AA] px-2">
+              نمایندگان
+            </span>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center px-5 pb-16">
+          <div className="liquid-glass-bar liquid-glass-rim p-6 text-center space-y-3 w-full max-w-[340px]">
+            <p className="text-sm font-bold text-white">
+              ابتدا وارد پنل مدیریت شوید
+            </p>
+            <Link
+              href="/admin/orders"
+              className="liquid-cta-primary inline-flex w-full items-center justify-center py-3 text-xs font-extrabold"
+            >
+              ورود به مدیریت
+            </Link>
+          </div>
+        </main>
+      </>
     );
   }
 
@@ -188,24 +218,25 @@ export function AdminResellersClient() {
       <Toast message={toast} />
 
       <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
-        <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <Link
               href="/admin/orders"
-              className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-white"
+              aria-label="بازگشت به سفارش‌ها"
+              className="liquid-glass-btn liquid-glass-rim h-8 w-8 shrink-0 flex items-center justify-center text-white"
             >
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <span className="text-sm font-extrabold text-white">
+            <span className="text-sm font-extrabold text-white truncate">
               مدیریت نمایندگان
             </span>
           </div>
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="liquid-cta-primary px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1"
+            className="liquid-cta-primary shrink-0 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>نماینده جدید</span>
           </button>
         </div>
@@ -213,8 +244,24 @@ export function AdminResellersClient() {
 
       <main className="flex-1 px-4 pt-5 pb-20 space-y-3.5">
         {loading ? (
-          <div className="liquid-glass-bar liquid-glass-rim p-8 flex justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-white" />
+          <div className="space-y-3.5">
+            {[0, 1].map((idx) => (
+              <div key={idx} className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1.5">
+                    <div className="h-4 w-28 rounded-lg skeleton-shimmer" />
+                    <div className="h-3 w-20 rounded-lg skeleton-shimmer" />
+                  </div>
+                  <div className="h-5 w-20 rounded-lg skeleton-shimmer" />
+                </div>
+                <div className="h-12 w-full rounded-2xl skeleton-shimmer" />
+                <div className="h-9 w-full rounded-xl skeleton-shimmer" />
+              </div>
+            ))}
+          </div>
+        ) : resellers.length === 0 ? (
+          <div className="liquid-glass-bar liquid-glass-rim p-8 text-center text-xs text-[#A1A1AA]">
+            هنوز نماینده‌ای ثبت نشده است.
           </div>
         ) : (
           resellers.map((r) => (
@@ -222,21 +269,21 @@ export function AdminResellersClient() {
               key={r.id}
               className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
             >
-              <div className="flex items-start justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-base font-extrabold text-white">
+                    <h2 className="text-base font-extrabold text-white truncate">
                       {r.brandName}
                     </h2>
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">
                       {r.isActive ? "فعال" : "مسدود"}
                     </span>
                   </div>
-                  <p dir="ltr" className="text-xs text-[#A1A1AA] text-right mt-0.5">
+                  <p dir="ltr" className="text-xs text-[#A1A1AA] text-right mt-0.5 truncate">
                     /s/{r.slug} • @{r.username}
                   </p>
                 </div>
-                <div className="text-left tabular-nums">
+                <div className="text-left tabular-nums shrink-0">
                   <p className="text-[10px] text-[#A1A1AA]">کیف پول</p>
                   <p className="text-sm font-extrabold text-white">
                     {formatToman(r.walletBalance)} تومان
@@ -244,22 +291,22 @@ export function AdminResellersClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center rounded-2xl bg-white/[0.04] p-2.5 text-[11px]">
-                <div>
+              <div className="grid grid-cols-3 divide-x divide-x-reverse divide-white/[0.08] text-center rounded-2xl bg-white/[0.03] py-2.5 text-[11px]">
+                <div className="px-1">
                   <p className="text-[#A1A1AA]">سفارش‌ها</p>
-                  <p className="font-extrabold text-white tabular-nums">
+                  <p className="font-extrabold text-white tabular-nums mt-0.5">
                     {toPersianDigits(r.stats.ordersCount)}
                   </p>
                 </div>
-                <div>
+                <div className="px-1">
                   <p className="text-[#A1A1AA]">فروش کل</p>
-                  <p className="font-extrabold text-white tabular-nums">
+                  <p className="font-extrabold text-white tabular-nums mt-0.5">
                     {formatToman(r.stats.totalRetail)}
                   </p>
                 </div>
-                <div>
+                <div className="px-1">
                   <p className="text-[#A1A1AA]">سهم عمده ما</p>
-                  <p className="font-extrabold text-white tabular-nums">
+                  <p className="font-extrabold text-white tabular-nums mt-0.5">
                     {formatToman(r.stats.totalWholesale)}
                   </p>
                 </div>
@@ -274,37 +321,44 @@ export function AdminResellersClient() {
                   }}
                   className="liquid-cta-primary py-2.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
                 >
-                  <Wallet className="h-3.5 w-3.5" />
+                  <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>شارژ</span>
                 </button>
                 <Link
                   href={`/admin/resellers/${r.id}`}
                   className="liquid-glass-btn liquid-glass-rim py-2.5 text-[11px] font-bold text-white flex items-center justify-center gap-1"
                 >
-                  <Eye className="h-3.5 w-3.5" />
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>جزئیات</span>
                 </Link>
                 <Link
                   href={`/s/${r.slug}`}
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="liquid-glass-btn liquid-glass-rim py-2.5 text-[11px] font-bold text-white flex items-center justify-center gap-1"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>فروشگاه</span>
                 </Link>
                 <button
                   type="button"
-                  onClick={() => toggleSuspend(r)}
+                  onClick={() => {
+                    if (r.isActive) {
+                      setSuspendTarget(r);
+                    } else {
+                      toggleSuspend(r);
+                    }
+                  }}
                   className="liquid-glass-btn liquid-glass-rim py-2.5 text-[11px] font-bold text-[#A1A1AA] hover:text-white flex items-center justify-center gap-1"
                 >
                   {r.isActive ? (
                     <>
-                      <PauseCircle className="h-3.5 w-3.5" />
+                      <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>مسدود</span>
                     </>
                   ) : (
                     <>
-                      <PlayCircle className="h-3.5 w-3.5" />
+                      <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>فعال</span>
                     </>
                   )}
@@ -314,6 +368,19 @@ export function AdminResellersClient() {
           ))
         )}
       </main>
+
+      {/* Suspend Confirmation Sheet */}
+      <ConfirmSheet
+        open={Boolean(suspendTarget)}
+        onClose={() => setSuspendTarget(null)}
+        loading={togglingSuspend}
+        title={suspendTarget ? `مسدودسازی ${suspendTarget.brandName}` : "مسدودسازی نماینده"}
+        description="با مسدود شدن، فروشگاه و پنل این نماینده موقتاً از دسترس خارج می‌شوند."
+        confirmLabel="بله، مسدود شود"
+        onConfirm={() => {
+          if (suspendTarget) toggleSuspend(suspendTarget);
+        }}
+      />
 
       {/* Create Reseller Bottom Sheet */}
       <BottomSheet

@@ -3,10 +3,12 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
   Copy,
+  Check,
   Gift,
   LogOut,
   QrCode,
@@ -41,6 +43,7 @@ export function CustomerAccountClient({
   brandName = "anotherthing",
 }: CustomerAccountClientProps) {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const homePath = resellerSlug ? `/s/${resellerSlug}` : "/";
 
   const [loading, setLoading] = useState(true);
@@ -48,6 +51,7 @@ export function CustomerAccountClient({
   const [orders, setOrders] = useState<VpnOrder[]>([]);
   const [liveSubs, setLiveSubs] = useState<SubscriptionLiveStatus[]>([]);
   const [showQrFor, setShowQrFor] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // Login form
@@ -136,9 +140,11 @@ export function CustomerAccountClient({
     setCustomer(null);
   };
 
-  const copyText = (text: string, msg: string) => {
+  const copyText = (text: string, msg: string, key: string) => {
     navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
     showToast(msg);
+    setTimeout(() => setCopiedKey((cur) => (cur === key ? null : cur)), 1800);
   };
 
   const activeSub = liveSubs[0] ?? null;
@@ -156,16 +162,19 @@ export function CustomerAccountClient({
         <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
           <Link
             href={homePath}
+            aria-label="بازگشت به فروشگاه"
             className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-white"
           >
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             {resellerSlug ? (
               <span>فروشگاه {brandName}</span>
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src="/logo-white.png"
-                alt="Logo"
+                alt="anotherthing"
+                width={56}
+                height={18}
                 className="h-4 w-auto object-contain"
               />
             )}
@@ -177,7 +186,7 @@ export function CustomerAccountClient({
               onClick={handleLogout}
               className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#A1A1AA] hover:text-white"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>خروج</span>
             </button>
           )}
@@ -186,8 +195,22 @@ export function CustomerAccountClient({
 
       <main className="flex-1 px-4 pt-5 pb-16 space-y-5">
         {loading ? (
-          <div className="liquid-glass-bar liquid-glass-rim p-8 flex items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-white" />
+          <div className="space-y-4">
+            <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-[14px] skeleton-shimmer shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-36 rounded-lg skeleton-shimmer" />
+                  <div className="h-3 w-24 rounded-lg skeleton-shimmer" />
+                </div>
+              </div>
+              <div className="h-2.5 w-full rounded-full skeleton-shimmer" />
+              <div className="h-11 w-full rounded-[18px] skeleton-shimmer" />
+            </div>
+            <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-3">
+              <div className="h-4 w-28 rounded-lg skeleton-shimmer" />
+              <div className="h-12 w-full rounded-2xl skeleton-shimmer" />
+            </div>
           </div>
         ) : !customer ? (
           <form
@@ -296,29 +319,57 @@ export function CustomerAccountClient({
                     </div>
                   </div>
 
-                  {showQrFor === activeSub.subscriptionUrl && (
-                    <div className="flex flex-col items-center py-2">
-                      <div className="rounded-2xl bg-white p-3">
-                        <QRCodeSVG
-                          value={activeSub.subscriptionUrl}
-                          size={148}
-                          bgColor="#FFFFFF"
-                          fgColor="#000000"
-                        />
-                      </div>
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {showQrFor === activeSub.subscriptionUrl && (
+                      <motion.div
+                        initial={
+                          shouldReduceMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, transform: "scale(0.95)" }
+                        }
+                        animate={
+                          shouldReduceMotion
+                            ? { opacity: 1 }
+                            : { opacity: 1, transform: "scale(1)" }
+                        }
+                        exit={
+                          shouldReduceMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, transform: "scale(0.95)" }
+                        }
+                        transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                        className="flex flex-col items-center py-2"
+                      >
+                        <div className="rounded-2xl bg-white p-3">
+                          <QRCodeSVG
+                            value={activeSub.subscriptionUrl}
+                            size={148}
+                            bgColor="#FFFFFF"
+                            fgColor="#000000"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() =>
-                        copyText(activeSub.subscriptionUrl, "لینک اشتراک کپی شد ✓")
+                        copyText(
+                          activeSub.subscriptionUrl,
+                          "لینک اشتراک کپی شد ✓",
+                          "sub"
+                        )
                       }
                       className="liquid-glass-btn liquid-glass-rim py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5"
                     >
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>کپی لینک اشتراک</span>
+                      {copiedKey === "sub" ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copiedKey === "sub" ? "کپی شد ✓" : "کپی لینک اشتراک"}</span>
                     </button>
                     <button
                       type="button"
@@ -329,7 +380,7 @@ export function CustomerAccountClient({
                       }
                       className="liquid-glass-btn liquid-glass-rim py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5"
                     >
-                      <QrCode className="h-3.5 w-3.5" />
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>QR Code</span>
                     </button>
                   </div>
@@ -344,7 +395,7 @@ export function CustomerAccountClient({
                     }}
                     className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
                   >
-                    <RefreshCw className="h-4 w-4" />
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     <span>تمدید با ۱ کلیک</span>
                   </button>
                 </>
@@ -360,14 +411,14 @@ export function CustomerAccountClient({
 
             {/* 2. Referral Club */}
             <section className="liquid-glass-bar liquid-glass-rim p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Gift className="h-4 w-4 text-white" />
-                  <h3 className="text-sm font-extrabold text-white">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Gift className="h-4 w-4 text-white shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-extrabold text-white truncate">
                     باشگاه دعوت دوستان
                   </h3>
                 </div>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums shrink-0">
                   {toPersianDigits(customer.invitedCount)} دعوت •{" "}
                   {toPersianDigits(customer.bonusDaysEarned)} روز هدیه
                 </span>
@@ -383,18 +434,28 @@ export function CustomerAccountClient({
               </div>
               <button
                 type="button"
-                onClick={() => copyText(referralUrl, "لینک دعوت کپی شد ✓")}
+                onClick={() =>
+                  copyText(referralUrl, "لینک دعوت کپی شد ✓", "referral")
+                }
                 className="liquid-cta-primary w-full py-3 text-xs font-extrabold flex items-center justify-center gap-1.5"
               >
-                <Copy className="h-3.5 w-3.5" />
-                <span>کپی و اشتراک‌گذاری لینک دعوت</span>
+                {copiedKey === "referral" ? (
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {copiedKey === "referral"
+                    ? "لینک دعوت کپی شد ✓"
+                    : "کپی و اشتراک‌گذاری لینک دعوت"}
+                </span>
               </button>
             </section>
 
-            {/* 3. Order History */}
+            {/* 3. Order History — iOS Grouped List */}
             <section className="liquid-glass-bar liquid-glass-rim p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <History className="h-4 w-4 text-white" />
+                <History className="h-4 w-4 text-white" aria-hidden="true" />
                 <h3 className="text-sm font-extrabold text-white">
                   تاریخچه سفارش‌ها
                 </h3>
@@ -403,17 +464,20 @@ export function CustomerAccountClient({
               {orders.length === 0 ? (
                 <p className="text-xs text-[#A1A1AA]">هنوز سفارشی ثبت نشده است.</p>
               ) : (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-white/[0.08] rounded-2xl bg-white/[0.03] px-3.5">
                   {orders.map((ord) => (
                     <div
                       key={ord.id}
-                      className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 flex items-center gap-3"
+                      className="py-3 flex items-center gap-3"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={ord.receiptDataUrl}
-                        alt={ord.orderCode}
-                        className="h-12 w-12 rounded-xl object-cover bg-black shrink-0"
+                        alt={`فیش ${ord.orderCode}`}
+                        width={44}
+                        height={44}
+                        loading="lazy"
+                        className="h-11 w-11 rounded-xl object-cover bg-black shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-extrabold text-white truncate">

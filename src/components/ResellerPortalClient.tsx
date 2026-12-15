@@ -40,6 +40,8 @@ import {
 } from "@/lib/format";
 import { ReceiptLightbox } from "./ReceiptLightbox";
 import { Toast } from "./Toast";
+import { BottomSheet } from "./BottomSheet";
+import { IosSwitchRow, SegmentedControl } from "./AppleUiPrimitives";
 
 export type ResellerTab = "overview" | "orders" | "settings" | "customers";
 
@@ -98,6 +100,8 @@ export function ResellerPortalClient({
   const [customerFilter, setCustomerFilter] = useState<"all" | "expiring">("all");
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [rejectTargetOrder, setRejectTargetOrder] = useState<VpnOrder | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [testingBot, setTestingBot] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -134,19 +138,25 @@ export function ResellerPortalClient({
     loadDashboard();
   }, [loadDashboard]);
 
-  const handleOrderAction = async (id: string, action: "approve" | "reject") => {
+  const handleOrderAction = async (
+    id: string,
+    action: "approve" | "reject",
+    reason?: string
+  ) => {
     setActionBusy(id);
     try {
       const res = await fetch(`/api/orders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, rejectionReason: reason }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         showToast(data.error || "خطا در عملیات");
         return;
       }
+      setRejectTargetOrder(null);
+      setRejectReason("");
       showToast(
         action === "approve"
           ? "تایید شد، مبلغ عمده کسر و اشتراک ساخته شد ✓"
@@ -309,81 +319,103 @@ export function ResellerPortalClient({
 
       {/* Floating Island Header */}
       <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
-        <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div
+          className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2"
+          style={
+            reseller && previewTheme.surface.isLight
+              ? { background: "rgba(255,255,255,0.85)", color: "#09090B" }
+              : undefined
+          }
+        >
+          <div className="flex items-center gap-2 min-w-0 px-1">
             {reseller?.logoDataUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={reseller.logoDataUrl}
                 alt={reseller.brandName}
+                width={80}
+                height={20}
                 className="h-5 w-auto max-w-[80px] object-contain"
               />
             ) : null}
-            <span className="text-sm font-extrabold text-white">
+            <span
+              className="text-sm font-extrabold truncate"
+              style={{ color: previewTheme.surface.textPrimary }}
+            >
               {reseller ? reseller.brandName : "پنل نماینده"}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {reseller && (
               <Link
                 href={`/s/${reseller.slug}`}
                 target="_blank"
-                className="liquid-glass-btn liquid-glass-rim px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1"
+                rel="noopener noreferrer"
+                className="liquid-glass-btn liquid-glass-rim px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1"
+                style={{ color: previewTheme.surface.textPrimary }}
               >
                 <span>فروشگاه</span>
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </Link>
             )}
             <button
               type="button"
               onClick={handleLogout}
-              className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA] hover:text-white"
-              aria-label="خروج"
+              className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center"
+              style={{ color: previewTheme.surface.textSecondary }}
+              aria-label="خروج از حساب"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Navigation Pills */}
+      {/* Apple Segmented Navigation Pills */}
       <div className="px-4 pt-4 relative z-10">
-        <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-4 gap-1 !rounded-[20px]">
-          {navItems.map((item) => {
+        <SegmentedControl
+          layoutId="reseller-main-tab"
+          ariaLabel="بخش‌های پنل نماینده"
+          value={tab}
+          onChange={(next) => {
+            setTab(next);
+            const found = navItems.find((n) => n.id === next);
+            if (found) router.push(found.href);
+          }}
+          activeBg={previewTheme.primaryBg}
+          activeText={previewTheme.primaryText}
+          inactiveText={previewTheme.surface.textSecondary}
+          options={navItems.map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setTab(item.id);
-                  router.push(item.href);
-                }}
-                style={
-                  active
-                    ? {
-                        backgroundColor: previewTheme.primaryBg,
-                        color: previewTheme.primaryText,
-                      }
-                    : undefined
-                }
-                className={`rounded-[15px] py-2 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition-colors ${
-                  active ? "" : "text-[#A1A1AA] hover:text-white"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
-              </button>
-            );
+            return {
+              id: item.id,
+              label: item.label,
+              badge:
+                item.id === "orders" && kpis.pendingOrdersCount > 0
+                  ? toPersianDigits(kpis.pendingOrdersCount)
+                  : undefined,
+              icon: <Icon className="h-3.5 w-3.5" aria-hidden="true" />,
+            };
           })}
-        </div>
+        />
       </div>
 
-      <main className="flex-1 px-4 pt-4 pb-20 space-y-4 relative z-10">
+      <main className="flex-1 px-4 pt-4 pb-32 space-y-4 relative z-10">
         {loading || !reseller ? (
-          <div className="liquid-glass-bar liquid-glass-rim p-8 flex justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-white" />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="liquid-glass-bar liquid-glass-rim h-20 skeleton-shimmer"
+                />
+              ))}
+            </div>
+            <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+              <div className="h-4 w-32 rounded-lg skeleton-shimmer" />
+              <div className="h-12 w-full rounded-xl skeleton-shimmer" />
+              <div className="h-12 w-full rounded-xl skeleton-shimmer" />
+            </div>
           </div>
         ) : (
           <>
@@ -391,64 +423,117 @@ export function ResellerPortalClient({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
-                    <p className="text-[11px] text-[#A1A1AA]">سود خالص این ماه</p>
-                    <p className="text-lg font-extrabold text-white tabular-nums">
+                    <p
+                      className="text-[11px]"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      سود خالص این ماه
+                    </p>
+                    <p
+                      className="text-lg font-extrabold tabular-nums"
+                      style={{ color: previewTheme.surface.textPrimary }}
+                    >
                       {formatToman(kpis.netProfitThisMonth)}
                     </p>
-                    <p className="text-[10px] text-[#A1A1AA]">تومان</p>
+                    <p
+                      className="text-[10px]"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      تومان
+                    </p>
                   </div>
                   <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
-                    <p className="text-[11px] text-[#A1A1AA]">موجودی کیف پول</p>
-                    <p className="text-lg font-extrabold text-white tabular-nums">
+                    <p
+                      className="text-[11px]"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      موجودی کیف پول
+                    </p>
+                    <p
+                      className="text-lg font-extrabold tabular-nums"
+                      style={{ color: previewTheme.surface.textPrimary }}
+                    >
                       {formatToman(kpis.walletBalance)}
                     </p>
-                    <p className="text-[10px] text-[#A1A1AA]">تومان</p>
+                    <p
+                      className="text-[10px]"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      تومان
+                    </p>
                   </div>
                   <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
-                    <p className="text-[11px] text-[#A1A1AA]">سفارش‌های در انتظار</p>
-                    <p className="text-lg font-extrabold text-white tabular-nums">
+                    <p
+                      className="text-[11px]"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      سفارش‌های در انتظار
+                    </p>
+                    <p
+                      className="text-lg font-extrabold tabular-nums"
+                      style={{ color: previewTheme.surface.textPrimary }}
+                    >
                       {toPersianDigits(kpis.pendingOrdersCount)}
                     </p>
                   </div>
                   <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
-                    <p className="text-[11px] text-[#A1A1AA]">مشتریان فعال</p>
-                    <p className="text-lg font-extrabold text-white tabular-nums">
+                    <p
+                      className="text-[11px]"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      مشتریان فعال
+                    </p>
+                    <p
+                      className="text-lg font-extrabold tabular-nums"
+                      style={{ color: previewTheme.surface.textPrimary }}
+                    >
                       {toPersianDigits(kpis.activeCustomersCount)}
                     </p>
                   </div>
                 </div>
 
-                {/* Recent Wallet Transactions */}
+                {/* Recent Wallet Transactions — Apple Grouped List */}
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-extrabold text-white">
+                    <h2
+                      className="text-sm font-extrabold"
+                      style={{ color: previewTheme.surface.textPrimary }}
+                    >
                       تراکنش‌های کیف پول
                     </h2>
                     <button
                       type="button"
                       onClick={loadDashboard}
-                      className="text-xs text-[#A1A1AA] hover:text-white inline-flex items-center gap-1"
+                      className="text-xs inline-flex items-center gap-1 transition-opacity duration-150 opacity-80 hover:opacity-100"
+                      style={{ color: previewTheme.surface.textSecondary }}
                     >
-                      <RefreshCw className="h-3 w-3" />
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
                       <span>بروزرسانی</span>
                     </button>
                   </div>
                   {transactions.length === 0 ? (
-                    <p className="text-xs text-[#A1A1AA]">تراکنشی ثبت نشده است.</p>
+                    <p
+                      className="text-xs"
+                      style={{ color: previewTheme.surface.textSecondary }}
+                    >
+                      تراکنشی ثبت نشده است.
+                    </p>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="divide-y divide-white/[0.08] rounded-2xl bg-white/[0.03] px-3.5">
                       {transactions.slice(0, 8).map((tx) => (
                         <div
                           key={tx.id}
-                          className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5 flex items-center justify-between"
+                          className="py-2.5 flex items-center justify-between gap-2"
                         >
-                          <div>
-                            <p className="text-xs font-bold text-white">{tx.note}</p>
-                            <p className="text-[10px] text-[#A1A1AA]">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">
+                              {tx.note}
+                            </p>
+                            <p className="text-[10px] text-[#A1A1AA] mt-0.5">
                               {formatRelativeTimeFa(tx.createdAt)}
                             </p>
                           </div>
-                          <div className="text-left tabular-nums">
+                          <div className="text-left tabular-nums shrink-0">
                             <p className="text-xs font-extrabold text-white" dir="ltr">
                               {tx.amount >= 0 ? "+" : ""}
                               {formatToman(tx.amount)}
@@ -480,22 +565,24 @@ export function ResellerPortalClient({
                       <button
                         type="button"
                         onClick={() => setLightboxSrc(order.receiptDataUrl)}
-                        className="relative w-full h-56 overflow-hidden rounded-2xl bg-black border border-white/10 block p-2"
+                        aria-label={`بزرگنمایی فیش ${order.orderCode}`}
+                        className="relative w-full h-56 overflow-hidden rounded-2xl bg-black border border-white/10 block p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={order.receiptDataUrl}
                           alt={order.orderCode}
+                          loading="lazy"
                           className="h-full w-full object-contain"
                         />
                         <span className="liquid-glass-btn liquid-glass-rim absolute bottom-2 left-2 px-2.5 py-1 text-[10px] font-bold text-white inline-flex items-center gap-1">
-                          <Maximize2 className="h-3 w-3" />
+                          <Maximize2 className="h-3 w-3" aria-hidden="true" />
                           <span>بزرگنمایی</span>
                         </span>
                       </button>
 
-                      <div className="flex items-start justify-between">
-                        <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
                           <p className="text-base font-extrabold text-white tabular-nums">
                             {formatToman(order.amountToman)} تومان
                           </p>
@@ -507,7 +594,7 @@ export function ResellerPortalClient({
                             هزینه عمده: {formatToman(order.wholesaleToman ?? 0)} تومان
                           </p>
                         </div>
-                        <span dir="ltr" className="text-xs font-bold text-white">
+                        <span dir="ltr" className="text-xs font-bold text-white shrink-0">
                           {order.orderCode}
                         </span>
                       </div>
@@ -525,10 +612,10 @@ export function ResellerPortalClient({
                             className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
                           >
                             {actionBusy === order.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                             ) : (
                               <>
-                                <Check className="h-4 w-4 stroke-[2.5]" />
+                                <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
                                 <span>تایید و ساخت آنی اشتراک</span>
                               </>
                             )}
@@ -536,10 +623,13 @@ export function ResellerPortalClient({
                           <button
                             type="button"
                             disabled={actionBusy === order.id}
-                            onClick={() => handleOrderAction(order.id, "reject")}
-                            className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-[#A1A1AA] flex items-center justify-center gap-1.5"
+                            onClick={() => {
+                              setRejectReason("");
+                              setRejectTargetOrder(order);
+                            }}
+                            className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-white flex items-center justify-center gap-1.5"
                           >
-                            <XCircle className="h-3.5 w-3.5" />
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>رد سفارش</span>
                           </button>
                         </div>
@@ -559,64 +649,63 @@ export function ResellerPortalClient({
 
             {tab === "customers" && (
               <div className="space-y-3">
-                <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-2 gap-1 !rounded-[20px]">
-                  <button
-                    type="button"
-                    onClick={() => setCustomerFilter("all")}
-                    className={`rounded-[15px] py-2 text-xs font-bold ${
-                      customerFilter === "all" ? "bg-white text-black" : "text-[#A1A1AA]"
-                    }`}
-                  >
-                    همه ({toPersianDigits(customers.length)})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCustomerFilter("expiring")}
-                    className={`rounded-[15px] py-2 text-xs font-bold ${
-                      customerFilter === "expiring"
-                        ? "bg-white text-black"
-                        : "text-[#A1A1AA]"
-                    }`}
-                  >
-                    در حال انقضا
-                  </button>
-                </div>
+                <SegmentedControl
+                  layoutId="reseller-customer-filter"
+                  ariaLabel="فیلتر وضعیت مشتریان"
+                  value={customerFilter}
+                  onChange={setCustomerFilter}
+                  activeBg={previewTheme.primaryBg}
+                  activeText={previewTheme.primaryText}
+                  inactiveText={previewTheme.surface.textSecondary}
+                  options={[
+                    {
+                      id: "all",
+                      label: `همه (${toPersianDigits(customers.length)})`,
+                    },
+                    {
+                      id: "expiring",
+                      label: "در حال انقضا",
+                    },
+                  ]}
+                />
 
                 {filteredCustomers.length === 0 ? (
                   <div className="liquid-glass-bar liquid-glass-rim p-6 text-center text-xs text-[#A1A1AA]">
                     مشتری‌ای یافت نشد.
                   </div>
                 ) : (
-                  filteredCustomers.map((c) => (
-                    <div
-                      key={c.id}
-                      className="liquid-glass-bar liquid-glass-rim p-4 flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <p dir="ltr" className="text-sm font-extrabold text-white text-right">
-                          {c.phone}
-                        </p>
-                        <p className="text-xs text-[#A1A1AA]">
-                          {c.latestPlanName || "بدون اشتراک"} •{" "}
-                          {c.remainingDays !== null
-                            ? `${toPersianDigits(c.remainingDays)} روز مانده`
-                            : c.statusLabel}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const msg = `سلام! اشتراک ${reseller.brandName} شما رو به اتمام است. برای تمدید با ۱ کلیک وارد لینک زیر شوید:\n${window.location.origin}/s/${reseller.slug}/account`;
-                          navigator.clipboard?.writeText(msg);
-                          showToast("پیام یادآوری تمدید کپی شد ✓");
-                        }}
-                        className="liquid-glass-btn liquid-glass-rim px-3 py-2 text-[11px] font-bold text-white inline-flex items-center gap-1.5"
+                  <div className="liquid-glass-bar liquid-glass-rim divide-y divide-white/[0.08] px-4">
+                    {filteredCustomers.map((c) => (
+                      <div
+                        key={c.id}
+                        className="py-3.5 flex items-center justify-between gap-2"
                       >
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>کپی پیام یادآوری</span>
-                      </button>
-                    </div>
-                  ))
+                        <div className="min-w-0">
+                          <p dir="ltr" className="text-sm font-extrabold text-white text-right truncate">
+                            {c.phone}
+                          </p>
+                          <p className="text-xs text-[#A1A1AA] mt-0.5">
+                            {c.latestPlanName || "بدون اشتراک"} •{" "}
+                            {c.remainingDays !== null
+                              ? `${toPersianDigits(c.remainingDays)} روز مانده`
+                              : c.statusLabel}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const msg = `سلام! اشتراک ${reseller.brandName} شما رو به اتمام است. برای تمدید با ۱ کلیک وارد لینک زیر شوید:\n${window.location.origin}/s/${reseller.slug}/account`;
+                            navigator.clipboard?.writeText(msg);
+                            showToast("پیام یادآوری تمدید کپی شد ✓");
+                          }}
+                          className="liquid-glass-btn liquid-glass-rim shrink-0 px-3 py-2 text-[11px] font-bold text-white inline-flex items-center gap-1.5"
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>یادآوری</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             )}
@@ -674,12 +763,13 @@ export function ResellerPortalClient({
                           />
                           <button
                             type="button"
+                            aria-label="حذف لوگو"
                             onClick={() =>
                               setReseller({ ...reseller, logoDataUrl: "" })
                             }
-                            className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-white"
+                            className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-white active:scale-[0.95] transition-[transform,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </>
                       )}
@@ -950,26 +1040,19 @@ export function ResellerPortalClient({
 
                 {/* Retail Plans Editor + Trial Toggle */}
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-extrabold text-white">
-                      پلن‌ها و قیمت فروش شما
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setReseller({
-                          ...reseller,
-                          trialEnabled: !reseller.trialEnabled,
-                        })
+                  <h2 className="text-sm font-extrabold text-white">
+                    پلن‌ها و قیمت فروش شما
+                  </h2>
+
+                  <div className="rounded-2xl bg-white/[0.03] px-3.5">
+                    <IosSwitchRow
+                      label="تست رایگان ۲۴ ساعته"
+                      description="نمایش دکمه تست در فروشگاه اختصاصی شما"
+                      checked={reseller.trialEnabled}
+                      onChange={(next) =>
+                        setReseller({ ...reseller, trialEnabled: next })
                       }
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                        reseller.trialEnabled
-                          ? "bg-white text-black"
-                          : "bg-white/10 text-[#A1A1AA]"
-                      }`}
-                    >
-                      {reseller.trialEnabled ? "تست ۲۴ ساعته: روشن" : "تست: خاموش"}
-                    </button>
+                    />
                   </div>
 
                   {reseller.retailPlans.map((plan, idx) => {
@@ -977,38 +1060,33 @@ export function ResellerPortalClient({
                     return (
                       <div
                         key={plan.id}
-                        className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2.5"
+                        className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2.5"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-extrabold text-white">
-                            {plan.name}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] text-[#A1A1AA] tabular-nums">
-                              عمده: {formatToman(minWholesale)}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-xs font-extrabold text-white truncate block">
+                              {plan.name}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const next = reseller.retailPlans.map((p, i) =>
-                                  i === idx ? { ...p, enabled: !p.enabled } : p
-                                );
-                                setReseller({ ...reseller, retailPlans: next });
-                              }}
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                plan.enabled
-                                  ? "bg-white text-black"
-                                  : "bg-white/10 text-[#A1A1AA]"
-                              }`}
-                            >
-                              {plan.enabled ? "فعال" : "مخفی"}
-                            </button>
+                            <span className="text-[10px] text-[#A1A1AA] tabular-nums">
+                              کف عمده: {formatToman(minWholesale)} تومان
+                            </span>
                           </div>
+                          <IosSwitchRow
+                            label=""
+                            checked={plan.enabled}
+                            onChange={(nextEnabled) => {
+                              const next = reseller.retailPlans.map((p, i) =>
+                                i === idx ? { ...p, enabled: nextEnabled } : p
+                              );
+                              setReseller({ ...reseller, retailPlans: next });
+                            }}
+                          />
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
+                            aria-label={`نام پلن ${plan.name}`}
                             value={plan.name}
                             onChange={(e) => {
                               const next = reseller.retailPlans.map((p, i) =>
@@ -1016,11 +1094,13 @@ export function ResellerPortalClient({
                               );
                               setReseller({ ...reseller, retailPlans: next });
                             }}
-                            placeholder="نام پلن"
-                            className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
+                            placeholder="نام پلن…"
+                            className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
                           />
                           <input
                             type="number"
+                            inputMode="numeric"
+                            aria-label={`قیمت ماهانه ${plan.name}`}
                             dir="ltr"
                             value={plan.monthlyPrice}
                             onChange={(e) => {
@@ -1031,12 +1111,13 @@ export function ResellerPortalClient({
                               );
                               setReseller({ ...reseller, retailPlans: next });
                             }}
-                            placeholder="قیمت ماهانه"
-                            className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white tabular-nums"
+                            placeholder="قیمت ماهانه…"
+                            className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white tabular-nums"
                           />
                         </div>
                         <input
                           type="text"
+                          aria-label={`توضیح کوتاه ${plan.name}`}
                           value={plan.subtitle}
                           onChange={(e) => {
                             const next = reseller.retailPlans.map((p, i) =>
@@ -1044,15 +1125,15 @@ export function ResellerPortalClient({
                             );
                             setReseller({ ...reseller, retailPlans: next });
                           }}
-                          placeholder="توضیح کوتاه"
-                          className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white"
+                          placeholder="توضیح کوتاه…"
+                          className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
                         />
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Live Mobile Preview */}
+                {/* Live Mobile Preview — contrast-safe across Dark & Pearl themes */}
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <p className="text-xs font-bold text-[#A1A1AA]">
                     پیش‌نمایش زنده فروشگاه شما (/s/{reseller.slug})
@@ -1065,26 +1146,37 @@ export function ResellerPortalClient({
                       backgroundImage: `radial-gradient(80% 50% at 50% 0%, ${previewTheme.glowRgba} 0%, transparent 100%)`,
                     }}
                   >
-                    <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
+                    <div
+                      className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between"
+                      style={
+                        previewTheme.surface.isLight
+                          ? { background: "rgba(255,255,255,0.85)", color: "#09090B" }
+                          : undefined
+                      }
+                    >
                       {reseller.logoDataUrl ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={reseller.logoDataUrl}
                           alt={reseller.brandName}
+                          width={90}
+                          height={20}
                           className="h-5 w-auto max-w-[90px] object-contain"
                         />
                       ) : (
-                        <span className="text-xs font-extrabold text-white">
+                        <span
+                          className="text-xs font-extrabold"
+                          style={{ color: previewTheme.surface.textPrimary }}
+                        >
                           {reseller.brandName}
                         </span>
                       )}
-                      <div className="flex items-center gap-1">
-                        {reseller.telegramSupportUrl && (
-                          <span className="text-[10px] text-white/80">تلگرام</span>
-                        )}
-                        {reseller.baleSupportUrl && (
-                          <span className="text-[10px] text-white/80">بله</span>
-                        )}
+                      <div
+                        className="flex items-center gap-1 text-[10px]"
+                        style={{ color: previewTheme.surface.textSecondary }}
+                      >
+                        {reseller.telegramSupportUrl && <span>تلگرام</span>}
+                        {reseller.baleSupportUrl && <span>• بله</span>}
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -1094,20 +1186,32 @@ export function ResellerPortalClient({
                         .map((p) => (
                           <div
                             key={p.id}
-                            className="rounded-2xl border border-white/15 bg-white/[0.04] px-3 py-2.5 flex items-center justify-between"
+                            style={{
+                              borderRadius: previewTheme.radiusCard,
+                              backgroundColor: previewTheme.surface.cardBg,
+                              border: `1px solid ${previewTheme.surface.borderColor}`,
+                            }}
+                            className="px-3 py-2.5 flex items-center justify-between"
                           >
-                            <span className="text-xs font-bold text-white">
+                            <span
+                              className="text-xs font-bold"
+                              style={{ color: previewTheme.surface.textPrimary }}
+                            >
                               {p.name}
                             </span>
-                            <span className="text-xs font-extrabold text-white tabular-nums">
+                            <span
+                              className="text-xs font-extrabold tabular-nums"
+                              style={{ color: previewTheme.surface.textPrimary }}
+                            >
                               {formatToman(p.monthlyPrice)} تومان
                             </span>
                           </div>
                         ))}
                     </div>
                     <div
-                      className="rounded-2xl py-2.5 text-center text-xs font-extrabold"
+                      className="py-2.5 text-center text-xs font-extrabold"
                       style={{
+                        borderRadius: previewTheme.radiusPill,
                         backgroundColor: previewTheme.primaryBg,
                         color: previewTheme.primaryText,
                       }}
@@ -1116,29 +1220,92 @@ export function ResellerPortalClient({
                     </div>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={handleSaveSettings}
-                  style={{
-                    background: previewTheme.primaryBg,
-                    color: previewTheme.primaryText,
-                  }}
-                  className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
-                >
-                  {saving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>ذخیره کل تغییرات فروشگاه</span>
-                </button>
               </div>
             )}
           </>
         )}
       </main>
+
+      {/* Thumb-Zone Floating Bottom Save Bar in Settings Tab */}
+      {tab === "settings" && reseller && (
+        <div className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-[460px] px-4 pb-safe pt-2 pointer-events-none">
+          <div className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-3">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSaveSettings}
+              style={{
+                background: previewTheme.primaryBg,
+                color: previewTheme.primaryText,
+              }}
+              className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>در حال ذخیره…</span>
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  <span>ذخیره کل تغییرات فروشگاه</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Reason iOS Bottom Sheet */}
+      <BottomSheet
+        open={Boolean(rejectTargetOrder)}
+        onClose={() => setRejectTargetOrder(null)}
+        title="رد سفارش و ارسال دلیل"
+        subtitle={
+          rejectTargetOrder
+            ? `کد پیگیری ${toPersianDigits(rejectTargetOrder.orderCode)}`
+            : undefined
+        }
+      >
+        {rejectTargetOrder && (
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                "عکس فیش ناخوانا است",
+                "مبلغ واریزی مطابقت ندارد",
+                "تراکنش یافت نشد",
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setRejectReason(preset)}
+                  className="liquid-glass-btn liquid-glass-rim px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              aria-label="دلیل رد سفارش"
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="دلیل رد سفارش…"
+              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none px-4 py-3 text-xs text-white"
+            />
+            <button
+              type="button"
+              disabled={actionBusy === rejectTargetOrder.id}
+              onClick={() =>
+                handleOrderAction(rejectTargetOrder.id, "reject", rejectReason)
+              }
+              className="w-full rounded-[18px] bg-red-500/20 border border-red-400/35 py-3.5 text-sm font-extrabold text-red-200 active:scale-[0.97] transition-transform duration-150"
+            >
+              تایید و رد سفارش
+            </button>
+          </div>
+        )}
+      </BottomSheet>
     </div>
   );
 }

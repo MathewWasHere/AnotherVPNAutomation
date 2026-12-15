@@ -460,10 +460,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             <button
               type="button"
               onClick={handleBrandTap}
-              className="flex items-center select-none focus:outline-none"
+              aria-label="لوگو"
+              className="flex items-center select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo-white.png" alt="Logo" className="h-6 w-auto object-contain" />
+              <img src="/logo-white.png" alt="anotherthing" width={72} height={24} className="h-6 w-auto object-contain" />
             </button>
             <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#A1A1AA]">
               در حال بروزرسانی
@@ -474,7 +475,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         <main className="flex-1 flex items-center justify-center px-5 pb-16">
           <div className="liquid-glass-bar liquid-glass-rim p-7 text-center space-y-3 w-full">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white">
-              <Wrench className="h-6 w-6" />
+              <Wrench className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-extrabold text-white">
               سایت موقتاً در حال بروزرسانی است
@@ -663,7 +664,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                               setExistingSubCode("");
                             }
                           }}
-                          className="relative rounded-[16px] py-2.5 text-sm font-bold transition-colors"
+                          className="relative rounded-[16px] py-2.5 text-sm font-bold transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                           style={{
                             color: active ? palette.primaryText : surfaceMuted,
                           }}
@@ -671,16 +672,16 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                           {active && (
                             <motion.span
                               layoutId="order-type-pill"
-                              transition={{
-                                type: "spring",
-                                stiffness: 450,
-                                damping: 34,
-                              }}
+                              transition={
+                                shouldReduceMotion
+                                  ? { duration: 0.05 }
+                                  : { type: "spring", duration: 0.34, bounce: 0.14 }
+                              }
                               style={{
                                 borderRadius: "16px",
                                 backgroundColor: palette.primaryBg,
                               }}
-                              className="absolute inset-0 shadow-md"
+                              className="absolute inset-0 shadow-md pointer-events-none"
                             />
                           )}
                           <span className="relative z-10">{item.label}</span>
@@ -751,7 +752,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             key={opt.months}
                             type="button"
                             onClick={() => setDuration(opt.months as DurationMonths)}
-                            className="relative rounded-[16px] py-3 text-center transition-colors"
+                            className="relative rounded-[16px] py-3 text-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                             style={{
                               color: isSelected ? palette.primaryText : surfaceMuted,
                             }}
@@ -759,16 +760,16 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             {isSelected && (
                               <motion.span
                                 layoutId="duration-pill"
-                                transition={{
-                                  type: "spring",
-                                  stiffness: 450,
-                                  damping: 34,
-                                }}
+                                transition={
+                                  shouldReduceMotion
+                                    ? { duration: 0.05 }
+                                    : { type: "spring", duration: 0.34, bounce: 0.14 }
+                                }
                                 style={{
                                   borderRadius: "16px",
                                   backgroundColor: palette.primaryBg,
                                 }}
-                                className="absolute inset-0 shadow-md"
+                                className="absolute inset-0 shadow-md pointer-events-none"
                               />
                             )}
                             <span className="relative z-10 text-sm font-extrabold">

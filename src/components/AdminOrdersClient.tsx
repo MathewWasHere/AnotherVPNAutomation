@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import {
   Check,
@@ -30,6 +30,12 @@ import {
 } from "@/lib/format";
 import { ReceiptLightbox } from "./ReceiptLightbox";
 import { Toast } from "./Toast";
+import { BottomSheet } from "./BottomSheet";
+import {
+  SegmentedControl,
+  IosSwitchRow,
+  ConfirmSheet,
+} from "./AppleUiPrimitives";
 
 type MainTab = "orders" | "plans" | "settings";
 type FilterTab = "pending" | "approved" | "all";
@@ -49,6 +55,7 @@ function AdminSkeletonCard() {
 }
 
 export function AdminOrdersClient() {
+  const shouldReduceMotion = useReducedMotion();
   const [adminPassword, setAdminPassword] = useState<string | null>(null);
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
@@ -68,6 +75,7 @@ export function AdminOrdersClient() {
   const [actionState, setActionState] = useState<Record<string, ActionPhase>>({});
   const [rejectReasonMap, setRejectReasonMap] = useState<Record<string, string>>({});
   const [showRejectFor, setShowRejectFor] = useState<string | null>(null);
+  const [confirmDeletePlanIdx, setConfirmDeletePlanIdx] = useState<number | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -271,48 +279,70 @@ export function AdminOrdersClient() {
   // Password Gate
   if (!adminPassword) {
     return (
-      <div className="flex-1 flex items-center justify-center px-5">
-        <form
-          onSubmit={handleLogin}
-          className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-6 space-y-4"
-        >
-          <div className="flex items-center justify-between">
+      <>
+        <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
+          <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
+            <Link
+              href="/"
+              aria-label="بازگشت به فروشگاه"
+              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
+            >
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>فروشگاه</span>
+            </Link>
+            <span className="text-xs font-extrabold text-[#A1A1AA] px-2">
+              مدیریت
+            </span>
+          </div>
+        </header>
+
+        <div className="flex-1 flex items-center justify-center px-5 pb-16">
+          <form
+            onSubmit={handleLogin}
+            className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-6 space-y-4"
+          >
             <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-white" />
+              <Lock className="h-4 w-4 text-white" aria-hidden="true" />
               <h1 className="text-base font-extrabold text-white">
                 ورود به پنل مدیریت
               </h1>
             </div>
-            <Link href="/" className="text-xs text-[#A1A1AA] hover:text-white">
-              فروشگاه
-            </Link>
-          </div>
 
-          <input
-            type="password"
-            autoFocus
-            dir="ltr"
-            value={pwInput}
-            onChange={(e) => setPwInput(e.target.value)}
-            placeholder="رمز عبور..."
-            className="w-full rounded-2xl bg-black/70 border border-white/20 focus:border-white focus:outline-none px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal"
-          />
+            <input
+              type="password"
+              name="adminPassword"
+              autoComplete="current-password"
+              spellCheck={false}
+              aria-label="رمز عبور مدیریت"
+              dir="ltr"
+              value={pwInput}
+              onChange={(e) => setPwInput(e.target.value)}
+              placeholder="رمز عبور…"
+              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal"
+            />
 
-          {pwError && (
-            <p className="text-xs text-white text-center font-semibold">
-              {pwError}
-            </p>
-          )}
+            <div aria-live="polite">
+              {pwError && (
+                <p className="text-xs text-white text-center font-semibold">
+                  {pwError}
+                </p>
+              )}
+            </div>
 
-          <button
-            type="submit"
-            disabled={pwChecking}
-            className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center"
-          >
-            {pwChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : "ورود"}
-          </button>
-        </form>
-      </div>
+            <button
+              type="submit"
+              disabled={pwChecking}
+              className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center"
+            >
+              {pwChecking ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                "ورود"
+              )}
+            </button>
+          </form>
+        </div>
+      </>
     );
   }
 
@@ -322,6 +352,9 @@ export function AdminOrdersClient() {
   const filteredOrders = orders.filter((o) =>
     filter === "all" ? true : o.status === filter
   );
+  const rejectTargetOrder = showRejectFor
+    ? orders.find((o) => o.id === showRejectFor) ?? null
+    : null;
 
   return (
     <>
@@ -330,21 +363,21 @@ export function AdminOrdersClient() {
 
       {/* Floating Island Header */}
       <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
-        <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <Link
               href="/"
-              className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-white"
+              className="liquid-glass-btn liquid-glass-rim h-8 w-8 shrink-0 flex items-center justify-center text-white"
               aria-label="بازگشت به فروشگاه"
             >
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <span className="text-sm font-extrabold text-white">
-              پنل مدیریت هوشمند
+            <span className="text-sm font-extrabold text-white truncate">
+              پنل مدیریت
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Link
               href="/admin/resellers"
               className="liquid-glass-btn liquid-glass-rim px-2.5 py-1.5 text-xs font-bold text-white"
@@ -354,106 +387,98 @@ export function AdminOrdersClient() {
             <button
               type="button"
               onClick={() => fetchAll(false)}
+              aria-label="بروزرسانی اطلاعات"
               className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
               <span>بروزرسانی</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Quick Analytics Summary */}
-      <div className="px-4 pt-4 grid grid-cols-3 gap-2">
-        <div className="liquid-glass-bar liquid-glass-rim p-3 text-center">
-          <p className="text-[10px] text-[#A1A1AA]">در انتظار</p>
-          <p className="text-base font-extrabold text-white tabular-nums mt-0.5">
-            {toPersianDigits(pendingCount)}
-          </p>
-        </div>
-        <div className="liquid-glass-bar liquid-glass-rim p-3 text-center">
-          <p className="text-[10px] text-[#A1A1AA]">تایید شده</p>
-          <p className="text-base font-extrabold text-white tabular-nums mt-0.5">
-            {toPersianDigits(approvedOrders.length)}
-          </p>
-        </div>
-        <div className="liquid-glass-bar liquid-glass-rim p-3 text-center">
-          <p className="text-[10px] text-[#A1A1AA]">فروش کل</p>
-          <p className="text-xs font-extrabold text-white tabular-nums mt-1">
-            {formatToman(totalRevenue)}
-          </p>
+      {/* Calm iOS Grouped Analytics Summary */}
+      <div className="px-4 pt-4">
+        <div className="liquid-glass-bar liquid-glass-rim grid grid-cols-3 divide-x divide-x-reverse divide-white/[0.08] py-3.5">
+          <div className="text-center px-2">
+            <p className="text-[11px] text-[#A1A1AA]">در انتظار</p>
+            <p className="text-base font-extrabold text-white tabular-nums mt-0.5">
+              {toPersianDigits(pendingCount)}
+            </p>
+          </div>
+          <div className="text-center px-2">
+            <p className="text-[11px] text-[#A1A1AA]">تایید شده</p>
+            <p className="text-base font-extrabold text-white tabular-nums mt-0.5">
+              {toPersianDigits(approvedOrders.length)}
+            </p>
+          </div>
+          <div className="text-center px-2">
+            <p className="text-[11px] text-[#A1A1AA]">فروش کل</p>
+            <p className="text-xs font-extrabold text-white tabular-nums mt-1 truncate">
+              {formatToman(totalRevenue)}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Main 3-Tab Switcher */}
+      {/* Main 3-Tab Segmented Control */}
       <div className="px-4 pt-3 pb-2">
-        <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1 !rounded-[22px]">
-          {(
-            [
-              { id: "orders", label: "سفارش‌ها", icon: ShoppingBag },
-              { id: "plans", label: "پلن‌ها", icon: Layers },
-              { id: "settings", label: "تنظیمات", icon: Sliders },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = mainTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setMainTab(t.id)}
-                className={`relative rounded-[16px] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
-                  active ? "text-black" : "text-[#A1A1AA] hover:text-white"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="admin-main-tab"
-                    transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                    style={{ cornerShape: "squircle" } as React.CSSProperties}
-                    className="absolute inset-0 rounded-[16px] bg-white"
-                  />
-                )}
-                <Icon className="relative z-10 h-3.5 w-3.5" />
-                <span className="relative z-10">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          layoutId="admin-main-tab"
+          ariaLabel="بخش‌های پنل مدیریت"
+          value={mainTab}
+          onChange={setMainTab}
+          options={[
+            {
+              id: "orders",
+              label: "سفارش‌ها",
+              badge: pendingCount > 0 ? toPersianDigits(pendingCount) : undefined,
+              icon: <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />,
+            },
+            {
+              id: "plans",
+              label: "پلن‌ها",
+              icon: <Layers className="h-3.5 w-3.5" aria-hidden="true" />,
+            },
+            {
+              id: "settings",
+              label: "تنظیمات",
+              icon: <Sliders className="h-3.5 w-3.5" aria-hidden="true" />,
+            },
+          ]}
+        />
       </div>
 
       {/* Main Body */}
-      <main className="flex-1 px-4 pt-2 pb-28 space-y-4">
+      <main className="flex-1 px-4 pt-2 pb-32 space-y-4">
         {mainTab === "orders" && (
           <>
-            {/* Order Status Filter */}
-            <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-3 gap-1 !rounded-[20px]">
-              {(
-                [
-                  { id: "pending", label: "در انتظار", count: pendingCount },
-                  { id: "approved", label: "تایید شده", count: approvedOrders.length },
-                  { id: "all", label: "همه", count: orders.length },
-                ] as const
-              ).map((tab) => {
-                const active = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id)}
-                    style={{ cornerShape: "squircle" } as React.CSSProperties}
-                    className={`rounded-[15px] py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                      active ? "bg-white/15 text-white" : "text-[#A1A1AA]"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span className="tabular-nums text-[10px] opacity-80">
-                      ({toPersianDigits(tab.count)})
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* Order Status Segmented Filter */}
+            <SegmentedControl
+              layoutId="admin-order-filter"
+              ariaLabel="فیلتر وضعیت سفارش"
+              value={filter}
+              onChange={setFilter}
+              activeBg="rgba(255,255,255,0.16)"
+              activeText="#FFFFFF"
+              options={[
+                {
+                  id: "pending",
+                  label: `در انتظار (${toPersianDigits(pendingCount)})`,
+                },
+                {
+                  id: "approved",
+                  label: `تایید شده (${toPersianDigits(approvedOrders.length)})`,
+                },
+                {
+                  id: "all",
+                  label: `همه (${toPersianDigits(orders.length)})`,
+                },
+              ]}
+            />
 
             {loading ? (
               <>
@@ -462,7 +487,7 @@ export function AdminOrdersClient() {
               </>
             ) : filteredOrders.length === 0 ? (
               <div className="liquid-glass-bar liquid-glass-rim p-8 text-center space-y-2">
-                <Sparkles className="mx-auto h-7 w-7 text-white" />
+                <Sparkles className="mx-auto h-7 w-7 text-white" aria-hidden="true" />
                 <p className="text-sm font-bold text-white">
                   سفارشی در این بخش نیست
                 </p>
@@ -477,9 +502,21 @@ export function AdminOrdersClient() {
                     <motion.article
                       key={order.id}
                       layout
-                      initial={{ opacity: 0, transform: "translateY(8px)" }}
-                      animate={{ opacity: 1, transform: "translateY(0px)" }}
-                      exit={{ opacity: 0, transform: "scale(0.96)" }}
+                      initial={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, transform: "translateY(8px)" }
+                      }
+                      animate={
+                        shouldReduceMotion
+                          ? { opacity: 1 }
+                          : { opacity: 1, transform: "translateY(0px)" }
+                      }
+                      exit={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, transform: "scale(0.96)" }
+                      }
                       transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                       className="liquid-glass-bar liquid-glass-rim p-4 space-y-3.5"
                     >
@@ -487,27 +524,29 @@ export function AdminOrdersClient() {
                       <button
                         type="button"
                         onClick={() => setLightboxSrc(order.receiptDataUrl)}
-                        className="group relative w-full h-64 overflow-hidden rounded-2xl bg-black border border-white/10 block p-2"
+                        aria-label={`بزرگنمایی تصویر فیش ${order.orderCode}`}
+                        className="relative w-full h-64 overflow-hidden rounded-2xl bg-black border border-white/10 block p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={order.receiptDataUrl}
                           alt={`فیش ${order.orderCode}`}
-                          className="h-full w-full object-contain group-hover:scale-[1.02] transition-transform"
+                          loading="lazy"
+                          className="h-full w-full object-contain"
                         />
                         <span className="liquid-glass-btn liquid-glass-rim absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white">
-                          <Maximize2 className="h-3.5 w-3.5" />
+                          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>بزرگنمایی</span>
                         </span>
                         <span className="liquid-glass-btn liquid-glass-rim absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium text-[#A1A1AA] tabular-nums">
-                          <Clock className="h-3 w-3" />
+                          <Clock className="h-3 w-3" aria-hidden="true" />
                           {formatRelativeTimeFa(order.createdAt)}
                         </span>
                       </button>
 
                       {/* Order Info */}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-lg font-extrabold text-white tabular-nums">
                               {formatToman(order.amountToman)} تومان
@@ -521,8 +560,10 @@ export function AdminOrdersClient() {
                               {order.planName} ({order.trafficLabel}) •{" "}
                               {toPersianDigits(order.durationMonths)} ماهه
                             </span>
-                            {order.customerContact && (
-                              <span dir="ltr">• {order.customerContact}</span>
+                            {(order.customerPhone || order.customerContact) && (
+                              <span dir="ltr">
+                                • {order.customerPhone || order.customerContact}
+                              </span>
                             )}
                           </p>
                           {order.existingSubCode && (
@@ -551,91 +592,31 @@ export function AdminOrdersClient() {
                           >
                             {phase === "loading" ? (
                               <>
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                <span>در حال ساخت اشتراک...</span>
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                <span>در حال ساخت اشتراک…</span>
                               </>
                             ) : phase === "success" ? (
                               <>
-                                <Check className="h-5 w-5 stroke-[3]" />
+                                <Check className="h-5 w-5 stroke-[3]" aria-hidden="true" />
                                 <span>تایید شد ✓</span>
                               </>
                             ) : (
                               <>
-                                <Check className="h-4 w-4 stroke-[2.5]" />
+                                <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
                                 <span>تایید و ساخت آنی اشتراک</span>
                               </>
                             )}
                           </button>
 
-                          {showRejectFor === order.id ? (
-                            <div className="space-y-2 pt-1">
-                              <div className="flex flex-wrap gap-1.5">
-                                {[
-                                  "عکس فیش ناخوانا است",
-                                  "مبلغ واریزی مطابقت ندارد",
-                                  "تراکنش یافت نشد",
-                                ].map((preset) => (
-                                  <button
-                                    key={preset}
-                                    type="button"
-                                    onClick={() =>
-                                      setRejectReasonMap((p) => ({
-                                        ...p,
-                                        [order.id]: preset,
-                                      }))
-                                    }
-                                    className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white hover:bg-white/20"
-                                  >
-                                    {preset}
-                                  </button>
-                                ))}
-                              </div>
-                              <input
-                                type="text"
-                                value={rejectReasonMap[order.id] || ""}
-                                onChange={(e) =>
-                                  setRejectReasonMap((p) => ({
-                                    ...p,
-                                    [order.id]: e.target.value,
-                                  }))
-                                }
-                                placeholder="دلیل رد سفارش..."
-                                className="w-full rounded-xl bg-black/70 border border-white/20 px-3 py-2 text-xs text-white"
-                              />
-                              <div className="grid grid-cols-2 gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleOrderAction(
-                                      order.id,
-                                      "reject",
-                                      rejectReasonMap[order.id]
-                                    )
-                                  }
-                                  className="rounded-full bg-white/15 py-2.5 text-xs font-bold text-white"
-                                >
-                                  تایید رد سفارش
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowRejectFor(null)}
-                                  className="rounded-full bg-white/5 py-2.5 text-xs text-[#A1A1AA]"
-                                >
-                                  انصراف
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={phase !== "idle"}
-                              onClick={() => setShowRejectFor(order.id)}
-                              className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-[#A1A1AA] hover:text-white"
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              <span>رد سفارش</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            disabled={phase !== "idle"}
+                            onClick={() => setShowRejectFor(order.id)}
+                            className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-[#A1A1AA] hover:text-white"
+                          >
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>رد سفارش</span>
+                          </button>
                         </div>
                       ) : (
                         <div className="rounded-2xl bg-white/8 border border-white/15 px-3.5 py-2.5 text-xs font-bold flex items-center justify-between text-white">
@@ -668,30 +649,43 @@ export function AdminOrdersClient() {
             {/* Durations Editor */}
             <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
               <h2 className="text-sm font-extrabold text-white">
-                تخفیف مدت‌ها (تومان در هر ماه)
+                تخفیف کل هر دوره (تومان)
               </h2>
               <div className="grid grid-cols-3 gap-2">
-                {settings.durations.map((dur, idx) => (
-                  <div key={dur.months} className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA] block">
-                      {dur.label}
-                    </label>
-                    <input
-                      type="number"
-                      dir="ltr"
-                      value={dur.discountPerMonth}
-                      onChange={(e) => {
-                        const next = settings.durations.map((d, i) =>
-                          i === idx
-                            ? { ...d, discountPerMonth: Number(e.target.value) || 0 }
-                            : d
-                        );
-                        setSettings({ ...settings, durations: next });
-                      }}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-2 text-xs text-white tabular-nums"
-                    />
-                  </div>
-                ))}
+                {settings.durations.map((dur, idx) => {
+                  const totalDisc =
+                    typeof dur.discountTotal === "number"
+                      ? dur.discountTotal
+                      : (dur.discountPerMonth ?? 0) * dur.months;
+                  return (
+                    <div key={dur.months} className="space-y-1">
+                      <label
+                        htmlFor={`dur-disc-${dur.months}`}
+                        className="text-[11px] text-[#A1A1AA] block"
+                      >
+                        {dur.label}
+                      </label>
+                      <input
+                        id={`dur-disc-${dur.months}`}
+                        name={`durDisc${dur.months}`}
+                        type="number"
+                        inputMode="numeric"
+                        dir="ltr"
+                        value={totalDisc}
+                        onChange={(e) => {
+                          const val = Math.max(0, Number(e.target.value) || 0);
+                          const next = settings.durations.map((d, i) =>
+                            i === idx
+                              ? { ...d, discountTotal: val, discountPerMonth: 0 }
+                              : d
+                          );
+                          setSettings({ ...settings, durations: next });
+                        }}
+                        className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white tabular-nums"
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -699,72 +693,79 @@ export function AdminOrdersClient() {
             {settings.plans.map((plan, idx) => (
               <div
                 key={plan.id}
-                className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
+                className="liquid-glass-bar liquid-glass-rim p-4 space-y-3.5"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-extrabold text-white truncate">
                     {plan.name || "پلن"}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updatePlan(idx, { enabled: !plan.enabled })}
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                        plan.enabled
-                          ? "bg-white text-black"
-                          : "bg-white/10 text-[#A1A1AA]"
-                      }`}
-                    >
-                      {plan.enabled ? "فعال" : "غیرفعال"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updatePlan(idx, { popular: !plan.popular })}
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                        plan.popular
-                          ? "bg-white text-black"
-                          : "bg-white/10 text-[#A1A1AA]"
-                      }`}
-                    >
-                      پیشنهادی
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deletePlan(idx)}
-                      className="h-7 w-7 rounded-full bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-white"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label={`حذف پلن ${plan.name}`}
+                    onClick={() => setConfirmDeletePlanIdx(idx)}
+                    className="h-8 w-8 shrink-0 rounded-full bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-red-300 active:scale-[0.95] transition-[transform,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="divide-y divide-white/[0.08] rounded-2xl bg-white/[0.03] px-3.5">
+                  <IosSwitchRow
+                    label="نمایش در فروشگاه"
+                    checked={plan.enabled}
+                    onChange={(next) => updatePlan(idx, { enabled: next })}
+                  />
+                  <IosSwitchRow
+                    label="نشان پیشنهادی"
+                    checked={Boolean(plan.popular)}
+                    onChange={(next) => updatePlan(idx, { popular: next })}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">نام پلن</label>
+                    <label
+                      htmlFor={`plan-name-${plan.id}`}
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
+                      نام پلن
+                    </label>
                     <input
+                      id={`plan-name-${plan.id}`}
                       type="text"
                       value={plan.name}
                       onChange={(e) => updatePlan(idx, { name: e.target.value })}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">عنوان حجم</label>
+                    <label
+                      htmlFor={`plan-traffic-${plan.id}`}
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
+                      عنوان حجم
+                    </label>
                     <input
+                      id={`plan-traffic-${plan.id}`}
                       type="text"
                       value={plan.trafficLabel}
                       onChange={(e) =>
                         updatePlan(idx, { trafficLabel: e.target.value })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">
+                    <label
+                      htmlFor={`plan-price-${plan.id}`}
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
                       قیمت ماهانه (تومان)
                     </label>
                     <input
+                      id={`plan-price-${plan.id}`}
                       type="number"
+                      inputMode="numeric"
                       dir="ltr"
                       value={plan.monthlyPrice}
                       onChange={(e) =>
@@ -772,15 +773,20 @@ export function AdminOrdersClient() {
                           monthlyPrice: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white tabular-nums"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white tabular-nums"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">
+                    <label
+                      htmlFor={`plan-gb-${plan.id}`}
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
                       حجم پنل (GB، ۰=نامحدود)
                     </label>
                     <input
+                      id={`plan-gb-${plan.id}`}
                       type="number"
+                      inputMode="numeric"
                       dir="ltr"
                       value={plan.dataLimitGB}
                       onChange={(e) =>
@@ -788,34 +794,43 @@ export function AdminOrdersClient() {
                           dataLimitGB: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white tabular-nums"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white tabular-nums"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">
+                    <label
+                      htmlFor={`plan-dev-${plan.id}`}
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
                       تعداد دستگاه
                     </label>
                     <input
+                      id={`plan-dev-${plan.id}`}
                       type="number"
+                      inputMode="numeric"
                       dir="ltr"
                       value={plan.devices}
                       onChange={(e) =>
                         updatePlan(idx, { devices: Number(e.target.value) || 1 })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white tabular-nums"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white tabular-nums"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">
+                    <label
+                      htmlFor={`plan-sub-${plan.id}`}
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
                       توضیح کوتاه
                     </label>
                     <input
+                      id={`plan-sub-${plan.id}`}
                       type="text"
                       value={plan.subtitle}
                       onChange={(e) =>
                         updatePlan(idx, { subtitle: e.target.value })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
                     />
                   </div>
                 </div>
@@ -827,22 +842,8 @@ export function AdminOrdersClient() {
               onClick={addNewPlan}
               className="liquid-glass-btn liquid-glass-rim w-full py-3.5 text-xs font-extrabold text-white flex items-center justify-center gap-2"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               <span>افزودن پلن جدید</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={savingSettings}
-              onClick={handleSaveSettings}
-              className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
-            >
-              {savingSettings ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              <span>ذخیره تغییرات پلن‌ها</span>
             </button>
           </div>
         )}
@@ -857,11 +858,17 @@ export function AdminOrdersClient() {
               </h2>
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <label className="text-[11px] text-[#A1A1AA]">
+                  <label
+                    htmlFor="admin-card-number"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
                     شماره کارت ۱۶ رقمی
                   </label>
                   <input
+                    id="admin-card-number"
                     type="text"
+                    inputMode="numeric"
+                    spellCheck={false}
                     dir="ltr"
                     value={settings.bankCard.rawNumber}
                     onChange={(e) =>
@@ -873,13 +880,19 @@ export function AdminOrdersClient() {
                         },
                       })
                     }
-                    className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white tabular-nums"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white tabular-nums"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">نام بانک</label>
+                    <label
+                      htmlFor="admin-bank-name"
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
+                      نام بانک
+                    </label>
                     <input
+                      id="admin-bank-name"
                       type="text"
                       value={settings.bankCard.bankName}
                       onChange={(e) =>
@@ -891,14 +904,18 @@ export function AdminOrdersClient() {
                           },
                         })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[#A1A1AA]">
+                    <label
+                      htmlFor="admin-card-holder"
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
                       نام صاحب کارت
                     </label>
                     <input
+                      id="admin-card-holder"
                       type="text"
                       value={settings.bankCard.holderName}
                       onChange={(e) =>
@@ -910,7 +927,7 @@ export function AdminOrdersClient() {
                           },
                         })
                       }
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
                     />
                   </div>
                 </div>
@@ -920,17 +937,22 @@ export function AdminOrdersClient() {
             {/* Pasarguard & Telegram Controls */}
             <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
               <h2 className="text-sm font-extrabold text-white">
-                پنل Pasarguard و ربات تلگرام
+                اتصال پنل و ربات تلگرام
               </h2>
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <label className="text-[11px] text-[#A1A1AA]">
-                    آدرس پنل Pasarguard (اختیاری)
+                  <label
+                    htmlFor="admin-pg-url"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
+                    آدرس پنل (اختیاری)
                   </label>
                   <input
+                    id="admin-pg-url"
                     type="url"
+                    spellCheck={false}
                     dir="ltr"
-                    placeholder="https://panel.yourdomain.com"
+                    placeholder="https://panel.yourdomain.com…"
                     value={settings.integrations.pasarguardBaseUrl}
                     onChange={(e) =>
                       setSettings({
@@ -941,7 +963,7 @@ export function AdminOrdersClient() {
                         },
                       })
                     }
-                    className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
                   />
                 </div>
                 <button
@@ -951,69 +973,113 @@ export function AdminOrdersClient() {
                   className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-white flex items-center justify-center gap-2"
                 >
                   {testingTelegram ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Send className="h-3.5 w-3.5" />
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   <span>ارسال پیام تست به تلگرام</span>
                 </button>
               </div>
             </div>
 
-            {/* Brand, Maintenance, Referral & Password */}
+            {/* Brand, Maintenance, Trial & Password */}
             <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-white">
-                  تنظیمات سایت و امنیت
-                </h2>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSettings({
-                      ...settings,
-                      maintenanceMode: !settings.maintenanceMode,
-                    })
+              <h2 className="text-sm font-extrabold text-white">
+                تنظیمات سایت و امنیت
+              </h2>
+
+              <div className="divide-y divide-white/[0.08] rounded-2xl bg-white/[0.03] px-3.5">
+                <IosSwitchRow
+                  label="تست رایگان ۲۴ ساعته"
+                  description="نمایش دکمه تست رایگان در صفحه اول"
+                  checked={settings.trialEnabled !== false}
+                  onChange={(next) =>
+                    setSettings({ ...settings, trialEnabled: next })
                   }
-                  className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                    settings.maintenanceMode
-                      ? "bg-white text-black"
-                      : "bg-white/10 text-[#A1A1AA]"
-                  }`}
-                >
-                  {settings.maintenanceMode ? "حالت تعمیرات: روشن" : "سایت آنلاین"}
-                </button>
+                />
+                <IosSwitchRow
+                  label="حالت تعمیرات سایت"
+                  description="بستن موقت سفارش‌گیری در فروشگاه"
+                  checked={settings.maintenanceMode}
+                  onChange={(next) =>
+                    setSettings({ ...settings, maintenanceMode: next })
+                  }
+                />
               </div>
 
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <label className="text-[11px] text-[#A1A1AA]">نام سرویس</label>
+                  <label
+                    htmlFor="admin-brand-name"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
+                    نام سرویس
+                  </label>
                   <input
+                    id="admin-brand-name"
                     type="text"
+                    spellCheck={false}
                     dir="ltr"
                     value={settings.brandName}
                     onChange={(e) =>
                       setSettings({ ...settings, brandName: e.target.value })
                     }
-                    className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
                   />
                 </div>
 
+                {settings.maintenanceMode && (
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="admin-maint-msg"
+                      className="text-[11px] text-[#A1A1AA] block"
+                    >
+                      پیام حالت تعمیرات
+                    </label>
+                    <input
+                      id="admin-maint-msg"
+                      type="text"
+                      value={settings.maintenanceMessage}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          maintenanceMessage: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
+                    />
+                  </div>
+                )}
+
                 <div className="space-y-1">
-                  <label className="text-[11px] text-[#A1A1AA]">
+                  <label
+                    htmlFor="admin-new-pass"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
                     تغییر رمز ورود مدیریت (خالی بگذارید تا تغییر نکند)
                   </label>
                   <input
+                    id="admin-new-pass"
                     type="password"
+                    autoComplete="new-password"
+                    spellCheck={false}
                     dir="ltr"
                     value={newAdminPass}
                     onChange={(e) => setNewAdminPass(e.target.value)}
-                    placeholder="رمز جدید (حداقل ۴ کاراکتر)"
-                    className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    placeholder="رمز جدید (حداقل ۴ کاراکتر)…"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2.5 text-xs text-white"
                   />
                 </div>
               </div>
             </div>
+          </div>
+        )}
+      </main>
 
+      {/* Thumb-Zone Floating Bottom Save Bar for Plans & Settings */}
+      {(mainTab === "plans" || mainTab === "settings") && settings && (
+        <div className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-[460px] px-4 pb-safe pt-2 pointer-events-none">
+          <div className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-3">
             <button
               type="button"
               disabled={savingSettings}
@@ -1021,15 +1087,107 @@ export function AdminOrdersClient() {
               className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
             >
               {savingSettings ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>در حال ذخیره…</span>
+                </>
               ) : (
-                <Save className="h-4 w-4" />
+                <>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {mainTab === "plans"
+                      ? "ذخیره تغییرات پلن‌ها"
+                      : "ذخیره کل تنظیمات"}
+                  </span>
+                </>
               )}
-              <span>ذخیره کل تنظیمات</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Reason iOS Bottom Sheet */}
+      <BottomSheet
+        open={Boolean(showRejectFor)}
+        onClose={() => setShowRejectFor(null)}
+        title="رد سفارش و ارسال دلیل"
+        subtitle={
+          rejectTargetOrder
+            ? `کد پیگیری ${toPersianDigits(rejectTargetOrder.orderCode)}`
+            : undefined
+        }
+      >
+        {showRejectFor && (
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                "عکس فیش ناخوانا است",
+                "مبلغ واریزی مطابقت ندارد",
+                "تراکنش یافت نشد",
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() =>
+                    setRejectReasonMap((p) => ({
+                      ...p,
+                      [showRejectFor]: preset,
+                    }))
+                  }
+                  className="liquid-glass-btn liquid-glass-rim px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              aria-label="دلیل رد سفارش"
+              value={rejectReasonMap[showRejectFor] || ""}
+              onChange={(e) =>
+                setRejectReasonMap((p) => ({
+                  ...p,
+                  [showRejectFor]: e.target.value,
+                }))
+              }
+              placeholder="دلیل رد سفارش…"
+              className="w-full rounded-2xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none px-4 py-3 text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                handleOrderAction(
+                  showRejectFor,
+                  "reject",
+                  rejectReasonMap[showRejectFor]
+                )
+              }
+              className="w-full rounded-[18px] bg-red-500/20 border border-red-400/35 py-3.5 text-sm font-extrabold text-red-200 active:scale-[0.97] transition-transform duration-150"
+            >
+              تایید و رد سفارش
             </button>
           </div>
         )}
-      </main>
+      </BottomSheet>
+
+      {/* Delete Plan Confirmation Sheet */}
+      <ConfirmSheet
+        open={confirmDeletePlanIdx !== null}
+        onClose={() => setConfirmDeletePlanIdx(null)}
+        title="حذف پلن"
+        description={
+          confirmDeletePlanIdx !== null && settings?.plans[confirmDeletePlanIdx]
+            ? `آیا مطمئن هستید که پلن «${settings.plans[confirmDeletePlanIdx].name}» حذف شود؟`
+            : "آیا مطمئن هستید؟"
+        }
+        confirmLabel="بله، حذف شود"
+        onConfirm={() => {
+          if (confirmDeletePlanIdx !== null) {
+            deletePlan(confirmDeletePlanIdx);
+          }
+          setConfirmDeletePlanIdx(null);
+        }}
+      />
     </>
   );
 }
