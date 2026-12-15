@@ -51,11 +51,18 @@ export async function POST(req: NextRequest) {
     }
 
     const pg = await provisionTrialUser(phone, resellerSlug);
+    if (!pg.synced || !pg.subscriptionUrl) {
+      return NextResponse.json(
+        { error: pg.error || "خطا در اتصال به پنل برای ساخت اشتراک تستی." },
+        { status: 502 }
+      );
+    }
+
     const trial = await recordTrial({
       resellerId,
       phone,
       ipAddress: ip,
-      subscriptionUrl: pg.subscriptionUrl || "",
+      subscriptionUrl: pg.subscriptionUrl,
       pasarguardUsername: pg.username || `trial_${phone.slice(-4)}`,
       expiresAt:
         pg.expiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),

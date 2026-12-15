@@ -2,20 +2,27 @@ import type { VpnOrder } from "./orders-store";
 import { formatToman, toPersianDigits } from "./format";
 import { getEnvVar } from "./env";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function buildOrderCaption(order: VpnOrder): string {
   const typeLabel = order.orderType === "renewal" ? "تمدید اشتراک" : "سرویس جدید";
   const lines = [
-    `📥 <b>سفارش جدید ${order.orderCode}</b>`,
+    `📥 <b>سفارش جدید ${escapeHtml(order.orderCode)}</b>`,
     `• نوع: ${typeLabel}`,
-    `• پلن: ${order.planName} (${order.trafficLabel})`,
+    `• پلن: ${escapeHtml(order.planName)} (${escapeHtml(order.trafficLabel)})`,
     `• مدت: ${toPersianDigits(order.durationMonths)} ماهه`,
     `• مبلغ: <b>${formatToman(order.amountToman)} تومان</b>`,
   ];
   if (order.existingSubCode) {
-    lines.push(`• کد اشتراک قبلی: <code>${order.existingSubCode}</code>`);
+    lines.push(`• کد اشتراک قبلی: <code>${escapeHtml(order.existingSubCode)}</code>`);
   }
   if (order.customerContact) {
-    lines.push(`• ارتباط مشتری: ${order.customerContact}`);
+    lines.push(`• ارتباط مشتری: ${escapeHtml(order.customerContact)}`);
   }
   return lines.join("\n");
 }

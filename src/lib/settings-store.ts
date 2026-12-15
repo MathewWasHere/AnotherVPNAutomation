@@ -64,8 +64,8 @@ const DEFAULT_SETTINGS: AppSettings = {
     bonusDays: 15,
   },
   integrations: {
-    pasarguardBaseUrl: "",
-    supportTelegram: "https://wa.me/989000000000",
+    pasarguardBaseUrl: "https://p1.pxnelbot.com",
+    supportTelegram: "https://t.me/mathewrepresents",
   },
   updatedAt: new Date().toISOString(),
 };
@@ -94,7 +94,15 @@ export async function getSettings(): Promise<AppSettings> {
   if (kv) {
     const stored = await kv.get<AppSettings>(KV_SETTINGS_KEY, "json");
     if (stored && Array.isArray(stored.plans)) {
-      return { ...DEFAULT_SETTINGS, ...stored };
+      const merged = { ...DEFAULT_SETTINGS, ...stored };
+      if (!merged.integrations?.pasarguardBaseUrl) {
+        merged.integrations = {
+          ...DEFAULT_SETTINGS.integrations,
+          ...merged.integrations,
+          pasarguardBaseUrl: "https://p1.pxnelbot.com",
+        };
+      }
+      return merged;
     }
     await kv.put(KV_SETTINGS_KEY, JSON.stringify(DEFAULT_SETTINGS));
     return { ...DEFAULT_SETTINGS };

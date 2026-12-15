@@ -22,10 +22,16 @@ export interface SubscriptionLiveStatus {
   mockMode: boolean;
 }
 
+const DEFAULT_PASARGUARD_URL = "https://p1.pxnelbot.com";
+
 function randomHex(byteLength: number): string {
   const bytes = new Uint8Array(byteLength);
   globalThis.crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function toIsoUtc(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 export async function isMockMode(): Promise<boolean> {
@@ -34,7 +40,8 @@ export async function isMockMode(): Promise<boolean> {
   const settings = await getSettings();
   const baseUrl =
     settings.integrations?.pasarguardBaseUrl?.trim() ||
-    (await getEnvVar("PASARGUARD_BASE_URL"))?.trim();
+    (await getEnvVar("PASARGUARD_BASE_URL"))?.trim() ||
+    DEFAULT_PASARGUARD_URL;
   return !baseUrl;
 }
 
@@ -45,11 +52,9 @@ export async function provisionPasarguardUser(
   const settings = await getSettings();
   const baseUrl = (
     settings.integrations?.pasarguardBaseUrl?.trim() ||
-    (await getEnvVar("PASARGUARD_BASE_URL")) ||
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
+    (await getEnvVar("PASARGUARD_BASE_URL"))?.trim() ||
+    DEFAULT_PASARGUARD_URL
+  ).replace(/\/+$/, "");
   const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
   const mockFlag = (await getEnvVar("MOCK_MODE"))?.trim().toLowerCase();
 
@@ -60,8 +65,8 @@ export async function provisionPasarguardUser(
       : `${prefix}_${order.orderCode.toLowerCase().replace(/[^a-z0-9]/g, "")}_${randomHex(2)}`;
 
   const totalDays = order.durationMonths * 30;
-  const expireSeconds = Math.floor(Date.now() / 1000) + totalDays * 24 * 60 * 60;
-  const expiresAt = new Date(expireSeconds * 1000).toISOString();
+  const expireDate = new Date(Date.now() + totalDays * 24 * 60 * 60 * 1000);
+  const expiresAt = toIsoUtc(expireDate);
 
   if (mockFlag === "true" || !baseUrl || !apiKey) {
     const token = randomHex(8);
@@ -81,34 +86,29 @@ export async function provisionPasarguardUser(
     matchedPlan && matchedPlan.dataLimitGB > 0
       ? matchedPlan.dataLimitGB * 1024 * 1024 * 1024
       : 0;
+  const hwidLimit = matchedPlan?.devices ?? null;
 
   try {
     const payload = {
       username,
+      proxy_settings: { vless: {} },
+      expire: expiresAt,
       data_limit: dataLimit,
-      traffic_limit: dataLimit,
-      expire: expireSeconds,
+      data_limit_reset_strategy: "no_reset",
+      group_ids: [1],
+      hwid_limit: hwidLimit,
       status: "active",
       note: `Order ${order.orderCode} | ${order.planName}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
     };
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-      "X-API-Key": apiKey,
-    };
 
-    let res = await fetch(`${baseUrl}/api/v1/users`, {
+    const res = await fetch(`${baseUrl}/api/user`, {
       method: "POST",
-      headers,
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+      },
       body: JSON.stringify(payload),
     });
-    if (res.status === 404 || res.status === 405) {
-      res = await fetch(`${baseUrl}/api/user`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-      });
-    }
 
     if (!res.ok) {
       const text = await res.text();
@@ -153,18 +153,15 @@ export async function provisionTrialUser(
   const settings = await getSettings();
   const baseUrl = (
     settings.integrations?.pasarguardBaseUrl?.trim() ||
-    (await getEnvVar("PASARGUARD_BASE_URL")) ||
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
+    (await getEnvVar("PASARGUARD_BASE_URL"))?.trim() ||
+    DEFAULT_PASARGUARD_URL
+  ).replace(/\/+$/, "");
   const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
   const mockFlag = (await getEnvVar("MOCK_MODE"))?.trim().toLowerCase();
 
   const prefix = resellerSlug ? `trial_${resellerSlug}` : "trial";
   const username = `${prefix}_${phone.slice(-4)}_${randomHex(2)}`;
-  const expireSeconds = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
-  const expiresAt = new Date(expireSeconds * 1000).toISOString();
+  const expiresAt = toIsoUtc(new Date(Date.now() + 24 * 60 * 60 * 1000));
   const oneGbBytes = 1 * 1024 * 1024 * 1024;
 
   if (mockFlag === "true" || !baseUrl || !apiKey) {
@@ -180,59 +177,56 @@ export async function provisionTrialUser(
   try {
     const payload = {
       username,
+      proxy_settings: { vless: {} },
+      expire: expiresAt,
       data_limit: oneGbBytes,
-      traffic_limit: oneGbBytes,
-      expire: expireSeconds,
+      data_limit_reset_strategy: "no_reset",
+      group_ids: [1],
+      hwid_limit: 1,
       status: "active",
       note: `24h Trial | ${phone}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
     };
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-      "X-API-Key": apiKey,
-    };
 
-    let res = await fetch(`${baseUrl}/api/v1/users`, {
+    const res = await fetch(`${baseUrl}/api/user`, {
       method: "POST",
-      headers,
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+      },
       body: JSON.stringify(payload),
     });
-    if (res.status === 404 || res.status === 405) {
-      res = await fetch(`${baseUrl}/api/user`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-      });
-    }
+
     if (!res.ok) {
+      const text = await res.text();
       return {
-        synced: true,
-        mockMode: true,
-        username,
-        expiresAt,
-        subscriptionUrl: `https://sub.parsnet.vip/v1/trial/${username}_${randomHex(4)}`,
+        synced: false,
+        mockMode: false,
+        error: `HTTP ${res.status}: ${text}`,
       };
     }
-    const data = (await res.json()) as { subscription_url?: string };
+
+    const data = (await res.json()) as {
+      subscription_url?: string;
+      username?: string;
+    };
     const subUrl = data.subscription_url
       ? data.subscription_url.startsWith("http")
         ? data.subscription_url
         : `${baseUrl}${data.subscription_url}`
-      : `https://sub.parsnet.vip/v1/trial/${username}_${randomHex(4)}`;
+      : undefined;
+
     return {
       synced: true,
       mockMode: false,
-      username,
+      username: data.username || username,
       expiresAt,
       subscriptionUrl: subUrl,
     };
-  } catch {
+  } catch (err) {
     return {
-      synced: true,
-      mockMode: true,
-      username,
-      expiresAt,
-      subscriptionUrl: `https://sub.parsnet.vip/v1/trial/${username}_${randomHex(4)}`,
+      synced: false,
+      mockMode: false,
+      error: err instanceof Error ? err.message : "Pasarguard trial error",
     };
   }
 }
