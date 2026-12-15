@@ -48,6 +48,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  corner-shape: inherit;
   padding: 1.25px;
   background:
     radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.12) 38%, transparent 65%),
@@ -67,6 +68,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: 9999px;
+  corner-shape: squircle;
   background:
     radial-gradient(90% 140% at 50% -20%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.10) 100%);
   -webkit-backdrop-filter: blur(14px) saturate(1.2) contrast(1.08);
@@ -85,6 +87,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: 32px;
+  corner-shape: squircle;
   background:
     radial-gradient(110% 90% at 50% 0%, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 58%, rgba(255, 255, 255, 0.07) 100%);
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
@@ -107,6 +110,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: 9999px;
+  corner-shape: squircle;
   background:
     radial-gradient(120% 130% at 50% -10%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.12) 100%);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
@@ -134,6 +138,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 9999px;
+  corner-shape: squircle;
   background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 100%);
   color: #000000;
   box-shadow:
