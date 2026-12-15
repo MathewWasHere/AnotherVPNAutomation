@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Check,
   ArrowLeft,
@@ -11,9 +12,21 @@ import {
   Lock,
   X,
   Wrench,
+  User,
+  Gift,
+  ChevronDown,
+  MessageCircle,
+  Sparkles,
+  Copy,
 } from "lucide-react";
-import { DurationMonths } from "@/lib/plans";
+import {
+  ACCENT_THEMES,
+  DurationMonths,
+  getDurationDiscount,
+  type AccentTheme,
+} from "@/lib/plans";
 import type { PublicAppSettings, ManagedPlan } from "@/lib/settings-store";
+import type { PublicResellerStorefront } from "@/lib/platform-store";
 import { formatToman, toPersianDigits } from "@/lib/format";
 import { CompressedImageResult } from "@/lib/image-compress";
 import type { OrderType, VpnOrder } from "@/lib/orders-store";
@@ -26,31 +39,73 @@ type Step = 1 | 2 | 3;
 
 interface CheckoutFlowProps {
   initialSettings: PublicAppSettings;
+  reseller?: PublicResellerStorefront | null;
 }
 
-export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
+export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const router = useRouter();
-  const [settings] = useState<PublicAppSettings>(initialSettings);
+  const settings = initialSettings;
 
-  const enabledPlans = settings.plans.filter((p) => p.enabled !== false);
+  const brandName = reseller ? reseller.brandName : settings.brandName;
+  const bankCard = reseller
+    ? {
+        rawNumber: reseller.cardNumber,
+        bankName: "کارت بانکی",
+        holderName: reseller.cardHolder,
+      }
+    : settings.bankCard;
+  const whatsappUrl = reseller
+    ? reseller.whatsappUrl
+    : settings.integrations?.supportTelegram || "";
+  const trialEnabled = reseller
+    ? reseller.trialEnabled
+    : settings.trialEnabled !== false;
+  const accentTheme: AccentTheme = reseller ? reseller.accentTheme : "mono";
+  const themeColors = ACCENT_THEMES[accentTheme] ?? ACCENT_THEMES.mono;
+
+  const plansList = reseller ? reseller.retailPlans : settings.plans;
+  const enabledPlans = plansList.filter((p) => p.enabled !== false);
   const defaultPlan =
-    enabledPlans.find((p) => p.popular) ?? enabledPlans[0] ?? settings.plans[0];
+    enabledPlans.find((p) => p.popular) ?? enabledPlans[0] ?? plansList[0];
 
   const [step, setStep] = useState<Step>(1);
   const [selectedPlanId, setSelectedPlanId] = useState<string>(
-    defaultPlan?.id ?? "pro-100"
+    defaultPlan?.id ?? "do-unlimited"
   );
   const [duration, setDuration] = useState<DurationMonths>(3);
   const [orderType, setOrderType] = useState<OrderType>("new");
+  const [isGift, setIsGift] = useState(false);
+  const [showRefInput, setShowRefInput] = useState(false);
+  const [referralCodeUsed, setReferralCodeUsed] = useState("");
   const [existingSubCode, setExistingSubCode] = useState("");
-  const [customerContact, setCustomerContact] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerPin, setCustomerPin] = useState("");
   const [receipt, setReceipt] = useState<CompressedImageResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [activeOrder, setActiveOrder] = useState<VpnOrder | null>(null);
+  const [magicLink, setMagicLink] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // 5-Tap Secret Admin Gate
+  // Customer Sign-In Modal
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loginPin, setLoginPin] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [hasCustomerToken, setHasCustomerToken] = useState(false);
+
+  // Free Trial Modal
+  const [showTrialModal, setShowTrialModal] = useState(false);
+  const [trialPhone, setTrialPhone] = useState("");
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [trialError, setTrialError] = useState<string | null>(null);
+  const [trialResult, setTrialResult] = useState<{
+    subscriptionUrl: string;
+    expiresAt: string;
+  } | null>(null);
+
+  // 5-Tap Secret Admin Gate (main storefront only)
   const tapCountRef = useRef(0);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showAdminModal, setShowAdminModal] = useState(false);
@@ -58,7 +113,50 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
   const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
   const [adminChecking, setAdminChecking] = useState(false);
 
+  const storageOrderKey = reseller
+    ? `pn_active_order_${reseller.slug}`
+    : "pn_active_order_main";
+  const accountRoute = reseller ? `/s/${reseller.slug}/account` : "/account";
+
+  // Restore trackingCode, customer session, and URL query params (?ref=, ?renew=)
+  useEffect(() => {
+    const token = localStorage.getItem("pn_customer_token");
+    setHasCustomerToken(Boolean(token));
+
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get("ref");
+    if (refParam) {
+      setReferralCodeUsed(refParam);
+      setShowRefInput(true);
+    }
+    if (params.get("renew") === "1") {
+      setOrderType("renewal");
+      const planParam = params.get("plan");
+      const subParam = params.get("sub");
+      if (planParam && enabledPlans.some((p) => p.id === planParam)) {
+        setSelectedPlanId(planParam);
+      }
+      if (subParam) setExistingSubCode(subParam);
+    }
+
+    const savedOrderId = localStorage.getItem(storageOrderKey);
+    if (savedOrderId && !params.get("renew")) {
+      fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { order?: VpnOrder } | null) => {
+          if (d?.order && d.order.status === "pending") {
+            setActiveOrder(d.order);
+            setStep(3);
+          } else if (d?.order && d.order.status === "approved") {
+            localStorage.removeItem(storageOrderKey);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [storageOrderKey]);
+
   const handleBrandTap = () => {
+    if (reseller) return; // Never expose Super Admin gate on reseller storefront
     tapCountRef.current += 1;
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
 
@@ -114,7 +212,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
     const baseTotal = plan.monthlyPrice * months;
     const dur =
       settings.durations.find((d) => d.months === months) ?? settings.durations[0];
-    const discount = (dur?.discountPerMonth ?? 0) * months;
+    const discount = getDurationDiscount(dur, months);
     return {
       baseTotal,
       discount,
@@ -138,6 +236,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          resellerId: reseller?.id ?? null,
           planId: selectedPlan.id,
           planName: selectedPlan.name,
           trafficLabel: selectedPlan.trafficLabel,
@@ -145,17 +244,32 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
           amountToman: activePricing.finalPrice,
           discountToman: activePricing.discount,
           orderType,
+          isGift,
+          referralCodeUsed: referralCodeUsed || undefined,
           existingSubCode: orderType === "renewal" ? existingSubCode : undefined,
-          customerContact: customerContact || undefined,
+          customerPhone,
+          customerPin: customerPin || undefined,
+          customerContact: customerPhone,
           receiptDataUrl: receipt.dataUrl,
         }),
       });
 
-      const data = (await res.json()) as { order?: VpnOrder; error?: string };
+      const data = (await res.json()) as {
+        order?: VpnOrder;
+        customerToken?: string;
+        magicLink?: string;
+        error?: string;
+      };
       if (!res.ok || !data.order) {
         throw new Error(data.error || "خطا در ثبت سفارش");
       }
 
+      if (data.customerToken) {
+        localStorage.setItem("pn_customer_token", data.customerToken);
+        setHasCustomerToken(true);
+      }
+      if (data.magicLink) setMagicLink(data.magicLink);
+      localStorage.setItem(storageOrderKey, data.order.id);
       setActiveOrder(data.order);
       setStep(3);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -168,7 +282,68 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
     }
   };
 
-  if (settings.maintenanceMode) {
+  const handleCustomerLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loggingIn) return;
+    setLoggingIn(true);
+    setLoginError(null);
+    try {
+      const res = await fetch("/api/customer/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: loginPhone,
+          pin: loginPin,
+          resellerId: reseller?.id ?? null,
+        }),
+      });
+      const data = (await res.json()) as { token?: string; error?: string };
+      if (!res.ok || !data.token) {
+        setLoginError(data.error || "خطا در ورود");
+        return;
+      }
+      localStorage.setItem("pn_customer_token", data.token);
+      setHasCustomerToken(true);
+      setShowLoginModal(false);
+      router.push(accountRoute);
+    } catch {
+      setLoginError("خطای ارتباط با سرور");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleRequestTrial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (trialLoading) return;
+    setTrialLoading(true);
+    setTrialError(null);
+    try {
+      const res = await fetch("/api/trial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: trialPhone,
+          resellerId: reseller?.id ?? null,
+        }),
+      });
+      const data = (await res.json()) as {
+        trial?: { subscriptionUrl: string; expiresAt: string };
+        error?: string;
+      };
+      if (!res.ok || !data.trial) {
+        setTrialError(data.error || "خطا در دریافت تست");
+        return;
+      }
+      setTrialResult(data.trial);
+    } catch {
+      setTrialError("خطای ارتباط با سرور");
+    } finally {
+      setTrialLoading(false);
+    }
+  };
+
+  if (settings.maintenanceMode && !reseller) {
     return (
       <>
         <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
@@ -178,7 +353,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
               onClick={handleBrandTap}
               className="text-base font-extrabold tracking-tight text-white select-none focus:outline-none"
             >
-              {settings.brandName}
+              {brandName}
             </button>
             <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#A1A1AA]">
               در حال بروزرسانی
@@ -200,7 +375,6 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
           </div>
         </main>
 
-        {/* Secret Admin Modal */}
         <AnimatePresence>
           {showAdminModal && (
             <AdminPasswordModal
@@ -221,33 +395,64 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
     <>
       <Toast message={toastMsg} />
 
+      {/* Subtle Reseller Accent Ambient Glow */}
+      {reseller && accentTheme !== "mono" && (
+        <div
+          className="fixed inset-x-0 top-0 h-72 pointer-events-none z-0"
+          style={{
+            background: `radial-gradient(70% 60% at 50% 0%, ${themeColors.glowRgba} 0%, transparent 100%)`,
+          }}
+        />
+      )}
+
       {/* Floating Liquid Glass Island Header */}
       <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
         <div
-          className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between"
+          className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2"
           style={{ ["--outer-radius" as string]: "9999px", ["--padding" as string]: "6px" }}
         >
-          {/* Secret 5-Tap Brand Trigger */}
           <button
             type="button"
             onClick={handleBrandTap}
-            className="flex items-center gap-2.5 rounded-full px-2.5 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
+            className="flex items-center gap-2 rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
           >
-            <span className="h-2 w-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
-            <span dir="ltr" className="text-[15px] font-extrabold tracking-tight text-white">
-              {settings.brandName}
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+            </span>
+            <span className="text-[15px] font-extrabold tracking-tight text-white">
+              {brandName}
+            </span>
+            <span className="text-[10px] font-bold text-emerald-400 hidden sm:inline">
+              آنلاین
             </span>
           </button>
 
-          {/* Clear Step Indicator for 60yo-friendly clarity */}
-          <span className="rounded-[calc(9999px-6px)] bg-white/10 border border-white/10 px-3 py-1 text-xs font-bold text-white tabular-nums">
-            مرحله {toPersianDigits(step)} از ۳
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-[calc(9999px-6px)] bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-[#A1A1AA] tabular-nums">
+              مرحله {toPersianDigits(step)}/۳
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (hasCustomerToken) {
+                  router.push(accountRoute);
+                } else {
+                  setLoginError(null);
+                  setShowLoginModal(true);
+                }
+              }}
+              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white"
+            >
+              <User className="h-3.5 w-3.5" />
+              <span>حساب من</span>
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-5 pb-36">
+      <main className="flex-1 px-4 pt-5 pb-36 relative z-10">
         <AnimatePresence mode="wait" initial={false}>
           {step === 1 && (
             <motion.div
@@ -256,19 +461,18 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
-              className="space-y-6"
+              className="space-y-5"
             >
-              {/* Simple, Welcoming Intro */}
               <div className="px-1 space-y-1">
                 <h1 className="text-xl font-extrabold text-white">
                   خرید سریع اشتراک
                 </h1>
                 <p className="text-sm text-[#A1A1AA]">
-                  فقط بسته مورد نظرتون رو انتخاب کنید و دکمه پایین رو بزنید
+                  بسته مورد نظرتون رو انتخاب کنید و دکمه پایین رو بزنید
                 </p>
               </div>
 
-              {/* 1. New or Renewal */}
+              {/* 1. New or Renewal + Gift Toggle */}
               <div className="space-y-2.5">
                 <label className="text-sm font-bold text-white px-1 block">
                   ۱. اشتراک جدید می‌خواهید یا تمدید؟
@@ -298,8 +502,11 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                               stiffness: 450,
                               damping: 34,
                             }}
-                            style={{ cornerShape: "squircle" } as React.CSSProperties}
-                            className="absolute inset-0 rounded-[16px] bg-white shadow-md"
+                            style={{
+                              cornerShape: "squircle",
+                              backgroundColor: themeColors.primaryBg,
+                            } as React.CSSProperties}
+                            className="absolute inset-0 rounded-[16px] shadow-md"
                           />
                         )}
                         <span className="relative z-10">{item.label}</span>
@@ -317,6 +524,44 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                     className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3.5 text-sm text-white placeholder:text-[#A1A1AA]/60"
                   />
                 )}
+
+                {/* Gift Mode Toggle + Referral Collapsible */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsGift((g) => !g)}
+                    className={`liquid-glass-btn liquid-glass-rim flex-1 py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-bold transition ${
+                      isGift ? "bg-white/15 text-white" : "text-[#A1A1AA]"
+                    }`}
+                  >
+                    <Gift className="h-3.5 w-3.5" />
+                    <span>{isGift ? "خرید به عنوان هدیه ✓" : "خرید به عنوان هدیه"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowRefInput((v) => !v)}
+                    className="liquid-glass-btn liquid-glass-rim py-2.5 px-3 flex items-center gap-1 text-xs font-bold text-[#A1A1AA] hover:text-white"
+                  >
+                    <span>کد معرف دارید؟</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        showRefInput ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {showRefInput && (
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={referralCodeUsed}
+                    onChange={(e) => setReferralCodeUsed(e.target.value)}
+                    placeholder="کد معرف (مثلاً U4A123)"
+                    className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3 text-sm text-white text-center placeholder:text-[#A1A1AA]/50"
+                  />
+                )}
               </div>
 
               {/* 2. Duration Selector */}
@@ -326,7 +571,13 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                     ۲. چند ماهه باشد؟
                   </label>
                   {activePricing.discount > 0 && (
-                    <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-xs font-bold text-white tabular-nums">
+                    <span
+                      style={{
+                        backgroundColor: themeColors.badgeBg,
+                        color: themeColors.badgeText,
+                      }}
+                      className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                    >
                       {formatToman(activePricing.discount)} تومان تخفیف
                     </span>
                   )}
@@ -354,8 +605,11 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                               stiffness: 450,
                               damping: 34,
                             }}
-                            style={{ cornerShape: "squircle" } as React.CSSProperties}
-                            className="absolute inset-0 rounded-[16px] bg-white shadow-md"
+                            style={{
+                              cornerShape: "squircle",
+                              backgroundColor: themeColors.primaryBg,
+                            } as React.CSSProperties}
+                            className="absolute inset-0 rounded-[16px] shadow-md"
                           />
                         )}
                         <span className="relative z-10 text-sm font-extrabold">
@@ -370,7 +624,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
               {/* 3. Plan Selection */}
               <div className="space-y-3">
                 <label className="text-sm font-bold text-white px-1 block">
-                  ۳. حجم بسته را انتخاب کنید:
+                  ۳. بسته خود را انتخاب کنید:
                 </label>
 
                 <div className="space-y-3">
@@ -393,10 +647,16 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                              style={
                                 isSelected
-                                  ? "bg-white border-white text-black"
-                                  : "border-white/30"
+                                  ? {
+                                      backgroundColor: themeColors.primaryBg,
+                                      borderColor: themeColors.primaryBg,
+                                    }
+                                  : undefined
+                              }
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                                isSelected ? "text-black" : "border-white/30"
                               }`}
                             >
                               {isSelected && (
@@ -409,18 +669,21 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                                 <span className="text-base font-extrabold text-white">
                                   {plan.name}
                                 </span>
-                                <span className="text-sm font-bold text-[#A1A1AA]">
-                                  • {plan.trafficLabel}
-                                </span>
                                 {plan.popular && (
-                                  <span className="rounded-full bg-white text-black px-2.5 py-0.5 text-[11px] font-extrabold">
-                                    پیشنهادی
+                                  <span
+                                    style={{
+                                      backgroundColor: themeColors.primaryBg,
+                                      color: themeColors.primaryText,
+                                    }}
+                                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                                  >
+                                    پرفروش‌ترین
                                   </span>
                                 )}
                               </div>
                               <p className="text-xs text-[#A1A1AA]">
-                                {toPersianDigits(plan.devices)} دستگاه همزمان •{" "}
-                                {plan.subtitle}
+                                {toPersianDigits(plan.devices)} کاربر •{" "}
+                                {plan.trafficLabel} • {plan.subtitle}
                               </p>
                             </div>
                           </div>
@@ -442,6 +705,22 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                   })}
                 </div>
               </div>
+
+              {/* 1-Click Free Trial Pill */}
+              {trialEnabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTrialError(null);
+                    setTrialResult(null);
+                    setShowTrialModal(true);
+                  }}
+                  className="liquid-glass-btn liquid-glass-rim w-full py-3 px-4 flex items-center justify-center gap-2 text-xs font-bold text-white/90 hover:text-white"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>هنوز مطمئن نیستید؟ تست رایگان ۲۴ ساعته بگیرید</span>
+                </button>
+              )}
             </motion.div>
           )}
 
@@ -454,12 +733,12 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
               transition={{ duration: 0.18 }}
               className="space-y-5"
             >
-              {/* Clear Summary Row */}
+              {/* Summary */}
               <div className="liquid-glass-bar liquid-glass-rim px-4 py-3.5 flex items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-extrabold text-white">
-                    {selectedPlan.name} ({selectedPlan.trafficLabel}) •{" "}
-                    {toPersianDigits(duration)} ماهه
+                    {selectedPlan.name} • {toPersianDigits(duration)} ماهه
+                    {isGift ? " (هدیه)" : ""}
                   </p>
                   <p className="text-sm text-[#A1A1AA] font-bold tabular-nums mt-0.5">
                     مبلغ واریزی:{" "}
@@ -479,39 +758,50 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                 </button>
               </div>
 
-              {/* Step 2.1: Bank Card */}
+              {/* 1. Bank Card */}
               <div className="space-y-2.5">
                 <p className="text-sm font-bold text-white px-1">
-                  ۱. مبلغ را به این کارت واریز کنید (برای کپی روی کارت بزنید):
+                  ۱. مبلغ را به این کارت واریز کنید (روی کارت بزنید تا کپی شود):
                 </p>
                 <BankCard
-                  rawNumber={settings.bankCard.rawNumber}
-                  bankName={settings.bankCard.bankName}
-                  holderName={settings.bankCard.holderName}
+                  rawNumber={bankCard.rawNumber}
+                  bankName={bankCard.bankName}
+                  holderName={bankCard.holderName}
                   onCopied={() => showToast("شماره کارت کپی شد ✓")}
                 />
               </div>
 
-              {/* Step 2.2: Receipt Uploader */}
-              <div className="space-y-2.5">
-                <p className="text-sm font-bold text-white px-1">
-                  ۲. عکس فیش واریزی را اینجا بفرستید:
+              {/* 2. Phone & Optional PIN (Auto-creates Customer Account) */}
+              <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                <p className="text-sm font-bold text-white">
+                  ۲. شماره موبایل برای دریافت اشتراک و ورود به حساب:
                 </p>
-                <ReceiptUploader value={receipt} onChange={setReceipt} />
+                <input
+                  type="tel"
+                  dir="ltr"
+                  required
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="09123456789"
+                  className="w-full rounded-2xl bg-black/70 border border-white/20 focus:border-white focus:outline-none px-4 py-3.5 text-sm text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
+                />
+                <input
+                  type="password"
+                  dir="ltr"
+                  maxLength={4}
+                  value={customerPin}
+                  onChange={(e) => setCustomerPin(e.target.value.replace(/\D/g, ""))}
+                  placeholder="پین ۴ رقمی دلخواه (خالی = ۴ رقم آخر موبایل)"
+                  className="w-full rounded-2xl bg-black/70 border border-white/15 focus:border-white focus:outline-none px-4 py-3 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
+                />
               </div>
 
-              {/* Optional Contact */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#A1A1AA] px-1 block">
-                  شماره موبایل یا آیدی تلگرام (اختیاری)
-                </label>
-                <input
-                  type="text"
-                  value={customerContact}
-                  onChange={(e) => setCustomerContact(e.target.value)}
-                  placeholder="مثلاً ۰۹۱۲... یا @username"
-                  className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3.5 text-sm text-white placeholder:text-[#A1A1AA]/50"
-                />
+              {/* 3. Receipt Uploader */}
+              <div className="space-y-2.5">
+                <p className="text-sm font-bold text-white px-1">
+                  ۳. عکس فیش واریزی را اینجا بفرستید:
+                </p>
+                <ReceiptUploader value={receipt} onChange={setReceipt} />
               </div>
 
               {submitError && (
@@ -532,12 +822,14 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
               <LiveDeliveryScreen
                 initialOrder={activeOrder}
                 referralSettings={settings.referral}
+                magicLink={magicLink}
                 onToast={showToast}
                 onRetryRejected={() => {
                   setReceipt(null);
                   setStep(2);
                 }}
                 onStartNewOrder={() => {
+                  localStorage.removeItem(storageOrderKey);
                   setActiveOrder(null);
                   setReceipt(null);
                   setStep(1);
@@ -547,6 +839,21 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
           )}
         </AnimatePresence>
       </main>
+
+      {/* Floating WhatsApp Support Button */}
+      {whatsappUrl && (
+        <a
+          href={whatsappUrl.startsWith("http") ? whatsappUrl : `https://t.me/${whatsappUrl.replace("@", "")}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`fixed left-4 z-40 liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-white ${
+            step === 3 ? "bottom-6" : "bottom-24"
+          }`}
+        >
+          <MessageCircle className="h-4 w-4 text-emerald-400" />
+          <span>پشتیبانی واتساپ</span>
+        </a>
+      )}
 
       {/* Floating Liquid Glass Bottom Action Bar */}
       {step !== 3 && (
@@ -569,6 +876,10 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                   setStep(2);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
+                style={{
+                  background: themeColors.primaryBg,
+                  color: themeColors.primaryText,
+                }}
                 className="liquid-cta-primary flex-1 max-w-[215px] flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-extrabold"
               >
                 <span>ادامه و پرداخت</span>
@@ -577,10 +888,18 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
             ) : (
               <button
                 type="button"
-                disabled={!receipt || submitting}
+                disabled={!receipt || !customerPhone.trim() || submitting}
                 onClick={handleSubmitOrder}
+                style={
+                  receipt && customerPhone.trim() && !submitting
+                    ? {
+                        background: themeColors.primaryBg,
+                        color: themeColors.primaryText,
+                      }
+                    : undefined
+                }
                 className={`flex-1 max-w-[215px] flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-extrabold ${
-                  receipt && !submitting
+                  receipt && customerPhone.trim() && !submitting
                     ? "liquid-cta-primary"
                     : "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"
                 }`}
@@ -601,6 +920,166 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
           </div>
         </div>
       )}
+
+      {/* Customer Login Modal */}
+      <AnimatePresence>
+        {showLoginModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
+          >
+            <motion.form
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onSubmit={handleCustomerLogin}
+              className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-white">
+                  ورود به حساب من
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowLoginModal(false)}
+                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <input
+                type="tel"
+                dir="ltr"
+                required
+                value={loginPhone}
+                onChange={(e) => setLoginPhone(e.target.value)}
+                placeholder="شماره موبایل (09...)"
+                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center"
+              />
+              <input
+                type="password"
+                dir="ltr"
+                maxLength={4}
+                required
+                value={loginPin}
+                onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ""))}
+                placeholder="پین ۴ رقمی (پیش‌فرض: ۴ رقم آخر موبایل)"
+                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-xs text-white text-center"
+              />
+              {loginError && (
+                <p className="text-xs text-white text-center">{loginError}</p>
+              )}
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center"
+              >
+                {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : "ورود به حساب"}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Free 24h Trial Modal */}
+      <AnimatePresence>
+        {showTrialModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="liquid-glass-bar liquid-glass-rim w-full max-w-[370px] p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-white">
+                  دریافت تست رایگان ۲۴ ساعته (۱ گیگابایت)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowTrialModal(false)}
+                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {!trialResult ? (
+                <form onSubmit={handleRequestTrial} className="space-y-3">
+                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    شماره موبایلتون رو وارد کنید تا بلافاصله لینک تست ۲۴ ساعته براتون ساخته بشه.
+                  </p>
+                  <input
+                    type="tel"
+                    dir="ltr"
+                    required
+                    value={trialPhone}
+                    onChange={(e) => setTrialPhone(e.target.value)}
+                    placeholder="09123456789"
+                    className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center"
+                  />
+                  {trialError && (
+                    <p className="text-xs text-white text-center">{trialError}</p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={trialLoading}
+                    className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2"
+                  >
+                    {trialLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <span>دریافت فوری تست رایگان</span>
+                    )}
+                  </button>
+                </form>
+              ) : (
+                <div className="space-y-3 text-center">
+                  <div className="inline-block rounded-2xl bg-white p-3">
+                    <QRCodeSVG
+                      value={trialResult.subscriptionUrl}
+                      size={140}
+                      bgColor="#FFFFFF"
+                      fgColor="#000000"
+                    />
+                  </div>
+                  <div
+                    dir="ltr"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-[11px] text-white/80 font-mono truncate"
+                  >
+                    {trialResult.subscriptionUrl}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(trialResult.subscriptionUrl);
+                      showToast("لینک تست کپی شد ✓");
+                    }}
+                    className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>کپی لینک تست</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowTrialModal(false)}
+                    className="liquid-cta-primary w-full py-3 text-xs font-extrabold"
+                  >
+                    ارتقا به اشتراک ماهانه
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Secret 5-Tap Admin Password Modal */}
       <AnimatePresence>

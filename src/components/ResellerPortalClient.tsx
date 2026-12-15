@@ -1,0 +1,689 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Loader2,
+  LogOut,
+  Maximize2,
+  RefreshCw,
+  Save,
+  Sliders,
+  ShoppingBag,
+  Users,
+  Wallet,
+  XCircle,
+} from "lucide-react";
+import { ACCENT_THEMES, type AccentTheme } from "@/lib/plans";
+import type { VpnOrder } from "@/lib/orders-store";
+import type { ManagedPlan } from "@/lib/settings-store";
+import type { WalletTransaction } from "@/lib/platform-store";
+import {
+  formatRelativeTimeFa,
+  formatToman,
+  toPersianDigits,
+} from "@/lib/format";
+import { ReceiptLightbox } from "./ReceiptLightbox";
+import { Toast } from "./Toast";
+
+export type ResellerTab = "overview" | "orders" | "settings" | "customers";
+
+interface ResellerData {
+  id: string;
+  slug: string;
+  brandName: string;
+  accentTheme: AccentTheme;
+  cardNumber: string;
+  cardHolder: string;
+  whatsappUrl: string;
+  walletBalance: number;
+  wholesalePrices: Record<string, number>;
+  retailPlans: ManagedPlan[];
+  trialEnabled: boolean;
+}
+
+interface ResellerCustomerRow {
+  id: string;
+  phone: string;
+  referralCode: string;
+  invitedCount: number;
+  bonusDaysEarned: number;
+  latestPlanName: string | null;
+  remainingDays: number | null;
+  status: "active" | "expiring" | "expired" | null;
+  statusLabel: string;
+}
+
+export function ResellerPortalClient({
+  initialTab = "overview",
+}: {
+  initialTab?: ResellerTab;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState<ResellerTab>(initialTab);
+  const [loading, setLoading] = useState(true);
+  const [reseller, setReseller] = useState<ResellerData | null>(null);
+  const [kpis, setKpis] = useState({
+    netProfitThisMonth: 0,
+    walletBalance: 0,
+    pendingOrdersCount: 0,
+    activeCustomersCount: 0,
+  });
+  const [orders, setOrders] = useState<VpnOrder[]>([]);
+  const [customers, setCustomers] = useState<ResellerCustomerRow[]>([]);
+  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
+  const [customerFilter, setCustomerFilter] = useState<"all" | "expiring">("all");
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2500);
+  }, []);
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("pn_reseller_token");
+      const res = await fetch("/api/reseller/dashboard", {
+        cache: "no-store",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.status === 401) {
+        router.replace("/reseller/login");
+        return;
+      }
+      const data = await res.json();
+      if (data.reseller) setReseller(data.reseller);
+      if (data.kpis) setKpis(data.kpis);
+      if (data.orders) setOrders(data.orders);
+      if (data.customers) setCustomers(data.customers);
+      if (data.transactions) setTransactions(data.transactions);
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const handleOrderAction = async (id: string, action: "approve" | "reject") => {
+    setActionBusy(id);
+    try {
+      const res = await fetch(`/api/orders/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        showToast(data.error || "خطا در عملیات");
+        return;
+      }
+      showToast(
+        action === "approve"
+          ? "تایید شد، مبلغ عمده کسر و اشتراک ساخته شد ✓"
+          : "سفارش رد شد"
+      );
+      await loadDashboard();
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleSaveSettings = async () => {
+    if (!reseller || saving) return;
+    setSaving(true);
+    try {
+      const token = localStorage.getItem("pn_reseller_token");
+      const res = await fetch("/api/reseller/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          brandName: reseller.brandName,
+          accentTheme: reseller.accentTheme,
+          cardNumber: reseller.cardNumber,
+          cardHolder: reseller.cardHolder,
+          whatsappUrl: reseller.whatsappUrl,
+          trialEnabled: reseller.trialEnabled,
+          retailPlans: reseller.retailPlans,
+        }),
+      });
+      const data = (await res.json()) as {
+        reseller?: ResellerData;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast(data.error || "خطا در ذخیره تنظیمات");
+        return;
+      }
+      if (data.reseller) setReseller(data.reseller);
+      showToast("تنظیمات فروشگاه شما ذخیره شد ✓");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("pn_reseller_token");
+    document.cookie = "pn_reseller_token=; Max-Age=0; path=/";
+    router.replace("/reseller/login");
+  };
+
+  const navItems: { id: ResellerTab; label: string; href: string; icon: typeof Wallet }[] = [
+    { id: "overview", label: "داشبورد", href: "/reseller", icon: Wallet },
+    { id: "orders", label: "سفارش‌ها", href: "/reseller/orders", icon: ShoppingBag },
+    { id: "customers", label: "مشتری‌ها", href: "/reseller/customers", icon: Users },
+    { id: "settings", label: "شخصی‌سازی", href: "/reseller/settings", icon: Sliders },
+  ];
+
+  const previewTheme =
+    ACCENT_THEMES[reseller?.accentTheme ?? "mono"] ?? ACCENT_THEMES.mono;
+
+  const filteredCustomers =
+    customerFilter === "expiring"
+      ? customers.filter((c) => c.status === "expiring" || c.status === "expired")
+      : customers;
+
+  return (
+    <>
+      <Toast message={toast} />
+      <ReceiptLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
+
+      {/* Floating Island Header */}
+      <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
+        <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-extrabold text-white">
+              پنل نماینده {reseller ? `• ${reseller.brandName}` : ""}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {reseller && (
+              <Link
+                href={`/s/${reseller.slug}`}
+                target="_blank"
+                className="liquid-glass-btn liquid-glass-rim px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1"
+              >
+                <span>فروشگاه</span>
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA] hover:text-white"
+              aria-label="خروج"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation Pills */}
+      <div className="px-4 pt-4">
+        <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-4 gap-1 !rounded-[20px]">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setTab(item.id);
+                  router.push(item.href);
+                }}
+                className={`rounded-[15px] py-2 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition-colors ${
+                  active ? "bg-white text-black" : "text-[#A1A1AA] hover:text-white"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <main className="flex-1 px-4 pt-4 pb-20 space-y-4">
+        {loading || !reseller ? (
+          <div className="liquid-glass-bar liquid-glass-rim p-8 flex justify-center">
+            <Loader2 className="h-7 w-7 animate-spin text-white" />
+          </div>
+        ) : (
+          <>
+            {tab === "overview" && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
+                    <p className="text-[11px] text-[#A1A1AA]">سود خالص این ماه</p>
+                    <p className="text-lg font-extrabold text-white tabular-nums">
+                      {formatToman(kpis.netProfitThisMonth)}
+                    </p>
+                    <p className="text-[10px] text-[#A1A1AA]">تومان</p>
+                  </div>
+                  <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
+                    <p className="text-[11px] text-[#A1A1AA]">موجودی کیف پول</p>
+                    <p className="text-lg font-extrabold text-white tabular-nums">
+                      {formatToman(kpis.walletBalance)}
+                    </p>
+                    <p className="text-[10px] text-[#A1A1AA]">تومان</p>
+                  </div>
+                  <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
+                    <p className="text-[11px] text-[#A1A1AA]">سفارش‌های در انتظار</p>
+                    <p className="text-lg font-extrabold text-white tabular-nums">
+                      {toPersianDigits(kpis.pendingOrdersCount)}
+                    </p>
+                  </div>
+                  <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-1">
+                    <p className="text-[11px] text-[#A1A1AA]">مشتریان فعال</p>
+                    <p className="text-lg font-extrabold text-white tabular-nums">
+                      {toPersianDigits(kpis.activeCustomersCount)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Recent Wallet Transactions */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold text-white">
+                      تراکنش‌های کیف پول
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={loadDashboard}
+                      className="text-xs text-[#A1A1AA] hover:text-white inline-flex items-center gap-1"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      <span>بروزرسانی</span>
+                    </button>
+                  </div>
+                  {transactions.length === 0 ? (
+                    <p className="text-xs text-[#A1A1AA]">تراکنشی ثبت نشده است.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {transactions.slice(0, 8).map((tx) => (
+                        <div
+                          key={tx.id}
+                          className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5 flex items-center justify-between"
+                        >
+                          <div>
+                            <p className="text-xs font-bold text-white">{tx.note}</p>
+                            <p className="text-[10px] text-[#A1A1AA]">
+                              {formatRelativeTimeFa(tx.createdAt)}
+                            </p>
+                          </div>
+                          <div className="text-left tabular-nums">
+                            <p className="text-xs font-extrabold text-white" dir="ltr">
+                              {tx.amount >= 0 ? "+" : ""}
+                              {formatToman(tx.amount)}
+                            </p>
+                            <p className="text-[10px] text-[#A1A1AA]">
+                              مانده: {formatToman(tx.balanceAfter)}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {tab === "orders" && (
+              <div className="space-y-3.5">
+                {orders.length === 0 ? (
+                  <div className="liquid-glass-bar liquid-glass-rim p-8 text-center text-sm text-[#A1A1AA]">
+                    هنوز سفارشی ثبت نشده است.
+                  </div>
+                ) : (
+                  orders.map((order) => (
+                    <div
+                      key={order.id}
+                      className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setLightboxSrc(order.receiptDataUrl)}
+                        className="relative w-full h-56 overflow-hidden rounded-2xl bg-black border border-white/10 block p-2"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={order.receiptDataUrl}
+                          alt={order.orderCode}
+                          className="h-full w-full object-contain"
+                        />
+                        <span className="liquid-glass-btn liquid-glass-rim absolute bottom-2 left-2 px-2.5 py-1 text-[10px] font-bold text-white inline-flex items-center gap-1">
+                          <Maximize2 className="h-3 w-3" />
+                          <span>بزرگنمایی</span>
+                        </span>
+                      </button>
+
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="text-base font-extrabold text-white tabular-nums">
+                            {formatToman(order.amountToman)} تومان
+                          </p>
+                          <p className="text-xs text-[#A1A1AA] tabular-nums">
+                            {order.planName} • {toPersianDigits(order.durationMonths)} ماهه
+                            {order.customerPhone ? ` • ${order.customerPhone}` : ""}
+                          </p>
+                          <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                            هزینه عمده: {formatToman(order.wholesaleToman ?? 0)} تومان
+                          </p>
+                        </div>
+                        <span dir="ltr" className="text-xs font-bold text-white">
+                          {order.orderCode}
+                        </span>
+                      </div>
+
+                      {order.status === "pending" ? (
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            disabled={actionBusy === order.id}
+                            onClick={() => handleOrderAction(order.id, "approve")}
+                            className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
+                          >
+                            {actionBusy === order.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Check className="h-4 w-4 stroke-[2.5]" />
+                                <span>تایید و ساخت آنی اشتراک</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionBusy === order.id}
+                            onClick={() => handleOrderAction(order.id, "reject")}
+                            className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-[#A1A1AA] flex items-center justify-center gap-1.5"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            <span>رد سفارش</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white flex justify-between">
+                          <span>
+                            {order.status === "approved" ? "تایید شده ✓" : "رد شده"}
+                          </span>
+                          <span>{formatRelativeTimeFa(order.updatedAt)}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {tab === "customers" && (
+              <div className="space-y-3">
+                <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-2 gap-1 !rounded-[20px]">
+                  <button
+                    type="button"
+                    onClick={() => setCustomerFilter("all")}
+                    className={`rounded-[15px] py-2 text-xs font-bold ${
+                      customerFilter === "all" ? "bg-white text-black" : "text-[#A1A1AA]"
+                    }`}
+                  >
+                    همه ({toPersianDigits(customers.length)})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerFilter("expiring")}
+                    className={`rounded-[15px] py-2 text-xs font-bold ${
+                      customerFilter === "expiring"
+                        ? "bg-white text-black"
+                        : "text-[#A1A1AA]"
+                    }`}
+                  >
+                    در حال انقضا
+                  </button>
+                </div>
+
+                {filteredCustomers.length === 0 ? (
+                  <div className="liquid-glass-bar liquid-glass-rim p-6 text-center text-xs text-[#A1A1AA]">
+                    مشتری‌ای یافت نشد.
+                  </div>
+                ) : (
+                  filteredCustomers.map((c) => (
+                    <div
+                      key={c.id}
+                      className="liquid-glass-bar liquid-glass-rim p-4 flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <p dir="ltr" className="text-sm font-extrabold text-white text-right">
+                          {c.phone}
+                        </p>
+                        <p className="text-xs text-[#A1A1AA]">
+                          {c.latestPlanName || "بدون اشتراک"} •{" "}
+                          {c.remainingDays !== null
+                            ? `${toPersianDigits(c.remainingDays)} روز مانده`
+                            : c.statusLabel}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const msg = `سلام! اشتراک ${reseller.brandName} شما رو به اتمام است. برای تمدید با ۱ کلیک وارد لینک زیر شوید:\n${window.location.origin}/s/${reseller.slug}/account`;
+                          navigator.clipboard?.writeText(msg);
+                          showToast("پیام یادآوری تمدید کپی شد ✓");
+                        }}
+                        className="liquid-glass-btn liquid-glass-rim px-3 py-2 text-[11px] font-bold text-white inline-flex items-center gap-1.5"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>کپی پیام یادآوری</span>
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {tab === "settings" && (
+              <div className="space-y-4">
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <h2 className="text-sm font-extrabold text-white">
+                    شخصی‌سازی فروشگاه اختصاصی
+                  </h2>
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-[#A1A1AA]">نام برند شما</label>
+                      <input
+                        type="text"
+                        value={reseller.brandName}
+                        onChange={(e) =>
+                          setReseller({ ...reseller, brandName: e.target.value })
+                        }
+                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-[#A1A1AA]">تم رنگی</label>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {(Object.keys(ACCENT_THEMES) as AccentTheme[]).map((k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() =>
+                              setReseller({ ...reseller, accentTheme: k })
+                            }
+                            className={`rounded-xl py-2 text-[11px] font-bold border ${
+                              reseller.accentTheme === k
+                                ? "border-white bg-white/15 text-white"
+                                : "border-white/10 text-[#A1A1AA]"
+                            }`}
+                          >
+                            {ACCENT_THEMES[k].label.split(" ")[0]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-[#A1A1AA]">
+                          شماره کارت
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={reseller.cardNumber}
+                          onChange={(e) =>
+                            setReseller({ ...reseller, cardNumber: e.target.value })
+                          }
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-[#A1A1AA]">
+                          نام صاحب کارت
+                        </label>
+                        <input
+                          type="text"
+                          value={reseller.cardHolder}
+                          onChange={(e) =>
+                            setReseller({ ...reseller, cardHolder: e.target.value })
+                          }
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-[#A1A1AA]">
+                        لینک پشتیبانی واتساپ
+                      </label>
+                      <input
+                        type="url"
+                        dir="ltr"
+                        value={reseller.whatsappUrl}
+                        onChange={(e) =>
+                          setReseller({ ...reseller, whatsappUrl: e.target.value })
+                        }
+                        placeholder="https://wa.me/989..."
+                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Retail Plans Editor */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <h2 className="text-sm font-extrabold text-white">
+                    قیمت فروش شما (حداقل برابر قیمت عمده)
+                  </h2>
+                  {reseller.retailPlans.map((plan, idx) => {
+                    const minWholesale = reseller.wholesalePrices[plan.id] ?? 0;
+                    return (
+                      <div
+                        key={plan.id}
+                        className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-white">
+                            {plan.name}
+                          </span>
+                          <span className="text-[10px] text-[#A1A1AA] tabular-nums">
+                            عمده: {formatToman(minWholesale)} تومان
+                          </span>
+                        </div>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          value={plan.monthlyPrice}
+                          onChange={(e) => {
+                            const next = reseller.retailPlans.map((p, i) =>
+                              i === idx
+                                ? { ...p, monthlyPrice: Number(e.target.value) || 0 }
+                                : p
+                            );
+                            setReseller({ ...reseller, retailPlans: next });
+                          }}
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white tabular-nums"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Live Mobile Preview */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <p className="text-xs font-bold text-[#A1A1AA]">
+                    پیش‌نمایش زنده فروشگاه شما (/s/{reseller.slug})
+                  </p>
+                  <div
+                    className="rounded-3xl border border-white/15 bg-black p-4 space-y-3"
+                    style={{
+                      backgroundImage: `radial-gradient(80% 50% at 50% 0%, ${previewTheme.glowRgba} 0%, transparent 100%)`,
+                    }}
+                  >
+                    <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-white">
+                        {reseller.brandName}
+                      </span>
+                      <span className="text-[10px] text-[#A1A1AA]">آنلاین</span>
+                    </div>
+                    <div className="space-y-2">
+                      {reseller.retailPlans.slice(0, 2).map((p) => (
+                        <div
+                          key={p.id}
+                          className="rounded-2xl border border-white/15 bg-white/[0.04] px-3 py-2.5 flex items-center justify-between"
+                        >
+                          <span className="text-xs font-bold text-white">
+                            {p.name}
+                          </span>
+                          <span className="text-xs font-extrabold text-white tabular-nums">
+                            {formatToman(p.monthlyPrice)} تومان
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div
+                      className="rounded-2xl py-2.5 text-center text-xs font-extrabold"
+                      style={{
+                        backgroundColor: previewTheme.primaryBg,
+                        color: previewTheme.primaryText,
+                      }}
+                    >
+                      ادامه و پرداخت
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSaveSettings}
+                  className="liquid-cta-primary w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2"
+                >
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>ذخیره تغییرات فروشگاه</span>
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}

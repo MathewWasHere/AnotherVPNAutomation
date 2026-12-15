@@ -1,4 +1,5 @@
 export type DurationMonths = 1 | 2 | 3;
+export type AccentTheme = "mono" | "emerald" | "ocean" | "violet";
 
 export interface VpnPlan {
   id: string;
@@ -14,51 +15,71 @@ export interface VpnPlan {
 export interface DurationOption {
   months: DurationMonths;
   label: string;
-  discountPerMonth: number;
+  discountPerMonth?: number;
+  discountTotal?: number;
   badge?: string;
 }
 
 export const DURATION_OPTIONS: DurationOption[] = [
-  { months: 1, label: "۱ ماهه", discountPerMonth: 0 },
-  { months: 2, label: "۲ ماهه", discountPerMonth: 25000, badge: "به‌صرفه" },
-  { months: 3, label: "۳ ماهه", discountPerMonth: 45000, badge: "پیشنهاد ویژه" },
+  { months: 1, label: "۱ ماهه", discountTotal: 0 },
+  { months: 2, label: "۲ ماهه", discountTotal: 50000, badge: "به‌صرفه" },
+  { months: 3, label: "۳ ماهه", discountTotal: 100000, badge: "پیشنهاد ویژه" },
 ];
 
 export const VPN_PLANS: VpnPlan[] = [
   {
-    id: "plus-50",
-    name: "پلاس",
-    trafficLabel: "۵۰ گیگابایت",
-    subtitle: "عالی برای وب‌گردی، تلگرام و اینستا",
-    devices: 2,
-    monthlyPrice: 199000,
-    features: ["۲ کاربر همزمان", "پروتکل VLESS Reality", "تحویل آنی"],
-  },
-  {
-    id: "pro-100",
-    name: "پرو",
-    trafficLabel: "۱۰۰ گیگابایت",
-    subtitle: "پرطرفدار • آی‌پی ثابت و سرعت بالا",
-    devices: 3,
-    monthlyPrice: 299000,
-    popular: true,
-    features: ["۳ کاربر همزمان", "آی‌پی ثابت اختصاصی", "پشتیبانی ۲۴/۷"],
-  },
-  {
-    id: "vip-unlimited",
-    name: "نامحدود VIP",
+    id: "tak-unlimited",
+    name: "تک‌کاربره نامحدود",
     trafficLabel: "حجم نامحدود",
-    subtitle: "مخصوص گیم، ترید و دانلود سنگین",
-    devices: 5,
+    subtitle: "مناسب استفاده شخصی با سرعت ثابت",
+    devices: 1,
     monthlyPrice: 399000,
-    features: ["۵ کاربر همزمان", "سرور مستقیم آلمان و هلند", "پینگ پایین"],
+    features: ["۱ کاربر همزمان", "حجم نامحدود", "تحویل آنی"],
+  },
+  {
+    id: "do-unlimited",
+    name: "دوکاربره نامحدود",
+    trafficLabel: "حجم نامحدود",
+    subtitle: "پرفروش‌ترین • مناسب گوشی و لپ‌تاپ",
+    devices: 2,
+    monthlyPrice: 449000,
+    popular: true,
+    features: ["۲ کاربر همزمان", "حجم نامحدود", "آی‌پی ثابت"],
+  },
+  {
+    id: "se-unlimited",
+    name: "سه‌کاربره نامحدود",
+    trafficLabel: "حجم نامحدود",
+    subtitle: "مناسب خانواده، گیم و ترید",
+    devices: 3,
+    monthlyPrice: 549000,
+    features: ["۳ کاربر همزمان", "حجم نامحدود", "پینگ پایین"],
   },
 ];
 
-export function calculatePlanPricing(plan: VpnPlan, months: DurationMonths) {
+export const DEFAULT_WHOLESALE_PRICES: Record<string, number> = {
+  "tak-unlimited": 250000,
+  "do-unlimited": 290000,
+  "se-unlimited": 360000,
+};
+
+export function getDurationDiscount(
+  opt: DurationOption | undefined,
+  months: DurationMonths
+): number {
+  if (!opt) return 0;
+  if (typeof opt.discountTotal === "number") return opt.discountTotal;
+  return (opt.discountPerMonth ?? 0) * months;
+}
+
+export function calculatePlanPricing(
+  plan: VpnPlan,
+  months: DurationMonths,
+  durations: DurationOption[] = DURATION_OPTIONS
+) {
   const baseTotal = plan.monthlyPrice * months;
-  const durationOpt = DURATION_OPTIONS.find((d) => d.months === months) ?? DURATION_OPTIONS[0];
-  const discount = durationOpt.discountPerMonth * months;
+  const durationOpt = durations.find((d) => d.months === months) ?? durations[0];
+  const discount = getDurationDiscount(durationOpt, months);
   const finalPrice = Math.max(0, baseTotal - discount);
   return {
     baseTotal,
@@ -72,4 +93,49 @@ export const DESTINATION_BANK_CARD = {
   bankName: "بلوبانک (سامان)",
   holderName: "قاسم‌پور",
   cardColorLabel: "BluBank Black",
+};
+
+export const ACCENT_THEMES: Record<
+  AccentTheme,
+  {
+    label: string;
+    primaryBg: string;
+    primaryText: string;
+    glowRgba: string;
+    badgeBg: string;
+    badgeText: string;
+  }
+> = {
+  mono: {
+    label: "سیاه و سفید کلاسیک",
+    primaryBg: "#FFFFFF",
+    primaryText: "#000000",
+    glowRgba: "rgba(255, 255, 255, 0.12)",
+    badgeBg: "rgba(255, 255, 255, 0.14)",
+    badgeText: "#FFFFFF",
+  },
+  emerald: {
+    label: "زمردی",
+    primaryBg: "#10B981",
+    primaryText: "#000000",
+    glowRgba: "rgba(16, 185, 129, 0.16)",
+    badgeBg: "rgba(16, 185, 129, 0.18)",
+    badgeText: "#34D399",
+  },
+  ocean: {
+    label: "اقیانوسی",
+    primaryBg: "#38BDF8",
+    primaryText: "#000000",
+    glowRgba: "rgba(56, 189, 248, 0.16)",
+    badgeBg: "rgba(56, 189, 248, 0.18)",
+    badgeText: "#7DD3FC",
+  },
+  violet: {
+    label: "بنفش",
+    primaryBg: "#A78BFA",
+    primaryText: "#000000",
+    glowRgba: "rgba(167, 139, 250, 0.16)",
+    badgeBg: "rgba(167, 139, 250, 0.18)",
+    badgeText: "#C4B5FD",
+  },
 };

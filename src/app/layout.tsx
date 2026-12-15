@@ -3,8 +3,12 @@ import "./globals.css";
 import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
 
 export const metadata: Metadata = {
-  title: "Another VPN | خرید سریع و آسان اشتراک",
-  description: "اینترنت آزاد، پرسرعت و بدون قطعی با تحویل زیر ۲ دقیقه",
+  title: "پارس‌نت | پورتال اشتراک هوشمند",
+  description: "مدیریت و فعال‌سازی آنی اشتراک اختصاصی",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export const viewport: Viewport = {
@@ -23,6 +27,7 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl">
       <head>
+        <meta name="robots" content="noindex, nofollow" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

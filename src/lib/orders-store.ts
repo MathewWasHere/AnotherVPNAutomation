@@ -4,18 +4,26 @@ export type OrderType = "new" | "renewal";
 export interface VpnOrder {
   id: string;
   orderCode: string;
+  resellerId?: string | null;
+  customerId?: string;
+  customerPhone?: string;
   planId: string;
   planName: string;
   trafficLabel: string;
   durationMonths: 1 | 2 | 3;
   amountToman: number;
   discountToman: number;
+  wholesaleToman?: number;
   orderType: OrderType;
+  isGift?: boolean;
+  giftCode?: string;
+  referralCodeUsed?: string;
   existingSubCode?: string;
   customerContact?: string;
   receiptDataUrl: string;
   status: OrderStatus;
   subscriptionUrl?: string;
+  pasarguardUsername?: string;
   referralCode?: string;
   rejectionReason?: string;
   createdAt: string;
@@ -67,48 +75,37 @@ const SEED_ORDERS: VpnOrder[] = [
   {
     id: "ord_seed_1",
     orderCode: "PN-4821",
-    planId: "pro-100",
-    planName: "پرو",
-    trafficLabel: "۱۰۰ گیگابایت",
+    resellerId: null,
+    customerPhone: "09123456789",
+    planId: "do-unlimited",
+    planName: "دوکاربره نامحدود",
+    trafficLabel: "حجم نامحدود",
     durationMonths: 3,
-    amountToman: 762000,
-    discountToman: 135000,
+    amountToman: 1247000,
+    discountToman: 100000,
     orderType: "new",
-    customerContact: "@amir_rezai",
-    receiptDataUrl: makeSampleReceiptSvg("۷۶۲,۰۰۰ تومان", "۹۴۸۲۷۱۰۵", "۱۶:۵۸ - امروز"),
+    customerContact: "09123456789",
+    receiptDataUrl: makeSampleReceiptSvg("۱,۲۴۷,۰۰۰ تومان", "۹۴۸۲۷۱۰۵", "۱۶:۵۸ - امروز"),
     status: "pending",
     createdAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
     updatedAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
   },
   {
     id: "ord_seed_2",
-    orderCode: "PN-4819",
-    planId: "vip-unlimited",
-    planName: "نامحدود VIP",
-    trafficLabel: "حجم نامحدود",
-    durationMonths: 2,
-    amountToman: 748000,
-    discountToman: 50000,
-    orderType: "renewal",
-    existingSubCode: "SUB-9182",
-    receiptDataUrl: makeSampleReceiptSvg("۷۴۸,۰۰۰ تومان", "۸۳۷۱۲۰۴۹", "۱۶:۴۱ - امروز"),
-    status: "pending",
-    createdAt: new Date(Date.now() - 1000 * 60 * 7).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 7).toISOString(),
-  },
-  {
-    id: "ord_seed_3",
     orderCode: "PN-4812",
-    planId: "plus-50",
-    planName: "پلاس",
-    trafficLabel: "۵۰ گیگابایت",
+    resellerId: null,
+    customerPhone: "09121112233",
+    planId: "tak-unlimited",
+    planName: "تک‌کاربره نامحدود",
+    trafficLabel: "حجم نامحدود",
     durationMonths: 1,
-    amountToman: 199000,
+    amountToman: 399000,
     discountToman: 0,
     orderType: "new",
-    receiptDataUrl: makeSampleReceiptSvg("۱۹۹,۰۰۰ تومان", "۷۱۲۹۰۴۳۱", "۱۵:۲۰ - امروز"),
+    receiptDataUrl: makeSampleReceiptSvg("۳۹۹,۰۰۰ تومان", "۷۱۲۹۰۴۳۱", "۱۵:۲۰ - امروز"),
     status: "approved",
     subscriptionUrl: "https://sub.parsnet.vip/v1/sub/pn_9a7f3c8e21b4",
+    pasarguardUsername: "pn_4812_demo",
     referralCode: "PARS-7K9M",
     createdAt: new Date(Date.now() - 1000 * 60 * 48).toISOString(),
     updatedAt: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
@@ -178,31 +175,46 @@ async function writeOrders(orders: VpnOrder[]): Promise<void> {
       await fs.mkdir(dataDir, { recursive: true });
       await fs.writeFile(dataFile, JSON.stringify(orders, null, 2), "utf8");
     } catch {
-      // Fallback to in-memory if filesystem is read-only
+      // ignore
     }
   }
 }
 
-export async function listOrders(): Promise<VpnOrder[]> {
+export async function listOrders(resellerId?: string | null): Promise<VpnOrder[]> {
   const orders = await readOrders();
-  return [...orders].sort(
+  const filtered =
+    resellerId === undefined
+      ? orders
+      : orders.filter((o) => (o.resellerId ?? null) === resellerId);
+  return [...filtered].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }
 
 export async function getOrderById(id: string): Promise<VpnOrder | undefined> {
   const orders = await readOrders();
-  return orders.find((o) => o.id === id);
+  return orders.find((o) => o.id === id || o.orderCode === id);
+}
+
+export async function getOrderByGiftCode(giftCode: string): Promise<VpnOrder | undefined> {
+  const orders = await readOrders();
+  return orders.find((o) => o.giftCode === giftCode);
 }
 
 export interface CreateOrderInput {
+  resellerId?: string | null;
+  customerId?: string;
+  customerPhone?: string;
   planId: string;
   planName: string;
   trafficLabel: string;
   durationMonths: 1 | 2 | 3;
   amountToman: number;
   discountToman: number;
+  wholesaleToman?: number;
   orderType: OrderType;
+  isGift?: boolean;
+  referralCodeUsed?: string;
   existingSubCode?: string;
   customerContact?: string;
   receiptDataUrl: string;
@@ -213,18 +225,26 @@ export async function createOrder(input: CreateOrderInput): Promise<VpnOrder> {
   const now = new Date().toISOString();
   const id = `ord_${randomHex(6)}`;
   const numCode = 4830 + orders.length;
+  const giftCode = input.isGift ? `GIFT-${randomHex(3).toUpperCase()}` : undefined;
   const order: VpnOrder = {
     id,
     orderCode: `PN-${numCode}`,
+    resellerId: input.resellerId ?? null,
+    customerId: input.customerId,
+    customerPhone: input.customerPhone,
     planId: input.planId,
     planName: input.planName,
     trafficLabel: input.trafficLabel,
     durationMonths: input.durationMonths,
     amountToman: input.amountToman,
     discountToman: input.discountToman,
+    wholesaleToman: input.wholesaleToman ?? 0,
     orderType: input.orderType,
+    isGift: Boolean(input.isGift),
+    giftCode,
+    referralCodeUsed: input.referralCodeUsed?.trim() || undefined,
     existingSubCode: input.existingSubCode?.trim() || undefined,
-    customerContact: input.customerContact?.trim() || undefined,
+    customerContact: input.customerContact?.trim() || input.customerPhone || undefined,
     receiptDataUrl: input.receiptDataUrl,
     status: "pending",
     createdAt: now,
@@ -239,7 +259,8 @@ export async function updateOrderStatus(
   id: string,
   action: "approve" | "reject",
   rejectionReason?: string,
-  overrideSubscriptionUrl?: string
+  overrideSubscriptionUrl?: string,
+  pasarguardUsername?: string
 ): Promise<VpnOrder | null> {
   const orders = await readOrders();
   const idx = orders.findIndex((o) => o.id === id);
@@ -259,7 +280,9 @@ export async function updateOrderStatus(
         overrideSubscriptionUrl ??
         existing.subscriptionUrl ??
         `https://sub.parsnet.vip/v1/sub/pn_${token}`,
-      referralCode: existing.referralCode ?? `PARS-${refSuffix}`,
+      pasarguardUsername:
+        pasarguardUsername ?? existing.pasarguardUsername ?? existing.orderCode,
+      referralCode: existing.referralCode ?? `PN-${refSuffix}`,
       rejectionReason: undefined,
       updatedAt: now,
     };

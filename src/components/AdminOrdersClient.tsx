@@ -280,7 +280,7 @@ export function AdminOrdersClient() {
             <div className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-white" />
               <h1 className="text-base font-extrabold text-white">
-                ورود به مدیریت Another VPN
+                ورود به پنل مدیریت
               </h1>
             </div>
             <Link href="/" className="text-xs text-[#A1A1AA] hover:text-white">
@@ -340,18 +340,26 @@ export function AdminOrdersClient() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <span className="text-sm font-extrabold text-white">
-              مدیریت Another VPN
+              پنل مدیریت هوشمند
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => fetchAll(false)}
-            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>بروزرسانی</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/admin/resellers"
+              className="liquid-glass-btn liquid-glass-rim px-2.5 py-1.5 text-xs font-bold text-white"
+            >
+              نمایندگان
+            </Link>
+            <button
+              type="button"
+              onClick={() => fetchAll(false)}
+              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>بروزرسانی</span>
+            </button>
+          </div>
         </div>
       </header>
 

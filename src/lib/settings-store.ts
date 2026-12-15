@@ -17,6 +17,7 @@ export interface AppSettings {
   maintenanceMode: boolean;
   maintenanceMessage: string;
   adminPassword: string;
+  trialEnabled?: boolean;
   bankCard: {
     rawNumber: string;
     bankName: string;
@@ -40,8 +41,8 @@ export interface AppSettings {
 export type PublicAppSettings = Omit<AppSettings, "adminPassword">;
 
 const DEFAULT_SETTINGS: AppSettings = {
-  brandName: "Another VPN",
-  tagline: "اینترنت آزاد، سریع و بدون قطعی",
+  brandName: "پارس‌نت",
+  tagline: "پورتال اشتراک هوشمند • تحویل آنی",
   maintenanceMode: false,
   maintenanceMessage: "در حال بروزرسانی سرورها هستیم؛ لطفاً چند دقیقه دیگر سر بزنید.",
   adminPassword: "admin1234",
@@ -54,7 +55,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   plans: VPN_PLANS.map((p) => ({
     ...p,
     enabled: true,
-    dataLimitGB: p.id === "plus-50" ? 50 : p.id === "pro-100" ? 100 : 0,
+    dataLimitGB: 0,
   })),
   referral: {
     enabled: true,
@@ -64,7 +65,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   },
   integrations: {
     pasarguardBaseUrl: "",
-    supportTelegram: "@AnotherVPNSupport",
+    supportTelegram: "https://wa.me/989000000000",
   },
   updatedAt: new Date().toISOString(),
 };

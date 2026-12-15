@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createOrder, listOrders } from "@/lib/orders-store";
 import { notifyAdminNewOrder } from "@/lib/telegram";
+import {
+  isValidIranPhone,
+  normalizeIranPhone,
+  signToken,
+} from "@/lib/auth";
+import {
+  getResellerById,
+  upsertCustomerOnOrder,
+} from "@/lib/platform-store";
 
-export async function GET() {
-  const orders = await listOrders();
+export async function GET(req: NextRequest) {
+  const resellerIdParam = req.nextUrl.searchParams.get("resellerId");
+  const orders = await listOrders(
+    resellerIdParam === null ? null : resellerIdParam === "all" ? undefined : resellerIdParam
+  );
   return NextResponse.json({ orders });
 }
 
@@ -17,25 +29,93 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const rawPhone = String(body.customerPhone || body.customerContact || "");
+    const phone = normalizeIranPhone(rawPhone);
+    if (!isValidIranPhone(phone)) {
+      return NextResponse.json(
+        { error: "لطفاً شماره موبایل معتبر وارد کنید (مثلاً 09123456789)." },
+        { status: 400 }
+      );
+    }
+
+    const resellerId: string | null = body.resellerId
+      ? String(body.resellerId)
+      : null;
+
+    const durationMonths = ([1, 2, 3].includes(Number(body.durationMonths))
+      ? Number(body.durationMonths)
+      : 1) as 1 | 2 | 3;
+
+    let wholesaleToman = 0;
+    let resellerSlug: string | undefined;
+    if (resellerId) {
+      const reseller = await getResellerById(resellerId);
+      if (reseller) {
+        resellerSlug = reseller.slug;
+        const unitWholesale =
+          reseller.wholesalePrices[String(body.planId)] ?? 250000;
+        wholesaleToman = unitWholesale * durationMonths;
+      }
+    }
+
+    const customer = await upsertCustomerOnOrder({
+      phone,
+      pin: body.customerPin ? String(body.customerPin).trim() : undefined,
+      resellerId,
+      referredByCode: body.referralCodeUsed
+        ? String(body.referralCodeUsed)
+        : undefined,
+    });
+
     const order = await createOrder({
+      resellerId,
+      customerId: customer.id,
+      customerPhone: phone,
       planId: String(body.planId),
-      planName: String(body.planName || "پرو"),
-      trafficLabel: String(body.trafficLabel || "۱۰۰ گیگابایت"),
-      durationMonths: ([1, 2, 3].includes(Number(body.durationMonths))
-        ? Number(body.durationMonths)
-        : 1) as 1 | 2 | 3,
+      planName: String(body.planName || "دوکاربره نامحدود"),
+      trafficLabel: String(body.trafficLabel || "حجم نامحدود"),
+      durationMonths,
       amountToman: Number(body.amountToman),
       discountToman: Number(body.discountToman || 0),
+      wholesaleToman,
       orderType: body.orderType === "renewal" ? "renewal" : "new",
+      isGift: Boolean(body.isGift),
+      referralCodeUsed: body.referralCodeUsed
+        ? String(body.referralCodeUsed)
+        : undefined,
       existingSubCode: body.existingSubCode,
-      customerContact: body.customerContact,
+      customerContact: body.customerContact || phone,
       receiptDataUrl: String(body.receiptDataUrl),
     });
 
-    // Fire-and-forget Telegram notification to admin
-    void notifyAdminNewOrder(order);
+    const customerToken = await signToken({
+      role: "customer",
+      customerId: customer.id,
+      phone: customer.phone,
+      resellerId,
+      exp: Date.now() + 1000 * 60 * 60 * 24 * 60, // 60 days
+    });
 
-    return NextResponse.json({ order }, { status: 201 });
+    const magicLink = resellerSlug
+      ? `/s/${resellerSlug}/account?token=${encodeURIComponent(customerToken)}`
+      : `/account?token=${encodeURIComponent(customerToken)}`;
+
+    // Notify Super Admin on Telegram only for main storefront orders
+    if (!resellerId) {
+      void notifyAdminNewOrder(order);
+    }
+
+    const res = NextResponse.json(
+      { order, customerToken, magicLink },
+      { status: 201 }
+    );
+    res.cookies.set("pn_customer_token", customerToken, {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 60,
+    });
+    return res;
   } catch {
     return NextResponse.json(
       { error: "خطا در ثبت سفارش. لطفاً دوباره تلاش کنید." },

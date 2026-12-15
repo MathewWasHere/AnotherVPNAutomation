@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   AlertTriangle,
+  User,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
 import type { PublicAppSettings } from "@/lib/settings-store";
@@ -22,6 +23,7 @@ import { formatToman, toPersianDigits } from "@/lib/format";
 interface LiveDeliveryScreenProps {
   initialOrder: VpnOrder;
   referralSettings: PublicAppSettings["referral"];
+  magicLink?: string | null;
   onToast: (msg: string) => void;
   onRetryRejected: () => void;
   onStartNewOrder: () => void;
@@ -30,6 +32,7 @@ interface LiveDeliveryScreenProps {
 export function LiveDeliveryScreen({
   initialOrder,
   referralSettings,
+  magicLink,
   onToast,
   onRetryRejected,
   onStartNewOrder,
@@ -67,7 +70,7 @@ export function LiveDeliveryScreen({
         particleCount: 65,
         spread: 65,
         origin: { y: 0.58 },
-        colors: ["#FFFFFF", "#D4D4D8", "#71717A"],
+        colors: ["#FFFFFF", "#D4D4D8", "#10B981"],
         disableForReducedMotion: true,
       });
     }
@@ -93,8 +96,15 @@ export function LiveDeliveryScreen({
   const isApproved = order.status === "approved";
   const isRejected = order.status === "rejected";
 
+  const giftFullUrl =
+    typeof window !== "undefined" && order.giftCode
+      ? `${window.location.origin}/gift/${order.giftCode}`
+      : order.giftCode
+      ? `/gift/${order.giftCode}`
+      : "";
+
   return (
-    <div className="space-y-4 pb-10">
+    <div className="space-y-4 pb-16">
       {/* 3-Step Calming Progress */}
       <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-5">
         <div className="flex items-center justify-between">
@@ -110,7 +120,6 @@ export function LiveDeliveryScreen({
         </div>
 
         <div className="space-y-4">
-          {/* Step 1 */}
           <div className="flex items-center gap-3.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
               <Check className="h-4 w-4 stroke-[3]" />
@@ -123,7 +132,6 @@ export function LiveDeliveryScreen({
             </div>
           </div>
 
-          {/* Step 2 */}
           <div className="flex items-center gap-3.5">
             {isPending ? (
               <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
@@ -149,7 +157,7 @@ export function LiveDeliveryScreen({
               </p>
               <p className="text-xs text-[#A1A1AA]">
                 {isPending
-                  ? "لطفاً این صفحه را نبندید، الان تایید میشه"
+                  ? "می‌تونی این صفحه رو ببندی؛ توی «حساب من» هم همیشه در دسترسه"
                   : isApproved
                   ? "فیش تایید شد ✓"
                   : order.rejectionReason || "لطفاً عکس واضح‌تری بفرستید"}
@@ -157,7 +165,6 @@ export function LiveDeliveryScreen({
             </div>
           </div>
 
-          {/* Step 3 */}
           <div className="flex items-center gap-3.5">
             <div
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all ${
@@ -188,6 +195,16 @@ export function LiveDeliveryScreen({
             </div>
           </div>
         </div>
+
+        {magicLink && (
+          <Link
+            href={magicLink}
+            className="liquid-glass-btn liquid-glass-rim w-full py-2.5 px-4 flex items-center justify-center gap-2 text-xs font-bold text-white"
+          >
+            <User className="h-3.5 w-3.5" />
+            <span>ورود خودکار به «حساب من»</span>
+          </Link>
+        )}
       </div>
 
       {/* Rejected Action */}
@@ -220,6 +237,48 @@ export function LiveDeliveryScreen({
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
             className="space-y-4"
           >
+            {/* Gift Link Card if purchased as Gift */}
+            {order.isGift && order.giftCode && (
+              <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="liquid-glass-btn liquid-glass-rim h-10 w-10 flex items-center justify-center text-white">
+                    <Gift className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">
+                      لینک هدیه اختصاصی آماده است!
+                    </h3>
+                    <p className="text-xs text-[#A1A1AA]">
+                      این لینک رو برای دوستت بفرست تا با باز کردن کادو اشتراکش رو ببینه
+                    </p>
+                  </div>
+                </div>
+                <div
+                  dir="ltr"
+                  className="rounded-2xl bg-black/70 border border-white/15 px-3.5 py-2.5 text-xs text-white/80 font-mono truncate"
+                >
+                  {giftFullUrl}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyText(giftFullUrl, "لینک هدیه کپی شد ✓")}
+                    className="liquid-cta-primary py-3 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>کپی لینک هدیه</span>
+                  </button>
+                  <Link
+                    href={`/gift/${order.giftCode}`}
+                    className="liquid-glass-btn liquid-glass-rim py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+                  >
+                    <span>پیش‌نمایش هدیه</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            )}
+
             <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-extrabold text-white">
@@ -292,20 +351,20 @@ export function LiveDeliveryScreen({
                         dir="ltr"
                         className="rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold tracking-wider text-white"
                       >
-                        {order.referralCode || "ANOTHER-VIP"}
+                        {order.referralCode || "PN-VIP"}
                       </span>
                       <button
                         type="button"
                         onClick={() =>
                           copyText(
-                            `Another VPN پرسرعت با کد هدیه ${order.referralCode || "ANOTHER-VIP"}`,
-                            "کد دعوت کپی شد ✓"
+                            `${typeof window !== "undefined" ? window.location.origin : ""}/?ref=${order.referralCode || "PN-VIP"}`,
+                            "لینک دعوت کپی شد ✓"
                           )
                         }
                         className="liquid-cta-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold"
                       >
                         <Copy className="h-3.5 w-3.5" />
-                        <span>اشتراک‌گذاری</span>
+                        <span>کپی لینک دعوت</span>
                       </button>
                     </div>
                   </div>

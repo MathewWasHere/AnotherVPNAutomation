@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getOrderById, updateOrderStatus } from "@/lib/orders-store";
 import { provisionPasarguardUser } from "@/lib/pasarguard";
 import { notifyAdminOrderApproved } from "@/lib/telegram";
+import {
+  creditReferralReward,
+  deductResellerWalletForOrder,
+  getResellerById,
+} from "@/lib/platform-store";
+import { getSettings } from "@/lib/settings-store";
 
 export async function GET(
   _req: NextRequest,
@@ -33,25 +39,57 @@ export async function PATCH(
     }
 
     let pasarguardSubUrl: string | undefined;
+    let pasarguardUsername: string | undefined;
     let panelSynced = false;
 
-    if (action === "approve") {
-      const pg = await provisionPasarguardUser(existing);
+    if (action === "approve" && existing.status !== "approved") {
+      let resellerSlug: string | undefined;
+      if (existing.resellerId) {
+        const reseller = await getResellerById(existing.resellerId);
+        resellerSlug = reseller?.slug;
+        const wholesale = existing.wholesaleToman ?? 0;
+        if (wholesale > 0) {
+          const deduction = await deductResellerWalletForOrder(
+            existing.resellerId,
+            wholesale,
+            existing.id,
+            existing.orderCode
+          );
+          if (!deduction.ok) {
+            return NextResponse.json(
+              { error: deduction.error || "موجودی کیف پول کافی نیست" },
+              { status: 400 }
+            );
+          }
+        }
+      }
+
+      const pg = await provisionPasarguardUser(existing, resellerSlug);
       panelSynced = pg.synced;
       pasarguardSubUrl = pg.subscriptionUrl;
+      pasarguardUsername = pg.username;
+
+      if (existing.referralCodeUsed) {
+        const settings = await getSettings();
+        await creditReferralReward(
+          existing.referralCodeUsed,
+          settings.referral?.bonusDays ?? 15
+        );
+      }
     }
 
     const updated = await updateOrderStatus(
       id,
       action,
       body?.rejectionReason,
-      pasarguardSubUrl
+      pasarguardSubUrl,
+      pasarguardUsername
     );
     if (!updated) {
       return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
     }
 
-    if (action === "approve") {
+    if (action === "approve" && !existing.resellerId) {
       void notifyAdminOrderApproved(updated);
     }
 
