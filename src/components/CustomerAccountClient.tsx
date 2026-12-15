@@ -156,10 +156,19 @@ export function CustomerAccountClient({
         <div className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between">
           <Link
             href={homePath}
-            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
+            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-white"
           >
             <ArrowRight className="h-3.5 w-3.5" />
-            <span>فروشگاه {brandName}</span>
+            {resellerSlug ? (
+              <span>فروشگاه {brandName}</span>
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src="/logo-white.png"
+                alt="Logo"
+                className="h-4 w-auto object-contain"
+              />
+            )}
           </Link>
 
           {customer && (

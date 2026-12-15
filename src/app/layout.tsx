@@ -3,11 +3,14 @@ import "./globals.css";
 import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
 
 export const metadata: Metadata = {
-  title: "پارس‌نت | پورتال اشتراک هوشمند",
-  description: "مدیریت و فعال‌سازی آنی اشتراک اختصاصی",
+  title: "پورتال اشتراک",
+  description: "مدیریت و تمدید سریع اشتراک",
   robots: {
     index: false,
     follow: false,
+  },
+  icons: {
+    apple: "/logo-white.png",
   },
 };
 
@@ -28,6 +31,7 @@ export default function RootLayout({
     <html lang="fa" dir="rtl">
       <head>
         <meta name="robots" content="noindex, nofollow" />
+        <link rel="apple-touch-icon" href="/logo-white.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

@@ -156,6 +156,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   }, [storageOrderKey]);
 
   const handleBrandTap = () => {
+    if (step !== 1) {
+      setStep(1);
+    }
     if (reseller) return; // Never expose Super Admin gate on reseller storefront
     tapCountRef.current += 1;
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
@@ -414,18 +417,21 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           <button
             type="button"
             onClick={handleBrandTap}
-            className="flex items-center gap-2 rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
+            className="flex items-center gap-2.5 rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
           >
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
-            </span>
-            <span className="text-[15px] font-extrabold tracking-tight text-white">
-              {brandName}
-            </span>
-            <span className="text-[10px] font-bold text-emerald-400 hidden sm:inline">
-              آنلاین
-            </span>
+            {reseller ? (
+              <span className="text-[15px] font-extrabold tracking-tight text-white">
+                {brandName}
+              </span>
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src="/logo-white.png"
+                alt="Logo"
+                className="h-6 w-auto object-contain select-none"
+              />
+            )}
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           </button>
 
           <div className="flex items-center gap-1.5">
