@@ -3,6 +3,7 @@ import { verifyToken, type ResellerTokenPayload } from "@/lib/auth";
 import { getResellerById, updateReseller } from "@/lib/platform-store";
 import type { ManagedPlan } from "@/lib/settings-store";
 import type { AccentTheme } from "@/lib/plans";
+import type { ResellerThemeConfig } from "@/lib/themes";
 
 export async function PATCH(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
@@ -26,6 +27,7 @@ export async function PATCH(req: NextRequest) {
       brandName?: string;
       logoDataUrl?: string;
       accentTheme?: AccentTheme;
+      themeConfig?: ResellerThemeConfig;
       cardNumber?: string;
       cardHolder?: string;
       whatsappUrl?: string;
@@ -56,7 +58,9 @@ export async function PATCH(req: NextRequest) {
       brandName: body.brandName?.trim() || reseller.brandName,
       logoDataUrl:
         body.logoDataUrl !== undefined ? body.logoDataUrl : reseller.logoDataUrl,
-      accentTheme: body.accentTheme || reseller.accentTheme,
+      accentTheme:
+        body.themeConfig?.accentTheme || body.accentTheme || reseller.accentTheme,
+      themeConfig: body.themeConfig ?? reseller.themeConfig,
       cardNumber: body.cardNumber?.replace(/\D/g, "") || reseller.cardNumber,
       cardHolder: body.cardHolder?.trim() || reseller.cardHolder,
       whatsappUrl:

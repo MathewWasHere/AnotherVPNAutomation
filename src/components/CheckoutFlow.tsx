@@ -13,18 +13,16 @@ import {
   X,
   Wrench,
   User,
-  ChevronDown,
   MessageCircle,
-  Sparkles,
   Copy,
   ShieldCheck,
+  Headphones,
 } from "lucide-react";
 import {
-  ACCENT_THEMES,
   DurationMonths,
   getDurationDiscount,
-  type AccentTheme,
 } from "@/lib/plans";
+import { resolveThemePalette } from "@/lib/themes";
 import type { PublicAppSettings, ManagedPlan } from "@/lib/settings-store";
 import type { PublicResellerStorefront } from "@/lib/platform-store";
 import { formatToman, toPersianDigits } from "@/lib/format";
@@ -54,6 +52,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         holderName: reseller.cardHolder,
       }
     : settings.bankCard;
+
   const telegramSupportUrl = reseller
     ? reseller.telegramSupportUrl || ""
     : "https://t.me/mathewrepresents";
@@ -61,11 +60,16 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     ? reseller.baleSupportUrl || ""
     : "https://ble.ir/mathewoncall2";
   const whatsappUrl = reseller ? reseller.whatsappUrl : "";
+  const hasAnySupport = Boolean(telegramSupportUrl || baleSupportUrl || whatsappUrl);
+
   const trialEnabled = reseller
     ? reseller.trialEnabled
     : settings.trialEnabled !== false;
-  const accentTheme: AccentTheme = reseller ? reseller.accentTheme : "mono";
-  const themeColors = ACCENT_THEMES[accentTheme] ?? ACCENT_THEMES.mono;
+
+  const palette = resolveThemePalette(
+    reseller?.themeConfig,
+    reseller?.accentTheme ?? "mono"
+  );
 
   const plansList = reseller ? reseller.retailPlans : settings.plans;
   const enabledPlans = plansList.filter((p) => p.enabled !== false);
@@ -94,6 +98,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const [magicLink, setMagicLink] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  // Support Sheet Modal
+  const [showSupportModal, setShowSupportModal] = useState(false);
+
   // Customer Sign-In Modal
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loginPhone, setLoginPhone] = useState("");
@@ -112,7 +119,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     expiresAt: string;
   } | null>(null);
 
-  // 5-Tap Secret Admin Gate (main storefront only)
+  // Secret Brand Tap Gate (5 taps = Super Admin on main, 3 taps = Reseller Login on /s/[slug])
   const tapCountRef = useRef(0);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showAdminModal, setShowAdminModal] = useState(false);
@@ -120,12 +127,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
   const [adminChecking, setAdminChecking] = useState(false);
 
+  const [showResellerLoginModal, setShowResellerLoginModal] = useState(false);
+  const [resellerUserInput, setResellerUserInput] = useState("");
+  const [resellerPassInput, setResellerPassInput] = useState("");
+  const [resellerAuthError, setResellerAuthError] = useState<string | null>(null);
+  const [resellerChecking, setResellerChecking] = useState(false);
+
   const storageOrderKey = reseller
     ? `pn_active_order_${reseller.slug}`
     : "pn_active_order_main";
   const accountRoute = reseller ? `/s/${reseller.slug}/account` : "/account";
 
-  // Restore trackingCode, customer session, and URL query params (?ref=, ?renew=)
   useEffect(() => {
     const token = localStorage.getItem("pn_customer_token");
     setHasCustomerToken(Boolean(token));
@@ -193,7 +205,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     }
 
     const savedOrderId = localStorage.getItem(storageOrderKey);
-    if (savedOrderId && !params.get("renew")) {
+    if (savedOrderId && !renewParam) {
       fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { order?: VpnOrder } | null) => {
@@ -209,14 +221,20 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   }, [storageOrderKey]);
 
   const handleBrandTap = () => {
-    if (step !== 1) {
-      setStep(1);
-    }
-    if (reseller) return; // Never expose Super Admin gate on reseller storefront
+    if (step !== 1) setStep(1);
     tapCountRef.current += 1;
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
 
-    if (tapCountRef.current >= 5) {
+    if (reseller) {
+      if (tapCountRef.current >= 3) {
+        tapCountRef.current = 0;
+        setResellerUserInput(reseller.slug);
+        setResellerPassInput("");
+        setResellerAuthError(null);
+        setShowResellerLoginModal(true);
+        return;
+      }
+    } else if (tapCountRef.current >= 5) {
       tapCountRef.current = 0;
       setAdminPasswordInput("");
       setAdminAuthError(null);
@@ -254,6 +272,36 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       setAdminAuthError("خطا در ارتباط با سرور");
     } finally {
       setAdminChecking(false);
+    }
+  };
+
+  const handleResellerUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resellerUserInput.trim() || !resellerPassInput.trim() || resellerChecking)
+      return;
+    setResellerChecking(true);
+    setResellerAuthError(null);
+    try {
+      const res = await fetch("/api/reseller/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: resellerUserInput.trim(),
+          password: resellerPassInput.trim(),
+        }),
+      });
+      const data = (await res.json()) as { token?: string; error?: string };
+      if (!res.ok || !data.token) {
+        setResellerAuthError(data.error || "نام کاربری یا رمز عبور اشتباه است");
+        return;
+      }
+      localStorage.setItem("pn_reseller_token", data.token);
+      setShowResellerLoginModal(false);
+      router.push("/reseller");
+    } catch {
+      setResellerAuthError("خطا در ارتباط با سرور");
+    } finally {
+      setResellerChecking(false);
     }
   };
 
@@ -398,6 +446,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     }
   };
 
+  const surfaceText = palette.surface.textPrimary;
+  const surfaceMuted = palette.surface.textSecondary;
+  const cardRadiusStyle = { borderRadius: palette.radiusCard };
+  const pillRadiusStyle = { borderRadius: palette.radiusPill };
+
   if (settings.maintenanceMode && !reseller) {
     return (
       <>
@@ -406,9 +459,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             <button
               type="button"
               onClick={handleBrandTap}
-              className="text-base font-extrabold tracking-tight text-white select-none focus:outline-none"
+              className="flex items-center select-none focus:outline-none"
             >
-              {brandName}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-white.png" alt="Logo" className="h-6 w-auto object-contain" />
             </button>
             <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#A1A1AA]">
               در حال بروزرسانی
@@ -447,24 +501,38 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   }
 
   return (
-    <>
+    <div
+      className="min-h-dvh flex flex-col relative"
+      style={
+        reseller
+          ? {
+              backgroundColor: palette.surface.bg,
+              color: surfaceText,
+            }
+          : undefined
+      }
+    >
       <Toast message={toastMsg} />
 
-      {/* Subtle Reseller Accent Ambient Glow */}
-      {reseller && accentTheme !== "mono" && (
+      {/* Dynamic Reseller Theme Backdrop Glow */}
+      {reseller && (
         <div
-          className="fixed inset-x-0 top-0 h-72 pointer-events-none z-0"
+          className="fixed inset-x-0 top-0 h-80 pointer-events-none z-0"
           style={{
-            background: `radial-gradient(70% 60% at 50% 0%, ${themeColors.glowRgba} 0%, transparent 100%)`,
+            background: `radial-gradient(75% 60% at 50% 0%, ${palette.glowRgba} 0%, transparent 100%)`,
           }}
         />
       )}
 
-      {/* Floating Liquid Glass Island Header */}
+      {/* Clean Minimal Floating Island Header */}
       <header className="sticky top-[max(12px,env(safe-area-inset-top))] z-40 mx-4 mt-3">
         <div
           className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2"
-          style={{ ["--outer-radius" as string]: "9999px", ["--padding" as string]: "6px" }}
+          style={
+            reseller && palette.surface.isLight
+              ? { background: "rgba(255,255,255,0.82)", color: "#09090B" }
+              : undefined
+          }
         >
           <button
             type="button"
@@ -477,10 +545,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 <img
                   src={reseller.logoDataUrl}
                   alt={brandName}
-                  className="h-6 w-auto max-w-[110px] object-contain select-none"
+                  className="h-6 w-auto max-w-[120px] object-contain select-none"
                 />
               ) : (
-                <span className="text-[15px] font-extrabold tracking-tight text-white">
+                <span
+                  className="text-[15px] font-extrabold tracking-tight"
+                  style={{ color: surfaceText }}
+                >
                   {brandName}
                 </span>
               )
@@ -495,58 +566,16 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           </button>
 
           <div className="flex items-center gap-1.5">
-            {telegramSupportUrl && (
-              <a
-                href={
-                  telegramSupportUrl.startsWith("http")
-                    ? telegramSupportUrl
-                    : `https://t.me/${telegramSupportUrl.replace("@", "")}`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                title="پشتیبانی تلگرام"
-                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+            {hasAnySupport && (
+              <button
+                type="button"
+                onClick={() => setShowSupportModal(true)}
+                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
+                style={{ color: surfaceText }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/telegram-icon.png"
-                  alt="تلگرام"
-                  className="h-4 w-4 rounded-full object-contain"
-                />
-                <span className="hidden xs:inline">تلگرام</span>
-              </a>
-            )}
-            {baleSupportUrl && (
-              <a
-                href={
-                  baleSupportUrl.startsWith("http")
-                    ? baleSupportUrl
-                    : `https://ble.ir/${baleSupportUrl.replace("@", "")}`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                title="پشتیبانی بله"
-                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/bale-icon.png"
-                  alt="بله"
-                  className="h-4 w-4 rounded-full object-contain"
-                />
-                <span className="hidden xs:inline">بله</span>
-              </a>
-            )}
-            {!telegramSupportUrl && !baleSupportUrl && whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
-              >
-                <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                <Headphones className="h-3.5 w-3.5" />
                 <span>پشتیبانی</span>
-              </a>
+              </button>
             )}
 
             <button
@@ -559,7 +588,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   setShowLoginModal(true);
                 }
               }}
-              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
+              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
+              style={{ color: surfaceText }}
             >
               <User className="h-3.5 w-3.5" />
               <span>حساب من</span>
@@ -569,7 +599,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-5 pb-36 relative z-10">
+      <main className="flex-1 px-4 pt-6 pb-36 relative z-10">
         <AnimatePresence mode="wait" initial={false}>
           {step === 1 && (
             <motion.div
@@ -578,305 +608,287 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
-              className="space-y-5"
+              className="space-y-6"
             >
-              <div className="px-1 flex items-center justify-between gap-2">
-                <div className="space-y-1">
-                  <h1 className="text-xl font-extrabold text-white">
-                    خرید سریع اشتراک
-                  </h1>
-                  <p className="text-sm text-[#A1A1AA]">
-                    بسته مورد نظرتون رو انتخاب کنید و دکمه پایین رو بزنید
-                  </p>
-                </div>
-                <span className="rounded-full bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-[#A1A1AA] tabular-nums shrink-0">
-                  مرحله ۱/۳
-                </span>
+              {/* Calm Hero Greeting */}
+              <div className="px-1 space-y-1">
+                <h1
+                  className="text-2xl font-extrabold tracking-tight"
+                  style={{ color: surfaceText }}
+                >
+                  انتخاب اشتراک
+                </h1>
+                <p className="text-sm" style={{ color: surfaceMuted }}>
+                  ساده، سریع و تحویل آنی
+                </p>
               </div>
 
-              {/* 1. New or Renewal (only shown when logged in) + Referral */}
-              <div className="space-y-2.5">
-                {hasCustomerToken && mySubscriptions.length > 0 && (
-                  <>
-                    <label className="text-sm font-bold text-white px-1 block">
-                      ۱. اشتراک جدید می‌خواهید یا تمدید؟
-                    </label>
-                    <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-2 gap-1.5 !rounded-[22px]">
-                      {(
-                        [
-                          { id: "new", label: "اشتراک جدید" },
-                          { id: "renewal", label: "تمدید اشتراک قبلی" },
-                        ] as const
-                      ).map((item) => {
-                        const active = orderType === item.id;
+              {/* Renewal Option (ONLY visible when logged in & has subscriptions) */}
+              {hasCustomerToken && mySubscriptions.length > 0 && (
+                <div className="space-y-2.5">
+                  <div
+                    className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-2 gap-1.5"
+                    style={pillRadiusStyle}
+                  >
+                    {(
+                      [
+                        { id: "new", label: "اشتراک جدید" },
+                        { id: "renewal", label: "تمدید اشتراک قبلی" },
+                      ] as const
+                    ).map((item) => {
+                      const active = orderType === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setOrderType(item.id);
+                            if (item.id === "new") {
+                              setSelectedRenewalSub("");
+                              setExistingSubCode("");
+                            }
+                          }}
+                          className="relative rounded-[16px] py-2.5 text-sm font-bold transition-colors"
+                          style={{
+                            color: active ? palette.primaryText : surfaceMuted,
+                          }}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="order-type-pill"
+                              transition={{
+                                type: "spring",
+                                stiffness: 450,
+                                damping: 34,
+                              }}
+                              style={{
+                                borderRadius: "16px",
+                                backgroundColor: palette.primaryBg,
+                              }}
+                              className="absolute inset-0 shadow-md"
+                            />
+                          )}
+                          <span className="relative z-10">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {orderType === "renewal" && (
+                    <div className="space-y-2 pt-1">
+                      <p className="text-xs font-bold px-1" style={{ color: surfaceText }}>
+                        اشتراکی که می‌خواهید تمدید شود را انتخاب کنید:
+                      </p>
+                      {mySubscriptions.map((sub) => {
+                        const isPicked = selectedRenewalSub === sub.username;
                         return (
                           <button
-                            key={item.id}
+                            key={sub.username}
                             type="button"
                             onClick={() => {
-                              setOrderType(item.id);
-                              if (item.id === "new") {
-                                setSelectedRenewalSub("");
-                                setExistingSubCode("");
+                              setSelectedRenewalSub(sub.username);
+                              setExistingSubCode(sub.username);
+                              if (enabledPlans.some((p) => p.id === sub.planId)) {
+                                setSelectedPlanId(sub.planId);
                               }
                             }}
-                            className={`relative rounded-[16px] py-3 text-sm font-bold transition-colors ${
-                              active ? "text-black" : "text-[#A1A1AA] hover:text-white"
+                            style={cardRadiusStyle}
+                            className={`liquid-glass-bar liquid-glass-rim w-full p-3.5 text-right flex items-center justify-between gap-2 ${
+                              isPicked
+                                ? "!bg-white/[0.12] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.85)]"
+                                : "opacity-85"
                             }`}
                           >
-                            {active && (
+                            <div className="flex items-center gap-2.5">
+                              <ShieldCheck className="h-4 w-4 shrink-0" />
+                              <div>
+                                <p className="text-sm font-extrabold" style={{ color: surfaceText }}>
+                                  {sub.planName}
+                                </p>
+                                <p dir="ltr" className="text-[11px] text-right" style={{ color: surfaceMuted }}>
+                                  {sub.username}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold tabular-nums">
+                              {toPersianDigits(sub.remainingDays)} روز مانده ({sub.statusLabel})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(orderType === "new" || Boolean(selectedRenewalSub)) && (
+                <>
+                  {/* Clean Duration Switcher */}
+                  <div className="space-y-2">
+                    <div
+                      className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1.5"
+                      style={pillRadiusStyle}
+                    >
+                      {settings.durations.map((opt) => {
+                        const isSelected = duration === opt.months;
+                        return (
+                          <button
+                            key={opt.months}
+                            type="button"
+                            onClick={() => setDuration(opt.months as DurationMonths)}
+                            className="relative rounded-[16px] py-3 text-center transition-colors"
+                            style={{
+                              color: isSelected ? palette.primaryText : surfaceMuted,
+                            }}
+                          >
+                            {isSelected && (
                               <motion.span
-                                layoutId="order-type-pill"
+                                layoutId="duration-pill"
                                 transition={{
                                   type: "spring",
                                   stiffness: 450,
                                   damping: 34,
                                 }}
                                 style={{
-                                  cornerShape: "squircle",
-                                  backgroundColor: themeColors.primaryBg,
-                                } as React.CSSProperties}
-                                className="absolute inset-0 rounded-[16px] shadow-md"
+                                  borderRadius: "16px",
+                                  backgroundColor: palette.primaryBg,
+                                }}
+                                className="absolute inset-0 shadow-md"
                               />
                             )}
-                            <span className="relative z-10">{item.label}</span>
+                            <span className="relative z-10 text-sm font-extrabold">
+                              {opt.label}
+                            </span>
                           </button>
                         );
                       })}
                     </div>
 
-                    {orderType === "renewal" && (
-                      <div className="space-y-2 pt-1">
-                        <p className="text-xs font-bold text-white px-1">
-                          ابتدا اشتراکی که می‌خواهید تمدید شود را انتخاب کنید:
-                        </p>
-                        {mySubscriptions.map((sub) => {
-                          const isPicked = selectedRenewalSub === sub.username;
-                          return (
-                            <button
-                              key={sub.username}
-                              type="button"
-                              onClick={() => {
-                                setSelectedRenewalSub(sub.username);
-                                setExistingSubCode(sub.username);
-                                if (enabledPlans.some((p) => p.id === sub.planId)) {
-                                  setSelectedPlanId(sub.planId);
-                                }
-                              }}
-                              className={`liquid-glass-bar liquid-glass-rim w-full p-3.5 text-right flex items-center justify-between gap-2 ${
-                                isPicked
-                                  ? "!bg-white/[0.12] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.85)]"
-                                  : "opacity-85"
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <ShieldCheck className="h-4 w-4 text-white shrink-0" />
-                                <div>
-                                  <p className="text-sm font-extrabold text-white">
-                                    {sub.planName}
-                                  </p>
-                                  <p dir="ltr" className="text-[11px] text-[#A1A1AA] text-right">
-                                    {sub.username}
-                                  </p>
-                                </div>
-                              </div>
-                              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
-                                {toPersianDigits(sub.remainingDays)} روز مانده ({sub.statusLabel})
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                    {activePricing.discount > 0 && (
+                      <p
+                        className="text-xs font-semibold text-center tabular-nums"
+                        style={{ color: surfaceMuted }}
+                      >
+                        با انتخاب {toPersianDigits(duration)} ماهه،{" "}
+                        <span style={{ color: surfaceText }} className="font-extrabold">
+                          {formatToman(activePricing.discount)} تومان
+                        </span>{" "}
+                        تخفیف می‌گیرید
+                      </p>
                     )}
-                  </>
-                )}
+                  </div>
 
-                {/* Referral Collapsible */}
-                <button
-                  type="button"
-                  onClick={() => setShowRefInput((v) => !v)}
-                  className="liquid-glass-btn liquid-glass-rim w-full py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-bold text-[#A1A1AA] hover:text-white"
-                >
-                  <span>کد معرف دارید؟</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${
-                      showRefInput ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
+                  {/* Calm, Airy 2-Line Plan Cards */}
+                  <div className="space-y-3">
+                    {enabledPlans.map((plan) => {
+                      const isSelected = plan.id === selectedPlan?.id;
+                      const pricing = calcPrice(plan, duration);
 
-                {showRefInput && (
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={referralCodeUsed}
-                    onChange={(e) => setReferralCodeUsed(e.target.value)}
-                    placeholder="کد معرف (مثلاً U4A123)"
-                    className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3 text-sm text-white text-center placeholder:text-[#A1A1AA]/50"
-                  />
-                )}
-              </div>
-
-              {(orderType === "new" || Boolean(selectedRenewalSub)) && (
-                <>
-
-              {/* 2. Duration Selector */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between px-1">
-                  <label className="text-sm font-bold text-white">
-                    ۲. چند ماهه باشد؟
-                  </label>
-                  {activePricing.discount > 0 && (
-                    <span
-                      style={{
-                        backgroundColor: themeColors.badgeBg,
-                        color: themeColors.badgeText,
-                      }}
-                      className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
-                    >
-                      {formatToman(activePricing.discount)} تومان تخفیف
-                    </span>
-                  )}
-                </div>
-
-                <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1.5 !rounded-[22px]">
-                  {settings.durations.map((opt) => {
-                    const isSelected = duration === opt.months;
-                    return (
-                      <button
-                        key={opt.months}
-                        type="button"
-                        onClick={() => setDuration(opt.months as DurationMonths)}
-                        className={`relative rounded-[16px] py-3 text-center transition-colors ${
-                          isSelected
-                            ? "text-black"
-                            : "text-[#A1A1AA] hover:text-white"
-                        }`}
-                      >
-                        {isSelected && (
-                          <motion.span
-                            layoutId="duration-pill"
-                            transition={{
-                              type: "spring",
-                              stiffness: 450,
-                              damping: 34,
-                            }}
-                            style={{
-                              cornerShape: "squircle",
-                              backgroundColor: themeColors.primaryBg,
-                            } as React.CSSProperties}
-                            className="absolute inset-0 rounded-[16px] shadow-md"
-                          />
-                        )}
-                        <span className="relative z-10 text-sm font-extrabold">
-                          {opt.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 3. Plan Selection */}
-              <div className="space-y-3">
-                <label className="text-sm font-bold text-white px-1 block">
-                  ۳. بسته خود را انتخاب کنید:
-                </label>
-
-                <div className="space-y-3">
-                  {enabledPlans.map((plan) => {
-                    const isSelected = plan.id === selectedPlan?.id;
-                    const pricing = calcPrice(plan, duration);
-
-                    return (
-                      <motion.button
-                        key={plan.id}
-                        type="button"
-                        whileTap={{ scale: 0.985 }}
-                        onClick={() => setSelectedPlanId(plan.id)}
-                        className={`liquid-glass-bar liquid-glass-rim w-full p-4 text-right transition-all ${
-                          isSelected
-                            ? "!bg-white/[0.11] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.85),0_12px_32px_rgba(255,255,255,0.08)]"
-                            : "opacity-85 hover:opacity-100"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <div
-                              style={
-                                isSelected
-                                  ? {
-                                      backgroundColor: themeColors.primaryBg,
-                                      borderColor: themeColors.primaryBg,
-                                    }
-                                  : undefined
-                              }
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                                isSelected ? "text-black" : "border-white/30"
-                              }`}
-                            >
-                              {isSelected && (
-                                <Check className="h-4 w-4 stroke-[3]" />
-                              )}
-                            </div>
-
+                      return (
+                        <motion.button
+                          key={plan.id}
+                          type="button"
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => setSelectedPlanId(plan.id)}
+                          style={{
+                            ...cardRadiusStyle,
+                            ...(isSelected
+                              ? {
+                                  boxShadow: `inset 0 0 0 1.5px ${palette.primaryBg}, 0 12px 32px rgba(0,0,0,0.28)`,
+                                }
+                              : {}),
+                          }}
+                          className={`liquid-glass-bar liquid-glass-rim w-full px-5 py-4 text-right transition-all ${
+                            isSelected ? "!bg-white/[0.11]" : "opacity-85 hover:opacity-100"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-base font-extrabold text-white">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="text-base font-extrabold"
+                                  style={{ color: surfaceText }}
+                                >
                                   {plan.name}
                                 </span>
-                                {plan.popular && (
+                                {isSelected && (
                                   <span
                                     style={{
-                                      backgroundColor: themeColors.primaryBg,
-                                      color: themeColors.primaryText,
+                                      backgroundColor: palette.primaryBg,
+                                      color: palette.primaryText,
                                     }}
-                                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                                    className="flex h-5 w-5 items-center justify-center rounded-full"
                                   >
-                                    پرفروش‌ترین
+                                    <Check className="h-3 w-3 stroke-[3]" />
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-[#A1A1AA]">
-                                {toPersianDigits(plan.devices)} کاربر •{" "}
-                                {plan.trafficLabel} • {plan.subtitle}
+                              <p className="text-xs" style={{ color: surfaceMuted }}>
+                                {toPersianDigits(plan.devices)} کاربر همزمان • {plan.trafficLabel}
+                              </p>
+                            </div>
+
+                            <div className="text-left shrink-0 tabular-nums">
+                              {pricing.discount > 0 && (
+                                <p className="text-[11px] line-through" style={{ color: surfaceMuted }}>
+                                  {formatToman(pricing.baseTotal)}
+                                </p>
+                              )}
+                              <p
+                                className="text-lg font-extrabold"
+                                style={{ color: surfaceText }}
+                              >
+                                {formatToman(pricing.finalPrice)}
+                              </p>
+                              <p className="text-[11px]" style={{ color: surfaceMuted }}>
+                                تومان
                               </p>
                             </div>
                           </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
 
-                          <div className="text-left shrink-0 tabular-nums">
-                            {pricing.discount > 0 && (
-                              <p className="text-xs text-[#A1A1AA] line-through">
-                                {formatToman(pricing.baseTotal)}
-                              </p>
-                            )}
-                            <p className="text-base font-extrabold text-white">
-                              {formatToman(pricing.finalPrice)}
-                            </p>
-                            <p className="text-[11px] text-[#A1A1AA]">تومان</p>
-                          </div>
-                        </div>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-              </div>
+                  {/* Whisper-quiet Secondary Actions */}
+                  <div className="pt-1 flex items-center justify-center gap-3 text-xs">
+                    {trialEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTrialError(null);
+                          setTrialResult(null);
+                          setShowTrialModal(true);
+                        }}
+                        className="font-semibold hover:opacity-100 opacity-80 transition"
+                        style={{ color: surfaceText }}
+                      >
+                        تست رایگان ۲۴ ساعته
+                      </button>
+                    )}
+                    {trialEnabled && (
+                      <span style={{ color: surfaceMuted }}>•</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowRefInput((v) => !v)}
+                      className="font-semibold hover:opacity-100 opacity-80 transition"
+                      style={{ color: surfaceMuted }}
+                    >
+                      کد معرف دارید؟
+                    </button>
+                  </div>
 
-              {/* 1-Click Free Trial Pill */}
-              {trialEnabled && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTrialError(null);
-                    setTrialResult(null);
-                    setShowTrialModal(true);
-                  }}
-                  className="liquid-glass-btn liquid-glass-rim w-full py-3 px-4 flex items-center justify-center gap-2 text-xs font-bold text-white/90 hover:text-white"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>هنوز مطمئن نیستید؟ تست رایگان ۲۴ ساعته بگیرید</span>
-                </button>
-              )}
+                  {showRefInput && (
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={referralCodeUsed}
+                      onChange={(e) => setReferralCodeUsed(e.target.value)}
+                      placeholder="کد معرف (مثلاً U4A123)"
+                      className="w-full rounded-2xl bg-[#0C0C0E] border border-white/15 focus:border-white focus:outline-none px-4 py-3 text-sm text-white text-center placeholder:text-[#A1A1AA]/50"
+                    />
+                  )}
                 </>
               )}
             </motion.div>
@@ -891,15 +903,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               transition={{ duration: 0.18 }}
               className="space-y-5"
             >
-              {/* Summary */}
-              <div className="liquid-glass-bar liquid-glass-rim px-4 py-3.5 flex items-center justify-between gap-2">
+              <div
+                style={cardRadiusStyle}
+                className="liquid-glass-bar liquid-glass-rim px-4 py-3.5 flex items-center justify-between gap-2"
+              >
                 <div>
-                  <p className="text-sm font-extrabold text-white">
+                  <p className="text-sm font-extrabold" style={{ color: surfaceText }}>
                     {selectedPlan.name} • {toPersianDigits(duration)} ماهه
                   </p>
-                  <p className="text-sm text-[#A1A1AA] font-bold tabular-nums mt-0.5">
+                  <p className="text-sm font-bold tabular-nums mt-0.5" style={{ color: surfaceMuted }}>
                     مبلغ واریزی:{" "}
-                    <span className="text-white">
+                    <span style={{ color: surfaceText }}>
                       {formatToman(activePricing.finalPrice)} تومان
                     </span>
                   </p>
@@ -908,16 +922,16 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white"
+                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
+                  style={{ color: surfaceText }}
                 >
                   <ArrowRight className="h-3.5 w-3.5" />
                   <span>تغییر بسته</span>
                 </button>
               </div>
 
-              {/* 1. Bank Card */}
               <div className="space-y-2.5">
-                <p className="text-sm font-bold text-white px-1">
+                <p className="text-sm font-bold px-1" style={{ color: surfaceText }}>
                   ۱. مبلغ را به این کارت واریز کنید (روی کارت بزنید تا کپی شود):
                 </p>
                 <BankCard
@@ -928,9 +942,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 />
               </div>
 
-              {/* 2. Phone & Optional PIN (Auto-creates Customer Account) */}
-              <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
-                <p className="text-sm font-bold text-white">
+              <div
+                style={cardRadiusStyle}
+                className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
+              >
+                <p className="text-sm font-bold" style={{ color: surfaceText }}>
                   ۲. شماره موبایل برای دریافت اشتراک و ورود به حساب:
                 </p>
                 <input
@@ -953,9 +969,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 />
               </div>
 
-              {/* 3. Receipt Uploader */}
               <div className="space-y-2.5">
-                <p className="text-sm font-bold text-white px-1">
+                <p className="text-sm font-bold px-1" style={{ color: surfaceText }}>
                   ۳. عکس فیش واریزی را اینجا بفرستید:
                 </p>
                 <ReceiptUploader value={receipt} onChange={setReceipt} />
@@ -1000,9 +1015,12 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       {/* Floating Liquid Glass Bottom Action Bar */}
       {step !== 3 && (
         <div className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-[460px] px-4 pb-safe pt-2 pointer-events-none">
-          <div className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-3 flex items-center justify-between gap-3">
+          <div
+            style={cardRadiusStyle}
+            className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-3 flex items-center justify-between gap-3"
+          >
             <div className="pr-2 tabular-nums">
-              <p className="text-xs text-[#A1A1AA]">مبلغ قابل پرداخت</p>
+              <p className="text-xs text-[#A1A1AA]">مبلغ نهایی</p>
               <p className="text-lg font-extrabold text-white">
                 {formatToman(activePricing.finalPrice)}{" "}
                 <span className="text-xs font-medium text-[#A1A1AA]">
@@ -1022,8 +1040,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 style={
                   !(orderType === "renewal" && !selectedRenewalSub)
                     ? {
-                        background: themeColors.primaryBg,
-                        color: themeColors.primaryText,
+                        background: palette.primaryBg,
+                        color: palette.primaryText,
                       }
                     : undefined
                 }
@@ -1044,8 +1062,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 style={
                   receipt && customerPhone.trim() && !submitting
                     ? {
-                        background: themeColors.primaryBg,
-                        color: themeColors.primaryText,
+                        background: palette.primaryBg,
+                        color: palette.primaryText,
                       }
                     : undefined
                 }
@@ -1071,6 +1089,95 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           </div>
         </div>
       )}
+
+      {/* Support Channels Modal (Clean & Uncluttered) */}
+      <AnimatePresence>
+        {showSupportModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowSupportModal(false);
+            }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="liquid-glass-bar liquid-glass-rim w-full max-w-[350px] p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-white">
+                  ارتباط مستقیم با پشتیبانی
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowSupportModal(false)}
+                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {telegramSupportUrl && (
+                <a
+                  href={
+                    telegramSupportUrl.startsWith("http")
+                      ? telegramSupportUrl
+                      : `https://t.me/${telegramSupportUrl.replace("@", "")}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/telegram-icon.png"
+                    alt="تلگرام"
+                    className="h-5 w-5 rounded-full object-contain"
+                  />
+                  <span>پشتیبانی تلگرام</span>
+                </a>
+              )}
+
+              {baleSupportUrl && (
+                <a
+                  href={
+                    baleSupportUrl.startsWith("http")
+                      ? baleSupportUrl
+                      : `https://ble.ir/${baleSupportUrl.replace("@", "")}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/bale-icon.png"
+                    alt="بله"
+                    className="h-5 w-5 rounded-full object-contain"
+                  />
+                  <span>پشتیبانی بله</span>
+                </a>
+              )}
+
+              {!telegramSupportUrl && !baleSupportUrl && whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="liquid-glass-btn liquid-glass-rim w-full py-3.5 px-4 flex items-center justify-center gap-2.5 text-sm font-bold text-white"
+                >
+                  <MessageCircle className="h-5 w-5 text-emerald-400" />
+                  <span>پشتیبانی آنلاین</span>
+                </a>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Customer Login Modal */}
       <AnimatePresence>
@@ -1151,7 +1258,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-white">
-                  دریافت تست رایگان ۲۴ ساعته (۱ گیگابایت)
+                  تست رایگان ۲۴ ساعته (۱ گیگابایت)
                 </h3>
                 <button
                   type="button"
@@ -1232,7 +1339,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         )}
       </AnimatePresence>
 
-      {/* Secret 5-Tap Admin Password Modal */}
+      {/* Secret 5-Tap Super Admin Password Modal */}
       <AnimatePresence>
         {showAdminModal && (
           <AdminPasswordModal
@@ -1245,7 +1352,78 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           />
         )}
       </AnimatePresence>
-    </>
+
+      {/* Secret 3-Tap Reseller Login Modal */}
+      <AnimatePresence>
+        {showResellerLoginModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5"
+          >
+            <motion.form
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onSubmit={handleResellerUnlock}
+              className="liquid-glass-bar liquid-glass-rim w-full max-w-[360px] p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-white" />
+                  <h3 className="text-sm font-extrabold text-white">
+                    ورود به مدیریت {brandName}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowResellerLoginModal(false)}
+                  className="liquid-glass-btn liquid-glass-rim h-8 w-8 flex items-center justify-center text-[#A1A1AA] hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <input
+                type="text"
+                dir="ltr"
+                required
+                value={resellerUserInput}
+                onChange={(e) => setResellerUserInput(e.target.value)}
+                placeholder="نام کاربری نماینده"
+                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center"
+              />
+              <input
+                type="password"
+                autoFocus
+                dir="ltr"
+                required
+                value={resellerPassInput}
+                onChange={(e) => setResellerPassInput(e.target.value)}
+                placeholder="رمز عبور..."
+                className="w-full rounded-2xl bg-black/70 border border-white/20 px-4 py-3 text-sm text-white text-center tracking-widest placeholder:tracking-normal"
+              />
+              {resellerAuthError && (
+                <p className="text-xs text-white/90 text-center font-semibold">
+                  {resellerAuthError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={resellerChecking}
+                className="liquid-cta-primary w-full py-3 text-sm font-extrabold flex items-center justify-center"
+              >
+                {resellerChecking ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "ورود به پنل نماینده"
+                )}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import {
   DEFAULT_WHOLESALE_PRICES,
   type AccentTheme,
 } from "./plans";
+import { DEFAULT_THEME_CONFIG, type ResellerThemeConfig } from "./themes";
 import type { ManagedPlan } from "./settings-store";
 import { hashSecret } from "./auth";
 
@@ -27,6 +28,7 @@ export interface ResellerRecord {
   brandName: string;
   logoDataUrl?: string;
   accentTheme: AccentTheme;
+  themeConfig?: ResellerThemeConfig;
   cardNumber: string;
   cardHolder: string;
   whatsappUrl: string;
@@ -119,6 +121,7 @@ async function getSeedPlatform(): Promise<PlatformData> {
         brandName: "آریا نت",
         logoDataUrl: "",
         accentTheme: "emerald",
+        themeConfig: { ...DEFAULT_THEME_CONFIG, accentTheme: "emerald" },
         cardNumber: "6219861000001111",
         cardHolder: "علی رضایی",
         whatsappUrl: "",
@@ -391,6 +394,10 @@ export async function createReseller(input: {
     passwordHash: await hashSecret(input.password),
     brandName: input.brandName.trim() || cleanSlug,
     accentTheme: input.accentTheme ?? "mono",
+    themeConfig: {
+      ...DEFAULT_THEME_CONFIG,
+      accentTheme: input.accentTheme ?? "mono",
+    },
     cardNumber: input.cardNumber?.replace(/\D/g, "") || "6219861913547211",
     cardHolder: input.cardHolder?.trim() || input.brandName.trim(),
     whatsappUrl: input.whatsappUrl?.trim() || "",

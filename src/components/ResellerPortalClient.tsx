@@ -22,6 +22,13 @@ import {
   XCircle,
 } from "lucide-react";
 import { ACCENT_THEMES, type AccentTheme } from "@/lib/plans";
+import {
+  DEFAULT_THEME_CONFIG,
+  SURFACE_MODES,
+  resolveThemePalette,
+  type ResellerThemeConfig,
+  type SurfaceMode,
+} from "@/lib/themes";
 import type { VpnOrder } from "@/lib/orders-store";
 import type { ManagedPlan } from "@/lib/settings-store";
 import type { WalletTransaction } from "@/lib/platform-store";
@@ -42,6 +49,7 @@ interface ResellerData {
   brandName: string;
   logoDataUrl?: string;
   accentTheme: AccentTheme;
+  themeConfig?: ResellerThemeConfig;
   cardNumber: string;
   cardHolder: string;
   whatsappUrl: string;
@@ -176,7 +184,11 @@ export function ResellerPortalClient({
         body: JSON.stringify({
           brandName: reseller.brandName,
           logoDataUrl: reseller.logoDataUrl || "",
-          accentTheme: reseller.accentTheme,
+          accentTheme: reseller.themeConfig?.accentTheme ?? reseller.accentTheme,
+          themeConfig: reseller.themeConfig ?? {
+            ...DEFAULT_THEME_CONFIG,
+            accentTheme: reseller.accentTheme,
+          },
           cardNumber: reseller.cardNumber,
           cardHolder: reseller.cardHolder,
           whatsappUrl: reseller.whatsappUrl,
@@ -243,8 +255,27 @@ export function ResellerPortalClient({
     { id: "settings", label: "شخصی‌سازی", href: "/reseller/settings", icon: Sliders },
   ];
 
-  const previewTheme =
-    ACCENT_THEMES[reseller?.accentTheme ?? "mono"] ?? ACCENT_THEMES.mono;
+  const activeThemeConfig: ResellerThemeConfig = reseller?.themeConfig ?? {
+    ...DEFAULT_THEME_CONFIG,
+    accentTheme: reseller?.accentTheme ?? "mono",
+  };
+  const previewTheme = resolveThemePalette(
+    activeThemeConfig,
+    reseller?.accentTheme ?? "mono"
+  );
+
+  const updateThemeConfig = (patch: Partial<ResellerThemeConfig>) => {
+    if (!reseller) return;
+    const nextCfg: ResellerThemeConfig = {
+      ...activeThemeConfig,
+      ...patch,
+    };
+    setReseller({
+      ...reseller,
+      accentTheme: nextCfg.accentTheme,
+      themeConfig: nextCfg,
+    });
+  };
 
   const filteredCustomers =
     customerFilter === "expiring"
@@ -252,12 +283,22 @@ export function ResellerPortalClient({
       : customers;
 
   return (
-    <>
+    <div
+      className="min-h-dvh flex flex-col relative"
+      style={
+        reseller
+          ? {
+              backgroundColor: previewTheme.surface.bg,
+              color: previewTheme.surface.textPrimary,
+            }
+          : undefined
+      }
+    >
       <Toast message={toast} />
       <ReceiptLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
 
       {/* Dynamic Reseller Accent Ambient Glow */}
-      {reseller && reseller.accentTheme !== "mono" && (
+      {reseller && (
         <div
           className="fixed inset-x-0 top-0 h-72 pointer-events-none z-0"
           style={{
@@ -645,34 +686,139 @@ export function ResellerPortalClient({
                     </div>
                   </div>
 
-                  {/* 6 Accent Themes */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-[#A1A1AA]">پالت رنگی فروشگاه و پنل</label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(Object.keys(ACCENT_THEMES) as AccentTheme[]).map((k) => {
-                        const th = ACCENT_THEMES[k];
-                        const active = reseller.accentTheme === k;
-                        return (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() =>
-                              setReseller({ ...reseller, accentTheme: k })
+                  {/* Smart Theme Customizer (Surface, Accent + Custom Hex, Glass, Corners) */}
+                  <div className="space-y-3 pt-1">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-[#A1A1AA]">حالت پس‌زمینه (Theme Surface)</label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(Object.keys(SURFACE_MODES) as SurfaceMode[]).map((sm) => {
+                          const s = SURFACE_MODES[sm];
+                          const active = activeThemeConfig.surfaceMode === sm;
+                          return (
+                            <button
+                              key={sm}
+                              type="button"
+                              onClick={() => updateThemeConfig({ surfaceMode: sm })}
+                              className={`rounded-xl py-2 px-2.5 text-[11px] font-bold border flex items-center gap-2 ${
+                                active
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              <span
+                                className="h-3.5 w-3.5 rounded-full border border-white/25 shrink-0"
+                                style={{ backgroundColor: s.bg }}
+                              />
+                              <span>{s.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] text-[#A1A1AA]">رنگ اصلی و دکمه‌ها</label>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-[#A1A1AA]">رنگ دلخواه:</span>
+                          <input
+                            type="color"
+                            value={activeThemeConfig.customAccentHex || previewTheme.primaryBg}
+                            onChange={(e) =>
+                              updateThemeConfig({ customAccentHex: e.target.value })
                             }
-                            className={`rounded-xl py-2 px-2 text-[11px] font-bold border flex items-center justify-center gap-1.5 ${
-                              active
-                                ? "border-white bg-white/15 text-white"
-                                : "border-white/10 text-[#A1A1AA]"
-                            }`}
-                          >
-                            <span
-                              className="h-2.5 w-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: th.primaryBg }}
-                            />
-                            <span>{th.label.split(" ")[0]}</span>
-                          </button>
-                        );
-                      })}
+                            className="h-6 w-7 rounded bg-transparent cursor-pointer border-0 p-0"
+                          />
+                          {activeThemeConfig.customAccentHex && (
+                            <button
+                              type="button"
+                              onClick={() => updateThemeConfig({ customAccentHex: "" })}
+                              className="text-[10px] text-[#A1A1AA] underline"
+                            >
+                              ریست
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(Object.keys(ACCENT_THEMES) as AccentTheme[]).map((k) => {
+                          const th = ACCENT_THEMES[k];
+                          const active =
+                            !activeThemeConfig.customAccentHex &&
+                            activeThemeConfig.accentTheme === k;
+                          return (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() =>
+                                updateThemeConfig({ accentTheme: k, customAccentHex: "" })
+                              }
+                              className={`rounded-xl py-2 px-2 text-[11px] font-bold border flex items-center justify-center gap-1.5 ${
+                                active
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              <span
+                                className="h-2.5 w-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: th.primaryBg }}
+                              />
+                              <span>{th.label.split(" ")[0]}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-[#A1A1AA]">سبک گوشه‌ها</label>
+                        <div className="grid grid-cols-2 gap-1">
+                          {(
+                            [
+                              { id: "squircle", label: "iOS 26" },
+                              { id: "soft", label: "کلاسیک" },
+                            ] as const
+                          ).map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => updateThemeConfig({ cornerStyle: c.id })}
+                              className={`rounded-xl py-1.5 text-[11px] font-bold border ${
+                                activeThemeConfig.cornerStyle === c.id
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-[#A1A1AA]">شدت شیشه</label>
+                        <div className="grid grid-cols-2 gap-1">
+                          {(
+                            [
+                              { id: "crystal", label: "کریستالی" },
+                              { id: "frosted", label: "مات" },
+                            ] as const
+                          ).map((g) => (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onClick={() => updateThemeConfig({ glassStyle: g.id })}
+                              className={`rounded-xl py-1.5 text-[11px] font-bold border ${
+                                activeThemeConfig.glassStyle === g.id
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              {g.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -912,8 +1058,10 @@ export function ResellerPortalClient({
                     پیش‌نمایش زنده فروشگاه شما (/s/{reseller.slug})
                   </p>
                   <div
-                    className="rounded-3xl border border-white/15 bg-black p-4 space-y-3"
+                    className="rounded-3xl border border-white/15 p-4 space-y-3"
                     style={{
+                      backgroundColor: previewTheme.surface.bg,
+                      color: previewTheme.surface.textPrimary,
                       backgroundImage: `radial-gradient(80% 50% at 50% 0%, ${previewTheme.glowRgba} 0%, transparent 100%)`,
                     }}
                   >
@@ -991,6 +1139,6 @@ export function ResellerPortalClient({
           </>
         )}
       </main>
-    </>
+    </div>
   );
 }
