@@ -379,7 +379,7 @@ export function AdminOrdersClient() {
 
       {/* Main 3-Tab Switcher */}
       <div className="px-4 pt-3 pb-2">
-        <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1 !rounded-full">
+        <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1 !rounded-[22px]">
           {(
             [
               { id: "orders", label: "سفارش‌ها", icon: ShoppingBag },
@@ -394,7 +394,7 @@ export function AdminOrdersClient() {
                 key={t.id}
                 type="button"
                 onClick={() => setMainTab(t.id)}
-                className={`relative rounded-full py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`relative rounded-[16px] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
                   active ? "text-black" : "text-[#A1A1AA] hover:text-white"
                 }`}
               >
@@ -402,7 +402,8 @@ export function AdminOrdersClient() {
                   <motion.span
                     layoutId="admin-main-tab"
                     transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-white"
+                    style={{ cornerShape: "squircle" } as React.CSSProperties}
+                    className="absolute inset-0 rounded-[16px] bg-white"
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -418,7 +419,7 @@ export function AdminOrdersClient() {
         {mainTab === "orders" && (
           <>
             {/* Order Status Filter */}
-            <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-3 gap-1 !rounded-full">
+            <div className="liquid-glass-bar liquid-glass-rim p-1 grid grid-cols-3 gap-1 !rounded-[20px]">
               {(
                 [
                   { id: "pending", label: "در انتظار", count: pendingCount },
@@ -432,7 +433,8 @@ export function AdminOrdersClient() {
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`rounded-full py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                    style={{ cornerShape: "squircle" } as React.CSSProperties}
+                    className={`rounded-[15px] py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                       active ? "bg-white/15 text-white" : "text-[#A1A1AA]"
                     }`}
                   >

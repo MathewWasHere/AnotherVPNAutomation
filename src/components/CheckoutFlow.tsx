@@ -273,7 +273,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                 <label className="text-sm font-bold text-white px-1 block">
                   ۱. اشتراک جدید می‌خواهید یا تمدید؟
                 </label>
-                <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-2 gap-1.5 !rounded-full">
+                <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-2 gap-1.5 !rounded-[22px]">
                   {(
                     [
                       { id: "new", label: "اشتراک جدید" },
@@ -286,7 +286,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                         key={item.id}
                         type="button"
                         onClick={() => setOrderType(item.id)}
-                        className={`relative rounded-full py-3 text-sm font-bold transition-colors ${
+                        className={`relative rounded-[16px] py-3 text-sm font-bold transition-colors ${
                           active ? "text-black" : "text-[#A1A1AA] hover:text-white"
                         }`}
                       >
@@ -298,7 +298,8 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                               stiffness: 450,
                               damping: 34,
                             }}
-                            className="absolute inset-0 rounded-full bg-white shadow-md"
+                            style={{ cornerShape: "squircle" } as React.CSSProperties}
+                            className="absolute inset-0 rounded-[16px] bg-white shadow-md"
                           />
                         )}
                         <span className="relative z-10">{item.label}</span>
@@ -331,7 +332,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                   )}
                 </div>
 
-                <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1.5 !rounded-full">
+                <div className="liquid-glass-bar liquid-glass-rim p-1.5 grid grid-cols-3 gap-1.5 !rounded-[22px]">
                   {settings.durations.map((opt) => {
                     const isSelected = duration === opt.months;
                     return (
@@ -339,7 +340,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                         key={opt.months}
                         type="button"
                         onClick={() => setDuration(opt.months as DurationMonths)}
-                        className={`relative rounded-full py-3 text-center transition-colors ${
+                        className={`relative rounded-[16px] py-3 text-center transition-colors ${
                           isSelected
                             ? "text-black"
                             : "text-[#A1A1AA] hover:text-white"
@@ -353,7 +354,8 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                               stiffness: 450,
                               damping: 34,
                             }}
-                            className="absolute inset-0 rounded-full bg-white shadow-md"
+                            style={{ cornerShape: "squircle" } as React.CSSProperties}
+                            className="absolute inset-0 rounded-[16px] bg-white shadow-md"
                           />
                         )}
                         <span className="relative z-10 text-sm font-extrabold">
