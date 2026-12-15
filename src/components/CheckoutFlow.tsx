@@ -417,7 +417,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           <button
             type="button"
             onClick={handleBrandTap}
-            className="flex items-center gap-2.5 rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
+            className="flex items-center rounded-full px-2 py-1 text-right select-none focus:outline-none active:scale-95 transition-transform"
           >
             {reseller ? (
               <span className="text-[15px] font-extrabold tracking-tight text-white">
@@ -431,7 +431,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 className="h-6 w-auto object-contain select-none"
               />
             )}
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           </button>
 
           <div className="flex items-center gap-1.5">
@@ -846,25 +845,62 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         </AnimatePresence>
       </main>
 
-      {/* Floating WhatsApp Support Button */}
-      {whatsappUrl && (
-        <a
-          href={whatsappUrl.startsWith("http") ? whatsappUrl : `https://t.me/${whatsappUrl.replace("@", "")}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`fixed left-4 z-40 liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-white ${
+      {/* Floating Telegram & Bale Support Buttons */}
+      {!reseller ? (
+        <div
+          className={`fixed left-4 z-40 flex items-center gap-2 ${
             step === 3 ? "bottom-6" : "bottom-24"
           }`}
         >
-          <MessageCircle className="h-4 w-4 text-emerald-400" />
-          <span>پشتیبانی واتساپ</span>
-        </a>
+          <a
+            href="https://t.me/mathewrepresents"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/telegram-icon.png"
+              alt="تلگرام"
+              className="h-4 w-4 rounded-full object-contain"
+            />
+            <span>پشتیبانی تلگرام</span>
+          </a>
+          <a
+            href="https://ble.ir/mathewoncall2"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/bale-icon.png"
+              alt="بله"
+              className="h-4 w-4 rounded-full object-contain"
+            />
+            <span>پشتیبانی بله</span>
+          </a>
+        </div>
+      ) : (
+        whatsappUrl && (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`fixed left-4 z-40 liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-white ${
+              step === 3 ? "bottom-6" : "bottom-24"
+            }`}
+          >
+            <MessageCircle className="h-4 w-4 text-emerald-400" />
+            <span>پشتیبانی</span>
+          </a>
+        )
       )}
 
       {/* Floating Liquid Glass Bottom Action Bar */}
       {step !== 3 && (
         <div className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-[460px] px-4 pb-safe pt-2 pointer-events-none">
-          <div className="liquid-glass-bar liquid-glass-rim pointer-events-auto p-3 flex items-center justify-between gap-3">
+          <div className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-3 flex items-center justify-between gap-3">
             <div className="pr-2 tabular-nums">
               <p className="text-xs text-[#A1A1AA]">مبلغ قابل پرداخت</p>
               <p className="text-lg font-extrabold text-white">
