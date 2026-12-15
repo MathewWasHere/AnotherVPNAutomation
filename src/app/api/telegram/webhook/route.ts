@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getEnvVar } from "@/lib/env";
 import { getOrderById, updateOrderStatus } from "@/lib/orders-store";
 import { provisionPasarguardUser } from "@/lib/pasarguard";
+import { creditReferralReward } from "@/lib/platform-store";
+import { getSettings } from "@/lib/settings-store";
 import { formatToman, toPersianDigits } from "@/lib/format";
 
 interface TelegramUpdate {
@@ -85,16 +87,35 @@ export async function POST(req: NextRequest) {
       }
 
       let pasarguardSubUrl: string | undefined;
+      let pasarguardUsername: string | undefined;
       if (action === "approve") {
         const pg = await provisionPasarguardUser(existing);
+        if (!pg.synced || !pg.subscriptionUrl) {
+          await tgCall(token, "answerCallbackQuery", {
+            callback_query_id: cq.id,
+            text: pg.error || "خطا در اتصال به پنل اشتراک",
+            show_alert: true,
+          });
+          return NextResponse.json({ ok: true });
+        }
         pasarguardSubUrl = pg.subscriptionUrl;
+        pasarguardUsername = pg.username;
+
+        if (existing.referralCodeUsed) {
+          const settings = await getSettings();
+          await creditReferralReward(
+            existing.referralCodeUsed,
+            settings.referral?.bonusDays ?? 15
+          );
+        }
       }
 
       const updated = await updateOrderStatus(
         orderId,
         action,
         action === "reject" ? "فیش توسط مدیریت رد شد." : undefined,
-        pasarguardSubUrl
+        pasarguardSubUrl,
+        pasarguardUsername
       );
 
       if (!updated) {

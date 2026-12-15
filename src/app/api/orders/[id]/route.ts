@@ -23,7 +23,13 @@ export async function GET(
   if (!order) {
     return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
   }
-  return NextResponse.json({ order });
+  const { receiptDataUrl: _omitReceipt, ...publicOrder } = order;
+  return NextResponse.json({
+    order: {
+      ...publicOrder,
+      receiptDataUrl: "",
+    },
+  });
 }
 
 export async function PATCH(

@@ -42,7 +42,12 @@ export async function POST(
   try {
     const { resellerId } = await context.params;
     const reseller = await getResellerById(resellerId);
-    if (!reseller || !reseller.telegramBotToken || !reseller.telegramChatId) {
+    if (
+      !reseller ||
+      !reseller.isActive ||
+      !reseller.telegramBotToken ||
+      !reseller.telegramChatId
+    ) {
       return NextResponse.json({ ok: true });
     }
 

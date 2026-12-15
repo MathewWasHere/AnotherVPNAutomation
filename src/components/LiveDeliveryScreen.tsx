@@ -200,6 +200,27 @@ export function LiveDeliveryScreen({
           </div>
         </div>
 
+        {order.customerPhone && (
+          <div className="rounded-2xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] text-[#A1A1AA]">شناسه ورود به حساب شما</p>
+              <p dir="ltr" className="text-xs font-extrabold text-white truncate">
+                {order.customerPhone}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                copyText(order.customerPhone!, "شناسه ورود کپی شد ✓")
+              }
+              className="liquid-glass-btn liquid-glass-rim shrink-0 px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1"
+            >
+              <Copy className="h-3 w-3" aria-hidden="true" />
+              <span>کپی شناسه</span>
+            </button>
+          </div>
+        )}
+
         {magicLink && (
           <Link
             href={magicLink}
