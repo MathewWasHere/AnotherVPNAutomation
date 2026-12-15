@@ -37,6 +37,8 @@
 /* 1px Curved Fresnel Specular Rim Highlight (0kzh/glisse mask-composite pattern) */
 .liquid-glass-rim {
   position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .liquid-glass-rim::before {
@@ -47,10 +49,10 @@
   padding: 1px;
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.16) 35%,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.14) 35%,
     rgba(255, 255, 255, 0.04) 65%,
-    rgba(255, 255, 255, 0.36) 100%
+    rgba(255, 255, 255, 0.32) 100%
   );
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
@@ -63,41 +65,43 @@
 /* Floating Island Header — True iOS 26 Liquid Glass */
 .liquid-glass-island {
   position: relative;
+  overflow: hidden;
+  isolation: isolate;
   border-radius: 9999px;
-  corner-shape: squircle;
   background: radial-gradient(
     130% 110% at 50% 0%,
     rgba(255, 255, 255, 0.14) 0%,
     rgba(255, 255, 255, 0.03) 56%,
     rgba(255, 255, 255, 0.09) 100%
   );
-  -webkit-backdrop-filter: blur(8px) saturate(1.15) contrast(1.06);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15) contrast(1.06);
   backdrop-filter: url(#lg-refract) brightness(1.06) contrast(1.06) saturate(1.12);
   box-shadow:
     inset 1.5px 0 0 rgba(255, 110, 110, 0.10),
     inset -1.5px 0 0 rgba(110, 190, 255, 0.10),
     inset 0 1px 1px rgba(255, 255, 255, 0.28),
-    0 14px 40px rgba(0, 0, 0, 0.72);
+    0 12px 36px rgba(0, 0, 0, 0.72);
 }
 
 /* Liquid Glass Bar / Card */
 .liquid-glass-bar {
   position: relative;
-  border-radius: 28px;
-  corner-shape: squircle;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 24px;
   background: radial-gradient(
     120% 100% at 50% 0%,
     rgba(255, 255, 255, 0.10) 0%,
     rgba(255, 255, 255, 0.025) 60%,
     rgba(255, 255, 255, 0.06) 100%
   );
-  -webkit-backdrop-filter: blur(8px) saturate(1.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
   backdrop-filter: url(#lg-refract) brightness(1.05) contrast(1.04);
   box-shadow:
     inset 1px 0 0 rgba(255, 120, 120, 0.07),
     inset -1px 0 0 rgba(120, 195, 255, 0.07),
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 10px 30px rgba(0, 0, 0, 0.55);
+    0 10px 28px rgba(0, 0, 0, 0.55);
   transition:
     transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.25s ease,
@@ -107,15 +111,16 @@
 /* Liquid Glass Pill Button */
 .liquid-glass-btn {
   position: relative;
+  overflow: hidden;
+  isolation: isolate;
   border-radius: 9999px;
-  corner-shape: squircle;
   background: radial-gradient(
     120% 120% at 50% 0%,
     rgba(255, 255, 255, 0.16) 0%,
     rgba(255, 255, 255, 0.04) 55%,
     rgba(255, 255, 255, 0.10) 100%
   );
-  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
   backdrop-filter: url(#lg-refract) brightness(1.08) contrast(1.05);
   box-shadow:
     inset 1px 0 0 rgba(255, 120, 120, 0.09),
@@ -138,8 +143,8 @@
 /* High-Contrast White Primary CTA with Liquid Specular Edge */
 .liquid-cta-primary {
   position: relative;
+  overflow: hidden;
   border-radius: 9999px;
-  corner-shape: squircle;
   background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 100%);
   color: #000000;
   box-shadow:

@@ -66,10 +66,10 @@ export function LiquidGlassFilters() {
       <defs>
         <filter
           id="lg-refract"
-          x="-10%"
-          y="-10%"
-          width="120%"
-          height="120%"
+          x="0%"
+          y="0%"
+          width="100%"
+          height="100%"
           colorInterpolationFilters="sRGB"
         >
           <feImage
@@ -85,7 +85,7 @@ export function LiquidGlassFilters() {
           <feDisplacementMap
             in="SourceGraphic"
             in2="dispMap"
-            scale="18"
+            scale="10"
             xChannelSelector="R"
             yChannelSelector="G"
             result="refracted"

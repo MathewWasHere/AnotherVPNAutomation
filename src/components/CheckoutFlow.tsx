@@ -384,7 +384,7 @@ export function CheckoutFlow({ initialSettings }: CheckoutFlowProps) {
                         onClick={() => setSelectedPlanId(plan.id)}
                         className={`liquid-glass-bar liquid-glass-rim w-full p-4 text-right transition-all ${
                           isSelected
-                            ? "ring-2 ring-white bg-white/[0.08]"
+                            ? "!bg-white/[0.11] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.85),0_12px_32px_rgba(255,255,255,0.08)]"
                             : "opacity-85 hover:opacity-100"
                         }`}
                       >
