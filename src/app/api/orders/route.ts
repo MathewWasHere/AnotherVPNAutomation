@@ -100,13 +100,15 @@ export async function POST(req: NextRequest) {
       ? `/s/${resellerSlug}/account?token=${encodeURIComponent(customerToken)}`
       : `/account?token=${encodeURIComponent(customerToken)}`;
 
-    // Notify Super Admin on Telegram only for main storefront orders
+    // Await Telegram notification so Cloudflare Workers does not terminate before delivery
+    let telegramNotified = false;
     if (!resellerId) {
-      void notifyAdminNewOrder(order);
+      const tg = await notifyAdminNewOrder(order);
+      telegramNotified = tg.ok;
     }
 
     const res = NextResponse.json(
-      { order, customerToken, magicLink },
+      { order, customerToken, magicLink, telegramNotified },
       { status: 201 }
     );
     res.cookies.set("pn_customer_token", customerToken, {

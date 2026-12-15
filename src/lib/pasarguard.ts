@@ -83,21 +83,32 @@ export async function provisionPasarguardUser(
       : 0;
 
   try {
-    const res = await fetch(`${baseUrl}/api/user`, {
+    const payload = {
+      username,
+      data_limit: dataLimit,
+      traffic_limit: dataLimit,
+      expire: expireSeconds,
+      status: "active",
+      note: `Order ${order.orderCode} | ${order.planName}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
+    };
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "X-API-Key": apiKey,
+    };
+
+    let res = await fetch(`${baseUrl}/api/v1/users`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-        "X-API-Key": apiKey,
-      },
-      body: JSON.stringify({
-        username,
-        data_limit: dataLimit,
-        expire: expireSeconds,
-        status: "active",
-        note: `Order ${order.orderCode} | ${order.planName}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
-      }),
+      headers,
+      body: JSON.stringify(payload),
     });
+    if (res.status === 404 || res.status === 405) {
+      res = await fetch(`${baseUrl}/api/user`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+    }
 
     if (!res.ok) {
       const text = await res.text();
@@ -167,21 +178,32 @@ export async function provisionTrialUser(
   }
 
   try {
-    const res = await fetch(`${baseUrl}/api/user`, {
+    const payload = {
+      username,
+      data_limit: oneGbBytes,
+      traffic_limit: oneGbBytes,
+      expire: expireSeconds,
+      status: "active",
+      note: `24h Trial | ${phone}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
+    };
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "X-API-Key": apiKey,
+    };
+
+    let res = await fetch(`${baseUrl}/api/v1/users`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-        "X-API-Key": apiKey,
-      },
-      body: JSON.stringify({
-        username,
-        data_limit: oneGbBytes,
-        expire: expireSeconds,
-        status: "active",
-        note: `24h Trial | ${phone}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
-      }),
+      headers,
+      body: JSON.stringify(payload),
     });
+    if (res.status === 404 || res.status === 405) {
+      res = await fetch(`${baseUrl}/api/user`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+    }
     if (!res.ok) {
       return {
         synced: true,

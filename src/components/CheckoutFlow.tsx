@@ -434,9 +434,53 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           </button>
 
           <div className="flex items-center gap-1.5">
-            <span className="rounded-[calc(9999px-6px)] bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-[#A1A1AA] tabular-nums">
-              مرحله {toPersianDigits(step)}/۳
-            </span>
+            {!reseller ? (
+              <>
+                <a
+                  href="https://t.me/mathewrepresents"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="پشتیبانی تلگرام"
+                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/telegram-icon.png"
+                    alt="تلگرام"
+                    className="h-4 w-4 rounded-full object-contain"
+                  />
+                  <span className="hidden xs:inline">تلگرام</span>
+                </a>
+                <a
+                  href="https://ble.ir/mathewoncall2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="پشتیبانی بله"
+                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/bale-icon.png"
+                    alt="بله"
+                    className="h-4 w-4 rounded-full object-contain"
+                  />
+                  <span className="hidden xs:inline">بله</span>
+                </a>
+              </>
+            ) : (
+              whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>پشتیبانی</span>
+                </a>
+              )
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -447,7 +491,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   setShowLoginModal(true);
                 }
               }}
-              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white"
+              className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white"
             >
               <User className="h-3.5 w-3.5" />
               <span>حساب من</span>
@@ -468,13 +512,18 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               transition={{ duration: 0.16 }}
               className="space-y-5"
             >
-              <div className="px-1 space-y-1">
-                <h1 className="text-xl font-extrabold text-white">
-                  خرید سریع اشتراک
-                </h1>
-                <p className="text-sm text-[#A1A1AA]">
-                  بسته مورد نظرتون رو انتخاب کنید و دکمه پایین رو بزنید
-                </p>
+              <div className="px-1 flex items-center justify-between gap-2">
+                <div className="space-y-1">
+                  <h1 className="text-xl font-extrabold text-white">
+                    خرید سریع اشتراک
+                  </h1>
+                  <p className="text-sm text-[#A1A1AA]">
+                    بسته مورد نظرتون رو انتخاب کنید و دکمه پایین رو بزنید
+                  </p>
+                </div>
+                <span className="rounded-full bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-[#A1A1AA] tabular-nums shrink-0">
+                  مرحله ۱/۳
+                </span>
               </div>
 
               {/* 1. New or Renewal + Gift Toggle */}
@@ -844,58 +893,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           )}
         </AnimatePresence>
       </main>
-
-      {/* Floating Telegram & Bale Support Buttons */}
-      {!reseller ? (
-        <div
-          className={`fixed left-4 z-40 flex items-center gap-2 ${
-            step === 3 ? "bottom-6" : "bottom-24"
-          }`}
-        >
-          <a
-            href="https://t.me/mathewrepresents"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/telegram-icon.png"
-              alt="تلگرام"
-              className="h-4 w-4 rounded-full object-contain"
-            />
-            <span>پشتیبانی تلگرام</span>
-          </a>
-          <a
-            href="https://ble.ir/mathewoncall2"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/bale-icon.png"
-              alt="بله"
-              className="h-4 w-4 rounded-full object-contain"
-            />
-            <span>پشتیبانی بله</span>
-          </a>
-        </div>
-      ) : (
-        whatsappUrl && (
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`fixed left-4 z-40 liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-white ${
-              step === 3 ? "bottom-6" : "bottom-24"
-            }`}
-          >
-            <MessageCircle className="h-4 w-4 text-emerald-400" />
-            <span>پشتیبانی</span>
-          </a>
-        )
-      )}
 
       {/* Floating Liquid Glass Bottom Action Bar */}
       {step !== 3 && (

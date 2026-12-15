@@ -90,7 +90,7 @@ export async function PATCH(
     }
 
     if (action === "approve" && !existing.resellerId) {
-      void notifyAdminOrderApproved(updated);
+      await notifyAdminOrderApproved(updated);
     }
 
     return NextResponse.json({ order: updated, panelSynced });

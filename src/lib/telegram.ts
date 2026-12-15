@@ -42,8 +42,12 @@ function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
   if (!match) return null;
   const mime = match[1];
   const ext = match[2] === "jpeg" ? "jpg" : match[2];
-  const buffer = Buffer.from(match[3], "base64");
-  return { blob: new Blob([buffer], { type: mime }), ext };
+  const bin = atob(match[3]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return { blob: new Blob([bytes], { type: mime }), ext };
 }
 
 export async function notifyAdminNewOrder(
