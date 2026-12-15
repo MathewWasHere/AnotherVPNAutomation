@@ -20,6 +20,23 @@ function buildOrderCaption(order: VpnOrder): string {
   return lines.join("\n");
 }
 
+function buildOrderInlineKeyboard(orderId: string) {
+  return {
+    inline_keyboard: [
+      [
+        {
+          text: "✅ تایید و ساخت اشتراک",
+          callback_data: `order:approve:${orderId}`,
+        },
+        {
+          text: "❌ رد سفارش",
+          callback_data: `order:reject:${orderId}`,
+        },
+      ],
+    ],
+  };
+}
+
 function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
   const match = /^data:(image\/(jpeg|jpg|png|webp));base64,(.+)$/i.exec(dataUrl);
   if (!match) return null;
@@ -29,7 +46,9 @@ function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
   return { blob: new Blob([buffer], { type: mime }), ext };
 }
 
-export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolean; error?: string }> {
+export async function notifyAdminNewOrder(
+  order: VpnOrder
+): Promise<{ ok: boolean; error?: string }> {
   const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
   const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
 
@@ -38,6 +57,7 @@ export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolea
   }
 
   const caption = buildOrderCaption(order);
+  const replyMarkup = buildOrderInlineKeyboard(order.id);
   const parsed = dataUrlToBlob(order.receiptDataUrl);
 
   try {
@@ -47,6 +67,7 @@ export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolea
       form.append("photo", parsed.blob, `receipt-${order.orderCode}.${parsed.ext}`);
       form.append("caption", caption);
       form.append("parse_mode", "HTML");
+      form.append("reply_markup", JSON.stringify(replyMarkup));
 
       const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
         method: "POST",
@@ -55,15 +76,19 @@ export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolea
       if (res.ok) return { ok: true };
     }
 
-    const fallbackRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: caption,
-        parse_mode: "HTML",
-      }),
-    });
+    const fallbackRes = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: caption,
+          parse_mode: "HTML",
+          reply_markup: replyMarkup,
+        }),
+      }
+    );
 
     if (!fallbackRes.ok) {
       const errText = await fallbackRes.text();
@@ -71,7 +96,10 @@ export async function notifyAdminNewOrder(order: VpnOrder): Promise<{ ok: boolea
     }
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Telegram error" };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Telegram error",
+    };
   }
 }
 
