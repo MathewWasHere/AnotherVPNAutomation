@@ -323,7 +323,7 @@ export function AdminOrdersClient() {
 
             <div aria-live="polite">
               {pwError && (
-                <p className="text-xs text-white text-center font-semibold">
+                <p className="text-xs text-red-400 text-center font-semibold">
                   {pwError}
                 </p>
               )}
@@ -588,7 +588,7 @@ export function AdminOrdersClient() {
                             type="button"
                             disabled={phase !== "idle"}
                             onClick={() => handleOrderAction(order.id, "approve")}
-                            className="liquid-cta-primary w-full flex items-center justify-center gap-2 py-3.5 px-4 text-sm font-extrabold"
+                            className="w-full rounded-[18px] bg-emerald-500 text-black shadow-[0_8px_24px_rgba(16,185,129,0.28)] flex items-center justify-center gap-2 py-3.5 px-4 text-sm font-extrabold active:scale-[0.97] transition-[transform,opacity,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                           >
                             {phase === "loading" ? (
                               <>
@@ -612,23 +612,29 @@ export function AdminOrdersClient() {
                             type="button"
                             disabled={phase !== "idle"}
                             onClick={() => setShowRejectFor(order.id)}
-                            className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-[#A1A1AA] hover:text-white"
+                            className="w-full rounded-[18px] bg-red-600/15 border border-red-500/40 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-red-300 active:scale-[0.97] transition-[transform,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                           >
                             <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>رد سفارش</span>
                           </button>
                         </div>
                       ) : (
-                        <div className="rounded-2xl bg-white/8 border border-white/15 px-3.5 py-2.5 text-xs font-bold flex items-center justify-between text-white">
+                        <div
+                          className={`rounded-2xl border px-3.5 py-2.5 text-xs font-bold flex items-center justify-between ${
+                            order.status === "approved"
+                              ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                              : "bg-red-600/15 border-red-500/40 text-red-300"
+                          }`}
+                        >
                           <span>
                             {order.status === "approved"
                               ? "تایید شده ✓"
-                              : "رد شده"}
+                              : "رد شده ✕"}
                           </span>
                           {order.subscriptionUrl && (
                             <Link
                               href={`/sub/${order.id}`}
-                              className="underline text-[11px]"
+                              className="underline text-[11px] text-white"
                             >
                               مشاهده اشتراک
                             </Link>
@@ -1162,7 +1168,7 @@ export function AdminOrdersClient() {
                   rejectReasonMap[showRejectFor]
                 )
               }
-              className="w-full rounded-[18px] bg-red-500/20 border border-red-400/35 py-3.5 text-sm font-extrabold text-red-200 active:scale-[0.97] transition-transform duration-150"
+              className="w-full rounded-[18px] bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-[0_6px_20px_rgba(220,38,38,0.35)] active:scale-[0.97] transition-transform duration-150"
             >
               تایید و رد سفارش
             </button>

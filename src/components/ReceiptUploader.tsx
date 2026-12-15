@@ -102,8 +102,8 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
           </div>
 
           <div className="mt-3 flex items-center justify-between px-1 text-xs text-[#A1A1AA]">
-            <span className="inline-flex items-center gap-1.5 text-white font-bold">
-              <CheckCircle2 className="h-4 w-4" />
+            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               عکس فیش آماده ارسال است
             </span>
             <span className="tabular-nums">
@@ -114,7 +114,7 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
       )}
 
       {error && (
-        <p className="text-xs text-white/90 font-medium px-1">{error}</p>
+        <p role="alert" className="text-xs text-red-400 font-semibold px-1">{error}</p>
       )}
     </div>
   );

@@ -534,7 +534,12 @@ export function ResellerPortalClient({
                             </p>
                           </div>
                           <div className="text-left tabular-nums shrink-0">
-                            <p className="text-xs font-extrabold text-white" dir="ltr">
+                            <p
+                              className={`text-xs font-extrabold ${
+                                tx.amount >= 0 ? "text-emerald-400" : "text-red-400"
+                              }`}
+                              dir="ltr"
+                            >
                               {tx.amount >= 0 ? "+" : ""}
                               {formatToman(tx.amount)}
                             </p>
@@ -627,16 +632,22 @@ export function ResellerPortalClient({
                               setRejectReason("");
                               setRejectTargetOrder(order);
                             }}
-                            className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-white flex items-center justify-center gap-1.5"
+                            className="w-full rounded-[18px] bg-red-600/15 border border-red-500/40 py-2.5 text-xs font-bold text-red-300 flex items-center justify-center gap-1.5 active:scale-[0.97] transition-[transform,background-color] duration-150"
                           >
                             <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>رد سفارش</span>
                           </button>
                         </div>
                       ) : (
-                        <div className="rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white flex justify-between">
+                        <div
+                          className={`rounded-2xl border px-3.5 py-2 text-xs font-bold flex justify-between ${
+                            order.status === "approved"
+                              ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                              : "bg-red-600/15 border-red-500/40 text-red-300"
+                          }`}
+                        >
                           <span>
-                            {order.status === "approved" ? "تایید شده ✓" : "رد شده"}
+                            {order.status === "approved" ? "تایید شده ✓" : "رد شده ✕"}
                           </span>
                           <span>{formatRelativeTimeFa(order.updatedAt)}</span>
                         </div>
@@ -1299,7 +1310,7 @@ export function ResellerPortalClient({
               onClick={() =>
                 handleOrderAction(rejectTargetOrder.id, "reject", rejectReason)
               }
-              className="w-full rounded-[18px] bg-red-500/20 border border-red-400/35 py-3.5 text-sm font-extrabold text-red-200 active:scale-[0.97] transition-transform duration-150"
+              className="w-full rounded-[18px] bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-[0_6px_20px_rgba(220,38,38,0.35)] active:scale-[0.97] transition-transform duration-150"
             >
               تایید و رد سفارش
             </button>

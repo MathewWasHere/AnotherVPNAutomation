@@ -254,7 +254,7 @@ export function CustomerAccountClient({
             />
             <div aria-live="polite">
               {loginError && (
-                <p className="text-xs text-white text-center">{loginError}</p>
+                <p className="text-xs font-semibold text-red-400 text-center">{loginError}</p>
               )}
             </div>
             <button
@@ -284,7 +284,15 @@ export function CustomerAccountClient({
                   </div>
                 </div>
                 {activeSub && (
-                  <span className="rounded-full bg-white text-black px-3 py-1 text-xs font-extrabold">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-extrabold border ${
+                      activeSub.status === "active"
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
+                        : activeSub.status === "expiring"
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/35"
+                        : "bg-red-600/20 text-red-300 border-red-500/40"
+                    }`}
+                  >
                     {activeSub.statusLabel}
                   </span>
                 )}
@@ -303,7 +311,13 @@ export function CustomerAccountClient({
                     </div>
                     <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-white transition-[width] duration-300 ease-out"
+                        className={`h-full rounded-full transition-[width] duration-300 ease-out ${
+                          activeSub.status === "active"
+                            ? "bg-emerald-500"
+                            : activeSub.status === "expiring"
+                            ? "bg-amber-400"
+                            : "bg-red-500"
+                        }`}
                         style={{
                           width: `${Math.min(
                             100,
@@ -488,7 +502,15 @@ export function CustomerAccountClient({
                           {formatRelativeTimeFa(ord.createdAt)}
                         </p>
                       </div>
-                      <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white shrink-0">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold shrink-0 border ${
+                          ord.status === "approved"
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
+                            : ord.status === "pending"
+                            ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                            : "bg-red-600/20 text-red-300 border-red-500/40"
+                        }`}
+                      >
                         {ord.status === "approved"
                           ? "تایید شده"
                           : ord.status === "pending"

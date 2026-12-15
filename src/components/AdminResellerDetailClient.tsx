@@ -131,7 +131,12 @@ export function AdminResellerDetailClient({ id }: { id: string }) {
                           {formatRelativeTimeFa(tx.createdAt)}
                         </p>
                       </div>
-                      <span dir="ltr" className="font-extrabold text-white tabular-nums shrink-0">
+                      <span
+                        dir="ltr"
+                        className={`font-extrabold tabular-nums shrink-0 ${
+                          tx.amount >= 0 ? "text-emerald-400" : "text-red-400"
+                        }`}
+                      >
                         {tx.amount >= 0 ? "+" : ""}
                         {formatToman(tx.amount)}
                       </span>
@@ -163,7 +168,15 @@ export function AdminResellerDetailClient({ id }: { id: string }) {
                           {formatToman(o.wholesaleToman ?? 0)}
                         </p>
                       </div>
-                      <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 border ${
+                          o.status === "approved"
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
+                            : o.status === "pending"
+                            ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                            : "bg-red-600/20 text-red-300 border-red-500/40"
+                        }`}
+                      >
                         {o.status === "approved"
                           ? "تایید شده"
                           : o.status === "pending"

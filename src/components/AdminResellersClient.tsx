@@ -275,7 +275,13 @@ export function AdminResellersClient() {
                     <h2 className="text-base font-extrabold text-white truncate">
                       {r.brandName}
                     </h2>
-                    <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                        r.isActive
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
+                          : "bg-red-600/20 text-red-300 border-red-500/40"
+                      }`}
+                    >
                       {r.isActive ? "فعال" : "مسدود"}
                     </span>
                   </div>
@@ -349,7 +355,11 @@ export function AdminResellersClient() {
                       toggleSuspend(r);
                     }
                   }}
-                  className="liquid-glass-btn liquid-glass-rim py-2.5 text-[11px] font-bold text-[#A1A1AA] hover:text-white flex items-center justify-center gap-1"
+                  className={`py-2.5 text-[11px] font-bold flex items-center justify-center gap-1 rounded-[18px] border active:scale-[0.97] transition-[transform,background-color] duration-150 ${
+                    r.isActive
+                      ? "bg-red-600/15 border-red-500/35 text-red-300"
+                      : "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                  }`}
                 >
                   {r.isActive ? (
                     <>

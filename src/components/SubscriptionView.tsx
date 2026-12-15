@@ -98,7 +98,15 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-black">
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold border ${
+                order.status === "approved"
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
+                  : order.status === "pending"
+                  ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                  : "bg-red-600/20 text-red-300 border-red-500/40"
+              }`}
+            >
               {statusLabel}
             </span>
           </div>

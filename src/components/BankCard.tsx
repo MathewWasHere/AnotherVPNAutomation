@@ -83,7 +83,7 @@ export function BankCard({
             <span
               aria-live="polite"
               className={`liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold transition-[background-color,color] duration-200 ${
-                copiedJustNow ? "bg-white text-black" : "text-white"
+                copiedJustNow ? "!bg-emerald-500 !text-black" : "text-white"
               }`}
             >
               {copiedJustNow ? (

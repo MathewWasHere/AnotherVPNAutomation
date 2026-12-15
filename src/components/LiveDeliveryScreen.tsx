@@ -121,8 +121,8 @@ export function LiveDeliveryScreen({
 
         <div className="space-y-4">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
-              <Check className="h-4 w-4 stroke-[3]" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-black">
+              <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />
             </div>
             <div className="flex-1">
               <p className="text-sm font-extrabold text-white">۱. سفارشت ثبت شد ✓</p>
@@ -135,22 +135,26 @@ export function LiveDeliveryScreen({
           <div className="flex items-center gap-3.5">
             {isPending ? (
               <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
-                <span className="absolute inset-0 rounded-full bg-white/30 animate-ping" />
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-black text-white">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white" />
+                <span className="absolute inset-0 rounded-full bg-emerald-400/30 animate-ping" />
+                <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-emerald-400 bg-black text-emerald-400">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                 </span>
               </div>
             ) : isApproved ? (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
-                <Check className="h-4 w-4 stroke-[3]" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-black">
+                <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />
               </div>
             ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white">
-                <AlertTriangle className="h-4 w-4" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-500/60 bg-red-600/20 text-red-400">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               </div>
             )}
             <div className="flex-1">
-              <p className="text-sm font-extrabold text-white">
+              <p
+                className={`text-sm font-extrabold ${
+                  isRejected ? "text-red-300" : "text-white"
+                }`}
+              >
                 {isRejected
                   ? "۲. فیش نیاز به ارسال مجدد داره"
                   : "۲. داریم فیش رو چک می‌کنیم (زیر ۲ دقیقه)"}
@@ -169,7 +173,7 @@ export function LiveDeliveryScreen({
             <div
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,box-shadow,color] duration-200 ${
                 isApproved
-                  ? "bg-white border-white text-black shadow-[0_0_24px_rgba(255,255,255,0.35)]"
+                  ? "bg-emerald-500 border-emerald-400 text-black shadow-[0_0_24px_rgba(16,185,129,0.45)]"
                   : "bg-white/5 border-white/15 text-[#A1A1AA]"
               }`}
             >
@@ -213,9 +217,9 @@ export function LiveDeliveryScreen({
           initial={{ opacity: 0, transform: "translateY(8px)" }}
           animate={{ opacity: 1, transform: "translateY(0px)" }}
           transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-          className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
+          className="liquid-glass-bar liquid-glass-rim border border-red-500/35 bg-red-600/10 p-4 space-y-3"
         >
-          <p className="text-xs text-white/90 leading-relaxed">
+          <p className="text-xs text-red-200 font-semibold leading-relaxed">
             {order.rejectionReason}
           </p>
           <button
@@ -285,7 +289,7 @@ export function LiveDeliveryScreen({
                 <h2 className="text-base font-extrabold text-white">
                   اشتراک اختصاصی شما آماده است
                 </h2>
-                <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-extrabold text-black">
+                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-extrabold text-emerald-300">
                   فعال
                 </span>
               </div>

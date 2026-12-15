@@ -34,7 +34,7 @@ export function Toast({ message }: ToastProps) {
             className="fixed bottom-28 left-1/2 z-50 pointer-events-none"
           >
             <div className="liquid-glass-btn liquid-glass-rim flex items-center gap-2.5 px-4 py-2.5">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-black">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-black">
                 <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
               </span>
               <span className="text-xs font-bold text-white whitespace-nowrap">

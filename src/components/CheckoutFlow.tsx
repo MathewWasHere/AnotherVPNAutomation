@@ -786,7 +786,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                         style={{ color: surfaceMuted }}
                       >
                         با انتخاب {toPersianDigits(duration)} ماهه،{" "}
-                        <span style={{ color: surfaceText }} className="font-extrabold">
+                        <span
+                          className={`font-extrabold ${!reseller ? "text-emerald-400" : ""}`}
+                          style={reseller ? { color: surfaceText } : undefined}
+                        >
                           {formatToman(activePricing.discount)} تومان
                         </span>{" "}
                         تخفیف می‌گیرید
@@ -809,7 +812,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             ...cardRadiusStyle,
                             ...(isSelected
                               ? {
-                                  boxShadow: `inset 0 0 0 1.5px ${palette.primaryBg}, 0 10px 24px rgba(0,0,0,0.28)`,
+                                  boxShadow: `inset 0 0 0 1.5px ${
+                                    reseller ? palette.primaryBg : "#10B981"
+                                  }, 0 10px 24px rgba(0,0,0,0.28)`,
                                 }
                               : {}),
                           }}
@@ -828,11 +833,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                 </span>
                                 {isSelected && (
                                   <span
-                                    style={{
-                                      backgroundColor: palette.primaryBg,
-                                      color: palette.primaryText,
-                                    }}
-                                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+                                    style={
+                                      reseller
+                                        ? {
+                                            backgroundColor: palette.primaryBg,
+                                            color: palette.primaryText,
+                                          }
+                                        : undefined
+                                    }
+                                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                                      !reseller ? "bg-emerald-500 text-black" : ""
+                                    }`}
                                   >
                                     <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
                                   </span>
@@ -1012,7 +1023,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
               <div aria-live="polite">
                 {submitError && (
-                  <p className="rounded-2xl bg-white/10 border border-white/25 px-4 py-3 text-xs text-white">
+                  <p className="rounded-2xl bg-red-600/15 border border-red-500/40 px-3.5 py-2.5 text-xs font-semibold text-red-200">
                     {submitError}
                   </p>
                 )}
@@ -1241,7 +1252,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           />
           <div aria-live="polite">
             {loginError && (
-              <p className="text-xs text-white text-center">{loginError}</p>
+              <p className="text-xs font-semibold text-red-400 text-center">{loginError}</p>
             )}
           </div>
           <button
@@ -1285,7 +1296,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             />
             <div aria-live="polite">
               {trialError && (
-                <p className="text-xs text-white text-center">{trialError}</p>
+                <p className="text-xs font-semibold text-red-400 text-center">{trialError}</p>
               )}
             </div>
             <button
@@ -1385,7 +1396,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           />
           <div aria-live="polite">
             {resellerAuthError && (
-              <p className="text-xs text-white/90 text-center font-semibold">
+              <p className="text-xs text-red-400 text-center font-semibold">
                 {resellerAuthError}
               </p>
             )}
@@ -1445,7 +1456,7 @@ function AdminPasswordModal({
 
         <div aria-live="polite">
           {error && (
-            <p className="text-xs text-white/90 text-center font-semibold">
+            <p className="text-xs text-red-400 text-center font-semibold">
               {error}
             </p>
           )}

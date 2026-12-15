@@ -175,7 +175,7 @@ export function ConfirmSheet({
           onClick={onConfirm}
           className={`w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2 transition-[transform,opacity] duration-150 active:scale-[0.97] rounded-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
             destructive
-              ? "bg-red-500/20 text-red-300 border border-red-400/35"
+              ? "bg-red-600 text-white shadow-[0_6px_20px_rgba(220,38,38,0.35)]"
               : "liquid-cta-primary"
           }`}
         >
