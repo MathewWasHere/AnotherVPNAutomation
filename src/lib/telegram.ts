@@ -145,3 +145,39 @@ export async function notifyAdminOrderApproved(
     // Non-blocking notification
   }
 }
+
+export async function notifySuperAdminResellerSale(
+  order: VpnOrder,
+  resellerBrand: string,
+  remainingBalance?: number
+): Promise<void> {
+  const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
+  const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
+  if (!token || !chatId) return;
+
+  const lines = [
+    `💼 <b>فروش جدید نماینده (${escapeHtml(resellerBrand)})</b> • ${escapeHtml(order.orderCode)}`,
+    `• پلن: ${escapeHtml(order.planName)} (${escapeHtml(order.trafficLabel)}) • ${toPersianDigits(order.durationMonths)} ماهه`,
+    `• مبلغ فروش: ${formatToman(order.amountToman)} تومان`,
+    `• سهم عمده کسرشده: <b>${formatToman(order.wholesaleToman ?? 0)} تومان</b>`,
+    typeof remainingBalance === "number"
+      ? `• مانده کیف پول نماینده: ${formatToman(remainingBalance)} تومان`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: lines,
+        parse_mode: "HTML",
+      }),
+    });
+  } catch {
+    // Non-blocking notification
+  }
+}

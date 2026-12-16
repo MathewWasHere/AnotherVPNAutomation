@@ -14,6 +14,7 @@ import {
   getResellerById,
   upsertCustomerOnOrder,
 } from "@/lib/platform-store";
+import { computePlanWholesale } from "@/lib/plans";
 import { getSettings } from "@/lib/settings-store";
 
 export async function GET(req: NextRequest) {
@@ -106,8 +107,13 @@ export async function POST(req: NextRequest) {
         );
       }
       resellerSlug = reseller.slug;
-      const unitWholesale =
-        reseller.wholesalePrices[String(body.planId)] ?? 250000;
+      const matchedPlan = reseller.retailPlans.find(
+        (p) => p.id === String(body.planId)
+      );
+      const unitWholesale = computePlanWholesale(
+        { id: String(body.planId), dataLimitGB: matchedPlan?.dataLimitGB ?? 0 },
+        reseller.wholesalePrices
+      );
       wholesaleToman = unitWholesale * durationMonths;
       if (reseller.telegramBotToken && reseller.telegramChatId) {
         resellerTelegram = {

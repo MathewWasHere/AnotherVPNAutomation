@@ -15,10 +15,12 @@ import {
   Sparkles,
   AlertTriangle,
   User,
+  BellPlus,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
 import type { PublicAppSettings } from "@/lib/settings-store";
 import { formatToman, toPersianDigits } from "@/lib/format";
+import { downloadRenewalCalendarReminder } from "@/lib/calendar-reminder";
 
 interface LiveDeliveryScreenProps {
   initialOrder: VpnOrder;
@@ -354,8 +356,29 @@ export function LiveDeliveryScreen({
                   className="liquid-cta-primary w-full flex items-center justify-center gap-2 py-3.5 text-sm font-extrabold"
                 >
                   <span>ورود به صفحه اشتراک و اتصال</span>
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const renewUrl =
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/account`
+                        : "/account";
+                    downloadRenewalCalendarReminder({
+                      brandName: "anotherthing",
+                      planName: order.planName,
+                      durationMonths: order.durationMonths,
+                      renewUrl,
+                    });
+                    onToast("یادآور تمدید برای ۲ روز قبل از پایان اشتراک دانلود شد ✓");
+                  }}
+                  className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-white"
+                >
+                  <BellPlus className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  <span>افزودن یادآور تمدید به تقویم گوشی</span>
+                </button>
               </div>
             </div>
 

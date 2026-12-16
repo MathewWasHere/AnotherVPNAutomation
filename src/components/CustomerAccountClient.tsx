@@ -16,10 +16,12 @@ import {
   Loader2,
   History,
   ShieldCheck,
+  BellPlus,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
 import type { SubscriptionLiveStatus } from "@/lib/pasarguard";
 import { formatRelativeTimeFa, formatToman, toPersianDigits } from "@/lib/format";
+import { downloadRenewalCalendarReminder } from "@/lib/calendar-reminder";
 import { Toast } from "./Toast";
 
 interface CustomerInfo {
@@ -398,6 +400,16 @@ export function CustomerAccountClient({
                     </button>
                   </div>
 
+                  {activeSub.remainingDays <= 5 && (
+                    <div className="rounded-2xl bg-amber-500/15 border border-amber-500/35 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-amber-200">
+                        {activeSub.remainingDays <= 0
+                          ? "اشتراک شما منقضی شده است؛ همین حالا تمدید کنید."
+                          : `فقط ${toPersianDigits(activeSub.remainingDays)} روز تا پایان اشتراک باقی مانده است.`}
+                      </p>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -410,6 +422,28 @@ export function CustomerAccountClient({
                   >
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     <span>تمدید با ۱ کلیک</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const renewUrl =
+                        typeof window !== "undefined"
+                          ? `${window.location.origin}${homePath}?renew=1`
+                          : homePath;
+                      downloadRenewalCalendarReminder({
+                        brandName,
+                        planName: activeSub.planName,
+                        durationMonths: 1,
+                        remainingDays: activeSub.remainingDays,
+                        renewUrl,
+                      });
+                      showToast("یادآور تمدید به تقویم اضافه شد ✓");
+                    }}
+                    className="liquid-glass-btn liquid-glass-rim w-full py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-white flex items-center justify-center gap-1.5"
+                  >
+                    <BellPlus className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <span>افزودن یادآور تمدید به تقویم گوشی</span>
                   </button>
                 </>
               ) : (

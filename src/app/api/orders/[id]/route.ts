@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOrderById, updateOrderStatus } from "@/lib/orders-store";
 import { provisionPasarguardUser } from "@/lib/pasarguard";
-import { notifyAdminOrderApproved } from "@/lib/telegram";
+import { notifyAdminOrderApproved, notifySuperAdminResellerSale } from "@/lib/telegram";
 import {
   creditReferralReward,
   deductResellerWalletForOrder,
@@ -86,11 +86,16 @@ export async function PATCH(
     let pasarguardUsername: string | undefined;
     let panelSynced = false;
 
+    let resellerBrandForNotice: string | undefined;
+    let resellerBalanceAfter: number | undefined;
+
     if (action === "approve" && existing.status !== "approved") {
       let resellerSlug: string | undefined;
       if (existing.resellerId) {
         const reseller = await getResellerById(existing.resellerId);
         resellerSlug = reseller?.slug;
+        resellerBrandForNotice = reseller?.brandName;
+        resellerBalanceAfter = reseller?.walletBalance;
         const wholesale = existing.wholesaleToman ?? 0;
         if (wholesale > 0) {
           const deduction = await deductResellerWalletForOrder(
@@ -105,6 +110,7 @@ export async function PATCH(
               { status: 400 }
             );
           }
+          resellerBalanceAfter = deduction.balanceAfter;
         }
       }
 
@@ -132,8 +138,16 @@ export async function PATCH(
       return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
     }
 
-    if (action === "approve" && !existing.resellerId) {
-      await notifyAdminOrderApproved(updated);
+    if (action === "approve") {
+      if (!existing.resellerId) {
+        await notifyAdminOrderApproved(updated);
+      } else if (resellerBrandForNotice) {
+        await notifySuperAdminResellerSale(
+          updated,
+          resellerBrandForNotice,
+          resellerBalanceAfter
+        );
+      }
     }
 
     return NextResponse.json({ order: updated, panelSynced });

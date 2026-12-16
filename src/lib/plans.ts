@@ -66,6 +66,23 @@ export const DEFAULT_WHOLESALE_PRICES: Record<string, number> = {
   "se-unlimited": 360000,
 };
 
+/**
+ * Computes the unit monthly wholesale price for any plan (fixed or custom reseller plan).
+ */
+export function computePlanWholesale(
+  plan: { id: string; dataLimitGB?: number },
+  wholesaleMap: Record<string, number>
+): number {
+  if (typeof wholesaleMap[plan.id] === "number") {
+    return wholesaleMap[plan.id];
+  }
+  const gb = Number(plan.dataLimitGB ?? 0);
+  if (gb > 0) {
+    return Math.max(80000, Math.min(250000, Math.round(gb * 2500)));
+  }
+  return wholesaleMap["plus-unlimited"] ?? 250000;
+}
+
 export function getDurationDiscount(
   opt: DurationOption | undefined,
   months: DurationMonths

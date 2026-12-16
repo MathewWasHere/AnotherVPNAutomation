@@ -51,11 +51,11 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
           type="button"
           onClick={triggerPicker}
           disabled={compressing}
-          className="liquid-glass-bar liquid-glass-rim w-full min-h-[84px] border border-dashed border-white/20 active:scale-[0.97] transition-[transform,border-color] duration-150 flex items-center justify-center gap-3 px-4 py-3 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          className="liquid-glass-bar liquid-glass-rim w-full min-h-[84px] border border-dashed border-emerald-500/40 active:scale-[0.97] transition-[transform,border-color] duration-150 flex items-center justify-center gap-3 px-4 py-3 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
           {compressing ? (
             <>
-              <Loader2 className="h-6 w-6 text-white animate-spin shrink-0" aria-hidden="true" />
+              <Loader2 className="h-6 w-6 text-emerald-400 animate-spin shrink-0" aria-hidden="true" />
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-white">
                   در حال آماده‌سازی تصویر…
@@ -67,15 +67,15 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
             </>
           ) : (
             <>
-              <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-white">
+              <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-emerald-400">
                 <ImagePlus className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="space-y-0.5 min-w-0">
                 <p className="text-xs font-extrabold text-white">
-                  انتخاب عکس فیش از گالری
+                  مرحله آخر: انتخاب عکس فیش از گالری
                 </p>
-                <p className="text-[11px] text-[#A1A1AA]">
-                  اینجا بزنید تا فیش واریزی را بارگذاری کنید
+                <p className="text-[11px] text-emerald-300/85">
+                  عکس فیش را انتخاب کنید تا دکمه ارسال فعال شود
                 </p>
               </div>
             </>

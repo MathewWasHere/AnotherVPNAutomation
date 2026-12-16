@@ -81,7 +81,17 @@ export async function provisionPasarguardUser(
     };
   }
 
-  const matchedPlan = settings.plans.find((p) => p.id === order.planId);
+  let matchedPlan = settings.plans.find((p) => p.id === order.planId);
+  if (order.resellerId) {
+    try {
+      const { getResellerById } = await import("./platform-store");
+      const reseller = await getResellerById(order.resellerId);
+      const rPlan = reseller?.retailPlans.find((p) => p.id === order.planId);
+      if (rPlan) matchedPlan = rPlan;
+    } catch {
+      // fallback to settings.plans
+    }
+  }
   const dataLimit =
     matchedPlan && matchedPlan.dataLimitGB > 0
       ? matchedPlan.dataLimitGB * 1024 * 1024 * 1024

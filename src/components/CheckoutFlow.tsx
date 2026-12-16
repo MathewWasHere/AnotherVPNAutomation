@@ -639,6 +639,47 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 </p>
               </div>
 
+              {/* Smart Renewal Reminder Banner (when any subscription is within 5 days of expiry) */}
+              {(() => {
+                const expiringSub = hasCustomerToken
+                  ? mySubscriptions.find((s) => s.remainingDays <= 5)
+                  : undefined;
+                if (!expiringSub || orderType === "renewal") return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrderType("renewal");
+                      setSelectedRenewalSub(expiringSub.username);
+                      setExistingSubCode(expiringSub.username);
+                      if (
+                        expiringSub.planId &&
+                        enabledPlans.some((p) => p.id === expiringSub.planId)
+                      ) {
+                        setSelectedPlanId(expiringSub.planId);
+                      }
+                    }}
+                    style={cardRadiusStyle}
+                    className="w-full liquid-glass-bar liquid-glass-rim border border-amber-500/35 bg-amber-500/[0.07] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right transition-transform duration-200 active:scale-[0.985]"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-amber-300 truncate">
+                        اشتراک {expiringSub.planName} تا{" "}
+                        {toPersianDigits(Math.max(0, expiringSub.remainingDays))}{" "}
+                        روز دیگر تمام می‌شود
+                      </p>
+                      <p className="text-[10px] text-[#A1A1AA]">
+                        برای تمدید سریع بدون قطعی لمس کنید
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-extrabold text-amber-300 flex items-center gap-1">
+                      تمدید سریع
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </button>
+                );
+              })()}
+
               {/* Renewal Option (ONLY visible when logged in & has subscriptions) */}
               {hasCustomerToken && mySubscriptions.length > 0 && (
                 <div className="space-y-2.5">
@@ -1073,7 +1114,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             className="liquid-glass-bottom-bar liquid-glass-rim pointer-events-auto p-2.5 flex items-center justify-between gap-3"
           >
             <div className="pr-2 tabular-nums">
-              <p className="text-[11px] text-[#A1A1AA]">مبلغ نهایی</p>
+              {step === 2 && receipt ? (
+                <p className="text-[11px] font-bold text-emerald-400">
+                  فیش آماده ارسال ✓
+                </p>
+              ) : (
+                <p className="text-[11px] text-[#A1A1AA]">مبلغ نهایی</p>
+              )}
               <p className="text-base font-extrabold text-white">
                 {formatToman(activePricing.finalPrice)}{" "}
                 <span className="text-[11px] font-medium text-[#A1A1AA]">
@@ -1115,12 +1162,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 style={
                   receipt && !submitting
                     ? {
-                        background: palette.primaryBg,
-                        color: palette.primaryText,
+                        background: !reseller ? "#10B981" : palette.primaryBg,
+                        color: !reseller ? "#000000" : palette.primaryText,
+                        boxShadow: "0 0 28px rgba(16,185,129,0.45)",
                       }
                     : undefined
                 }
-                className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold ${
+                className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold transition-[transform,background-color,box-shadow] duration-200 ${
                   receipt && !submitting
                     ? "liquid-cta-primary"
                     : "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"

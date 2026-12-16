@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, type ResellerTokenPayload } from "@/lib/auth";
 import { getResellerById, updateReseller } from "@/lib/platform-store";
 import type { ManagedPlan } from "@/lib/settings-store";
-import type { AccentTheme } from "@/lib/plans";
+import { computePlanWholesale, type AccentTheme } from "@/lib/plans";
 import type { ResellerThemeConfig } from "@/lib/themes";
 
 export async function PATCH(req: NextRequest) {
@@ -42,14 +42,20 @@ export async function PATCH(req: NextRequest) {
       retailPlans?: ManagedPlan[];
     };
 
-    // Validate retail_price >= wholesale_price
+    // Validate retail_price >= wholesale floor (supports custom reseller plans like 20GB)
     if (Array.isArray(body.retailPlans)) {
+      if (body.retailPlans.length === 0) {
+        return NextResponse.json(
+          { error: "حداقل یک پلن باید وجود داشته باشد." },
+          { status: 400 }
+        );
+      }
       for (const plan of body.retailPlans) {
-        const minWholesale = reseller.wholesalePrices[plan.id] ?? 0;
+        const minWholesale = computePlanWholesale(plan, reseller.wholesalePrices);
         if (plan.monthlyPrice < minWholesale) {
           return NextResponse.json(
             {
-              error: `قیمت پلن «${plan.name}» نمی‌تواند کمتر از قیمت عمده (${minWholesale.toLocaleString()} تومان) باشد.`,
+              error: `قیمت پلن «${plan.name}» نمی‌تواند کمتر از کف عمده (${minWholesale.toLocaleString()} تومان) باشد.`,
             },
             { status: 400 }
           );

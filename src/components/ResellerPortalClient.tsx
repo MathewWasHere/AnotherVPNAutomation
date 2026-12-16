@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   Maximize2,
+  Plus,
   RefreshCw,
   Save,
   Send,
@@ -21,7 +22,11 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { ACCENT_THEMES, type AccentTheme } from "@/lib/plans";
+import {
+  ACCENT_THEMES,
+  computePlanWholesale,
+  type AccentTheme,
+} from "@/lib/plans";
 import {
   DEFAULT_THEME_CONFIG,
   SURFACE_MODES,
@@ -41,7 +46,7 @@ import {
 import { ReceiptLightbox } from "./ReceiptLightbox";
 import { Toast } from "./Toast";
 import { BottomSheet } from "./BottomSheet";
-import { IosSwitchRow, SegmentedControl } from "./AppleUiPrimitives";
+import { IosSwitchRow, SegmentedControl, ConfirmSheet } from "./AppleUiPrimitives";
 
 export type ResellerTab = "overview" | "orders" | "settings" | "customers";
 
@@ -102,6 +107,7 @@ export function ResellerPortalClient({
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [rejectTargetOrder, setRejectTargetOrder] = useState<VpnOrder | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [confirmDeletePlanIdx, setConfirmDeletePlanIdx] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [testingBot, setTestingBot] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -1071,7 +1077,10 @@ export function ResellerPortalClient({
                   </div>
 
                   {reseller.retailPlans.map((plan, idx) => {
-                    const minWholesale = reseller.wholesalePrices[plan.id] ?? 0;
+                    const minWholesale = computePlanWholesale(
+                      plan,
+                      reseller.wholesalePrices
+                    );
                     return (
                       <div
                         key={plan.id}
@@ -1086,66 +1095,167 @@ export function ResellerPortalClient({
                               کف عمده: {formatToman(minWholesale)} تومان
                             </span>
                           </div>
-                          <IosSwitchRow
-                            label=""
-                            checked={plan.enabled}
-                            onChange={(nextEnabled) => {
-                              const next = reseller.retailPlans.map((p, i) =>
-                                i === idx ? { ...p, enabled: nextEnabled } : p
-                              );
-                              setReseller({ ...reseller, retailPlans: next });
-                            }}
-                          />
+                          <div className="flex items-center gap-2 shrink-0">
+                            <IosSwitchRow
+                              label=""
+                              checked={plan.enabled}
+                              onChange={(nextEnabled) => {
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx ? { ...p, enabled: nextEnabled } : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                            />
+                            {reseller.retailPlans.length > 1 && (
+                              <button
+                                type="button"
+                                aria-label={`حذف پلن ${plan.name}`}
+                                onClick={() => setConfirmDeletePlanIdx(idx)}
+                                className="h-7 w-7 rounded-full bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-red-300 active:scale-[0.95] transition-[transform,color] duration-150"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <label className="text-[10px] text-[#A1A1AA] block">نام پلن</label>
+                            <input
+                              type="text"
+                              aria-label={`نام پلن ${plan.name}`}
+                              value={plan.name}
+                              onChange={(e) => {
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx ? { ...p, name: e.target.value } : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                              placeholder="نام پلن…"
+                              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[10px] text-[#A1A1AA] block">قیمت ماهانه (تومان)</label>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              aria-label={`قیمت ماهانه ${plan.name}`}
+                              dir="ltr"
+                              value={plan.monthlyPrice}
+                              onChange={(e) => {
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx
+                                    ? { ...p, monthlyPrice: Number(e.target.value) || 0 }
+                                    : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                              placeholder="قیمت ماهانه…"
+                              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white tabular-nums"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[10px] text-[#A1A1AA] block">حجم (GB، ۰=بینهایت)</label>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              aria-label={`حجم عددی ${plan.name}`}
+                              dir="ltr"
+                              value={plan.dataLimitGB}
+                              onChange={(e) => {
+                                const gb = Math.max(0, Number(e.target.value) || 0);
+                                const autoLabel =
+                                  gb === 0 ? "بینهایت" : `${toPersianDigits(gb)} گیگابایت`;
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx
+                                    ? { ...p, dataLimitGB: gb, trafficLabel: autoLabel }
+                                    : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white tabular-nums"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[10px] text-[#A1A1AA] block">کاربر همزمان</label>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              aria-label={`تعداد کاربر ${plan.name}`}
+                              dir="ltr"
+                              value={plan.devices}
+                              onChange={(e) => {
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx
+                                    ? { ...p, devices: Math.max(1, Number(e.target.value) || 1) }
+                                    : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                              className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white tabular-nums"
+                            />
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
-                            aria-label={`نام پلن ${plan.name}`}
-                            value={plan.name}
+                            aria-label={`عنوان حجم ${plan.name}`}
+                            value={plan.trafficLabel}
                             onChange={(e) => {
                               const next = reseller.retailPlans.map((p, i) =>
-                                i === idx ? { ...p, name: e.target.value } : p
+                                i === idx ? { ...p, trafficLabel: e.target.value } : p
                               );
                               setReseller({ ...reseller, retailPlans: next });
                             }}
-                            placeholder="نام پلن…"
+                            placeholder="برچسب حجم (مثلاً ۲۰ گیگابایت)…"
                             className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
                           />
                           <input
-                            type="number"
-                            inputMode="numeric"
-                            aria-label={`قیمت ماهانه ${plan.name}`}
-                            dir="ltr"
-                            value={plan.monthlyPrice}
+                            type="text"
+                            aria-label={`توضیح کوتاه ${plan.name}`}
+                            value={plan.subtitle}
                             onChange={(e) => {
                               const next = reseller.retailPlans.map((p, i) =>
-                                i === idx
-                                  ? { ...p, monthlyPrice: Number(e.target.value) || 0 }
-                                  : p
+                                i === idx ? { ...p, subtitle: e.target.value } : p
                               );
                               setReseller({ ...reseller, retailPlans: next });
                             }}
-                            placeholder="قیمت ماهانه…"
-                            className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white tabular-nums"
+                            placeholder="توضیح کوتاه…"
+                            className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
                           />
                         </div>
-                        <input
-                          type="text"
-                          aria-label={`توضیح کوتاه ${plan.name}`}
-                          value={plan.subtitle}
-                          onChange={(e) => {
-                            const next = reseller.retailPlans.map((p, i) =>
-                              i === idx ? { ...p, subtitle: e.target.value } : p
-                            );
-                            setReseller({ ...reseller, retailPlans: next });
-                          }}
-                          placeholder="توضیح کوتاه…"
-                          className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
-                        />
                       </div>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newPlan: ManagedPlan = {
+                        id: `custom_${Date.now().toString(36)}`,
+                        name: "بسته ۲۰ گیگی",
+                        trafficLabel: "۲۰ گیگابایت",
+                        subtitle: "۱ کاربر همزمان • اقتصادی",
+                        devices: 1,
+                        monthlyPrice: 149000,
+                        popular: false,
+                        enabled: true,
+                        dataLimitGB: 20,
+                        features: ["تحویل آنی"],
+                      };
+                      setReseller({
+                        ...reseller,
+                        retailPlans: [...reseller.retailPlans, newPlan],
+                      });
+                    }}
+                    className="liquid-glass-btn liquid-glass-rim w-full py-3 text-xs font-extrabold text-white flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>افزودن پلن دلخواه (مثلاً ۲۰ گیگی)</span>
+                  </button>
                 </div>
 
                 {/* Live Mobile Preview — contrast-safe across Dark & Pearl themes */}
@@ -1321,6 +1431,30 @@ export function ResellerPortalClient({
           </div>
         )}
       </BottomSheet>
+
+      <ConfirmSheet
+        open={confirmDeletePlanIdx !== null}
+        onClose={() => setConfirmDeletePlanIdx(null)}
+        title="حذف پلن"
+        description={
+          confirmDeletePlanIdx !== null &&
+          reseller?.retailPlans[confirmDeletePlanIdx]
+            ? `آیا مطمئن هستید که پلن «${reseller.retailPlans[confirmDeletePlanIdx].name}» حذف شود؟`
+            : "آیا مطمئن هستید؟"
+        }
+        confirmLabel="بله، حذف شود"
+        onConfirm={() => {
+          if (confirmDeletePlanIdx !== null && reseller) {
+            setReseller({
+              ...reseller,
+              retailPlans: reseller.retailPlans.filter(
+                (_, i) => i !== confirmDeletePlanIdx
+              ),
+            });
+          }
+          setConfirmDeletePlanIdx(null);
+        }}
+      />
     </div>
   );
 }

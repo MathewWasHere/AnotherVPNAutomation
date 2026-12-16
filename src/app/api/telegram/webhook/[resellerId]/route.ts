@@ -7,6 +7,7 @@ import {
   getResellerById,
 } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
+import { notifySuperAdminResellerSale } from "@/lib/telegram";
 import { formatToman, toPersianDigits } from "@/lib/format";
 
 interface TelegramUpdate {
@@ -98,6 +99,7 @@ export async function POST(
 
       let pasarguardSubUrl: string | undefined;
       let pasarguardUsername: string | undefined;
+      let balanceAfter = reseller.walletBalance;
 
       if (action === "approve") {
         const wholesale = existing.wholesaleToman ?? 0;
@@ -115,6 +117,9 @@ export async function POST(
               show_alert: true,
             });
             return NextResponse.json({ ok: true });
+          }
+          if (typeof deduction.balanceAfter === "number") {
+            balanceAfter = deduction.balanceAfter;
           }
         }
 
@@ -153,6 +158,10 @@ export async function POST(
           text: "خطا در بروزرسانی سفارش",
         });
         return NextResponse.json({ ok: true });
+      }
+
+      if (action === "approve") {
+        await notifySuperAdminResellerSale(updated, reseller.brandName, balanceAfter);
       }
 
       await tgCall(token, "answerCallbackQuery", {
