@@ -1017,6 +1017,21 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 onCopied={() => showToast("شماره کارت کپی شد ✓")}
               />
 
+              {/* Clear Apple-style directional cue for the next step */}
+              <div className="flex items-center justify-between px-2 pt-0.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[10px] font-extrabold tabular-nums">
+                    {receipt ? "✓" : "۲"}
+                  </span>
+                  {receipt
+                    ? "فیش آماده است؛ دکمه سبز «ثبت و ارسال فیش» پایین را بزنید"
+                    : "قدم بعدی: بعد از واریز، عکس فیش را اینجا بفرستید"}
+                </span>
+                <span className="text-emerald-400/80 text-xs" aria-hidden="true">
+                  ↓
+                </span>
+              </div>
+
               <ReceiptUploader value={receipt} onChange={setReceipt} />
 
               <div aria-live="polite">
