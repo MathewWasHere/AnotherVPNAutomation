@@ -1017,47 +1017,6 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 onCopied={() => showToast("شماره کارت کپی شد ✓")}
               />
 
-              <div
-                style={cardRadiusStyle}
-                className="liquid-glass-bar liquid-glass-rim p-3 space-y-2"
-              >
-                <label
-                  htmlFor="checkout-customer-phone"
-                  className="block text-xs font-bold"
-                  style={{ color: surfaceText }}
-                >
-                  شناسه ورود دلخواه و پین (بدون نیاز به شماره موبایل):
-                </label>
-                <div className="grid grid-cols-5 gap-2">
-                  <input
-                    id="checkout-customer-phone"
-                    name="handle"
-                    type="text"
-                    autoComplete="username"
-                    spellCheck={false}
-                    dir="ltr"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="مثلاً ali99…"
-                    className="col-span-3 rounded-xl bg-black/70 border border-white/20 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-3 py-2.5 text-xs text-white text-center tracking-wider placeholder:text-[#A1A1AA]/50"
-                  />
-                  <input
-                    type="password"
-                    name="pin"
-                    inputMode="numeric"
-                    autoComplete="new-password"
-                    spellCheck={false}
-                    aria-label="پین ۴ رقمی دلخواه"
-                    dir="ltr"
-                    maxLength={4}
-                    value={customerPin}
-                    onChange={(e) => setCustomerPin(e.target.value.replace(/\D/g, ""))}
-                    placeholder="پین (پیش‌فرض ۱۲۳۴)…"
-                    className="col-span-2 rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 px-2.5 py-2.5 text-xs text-white text-center placeholder:text-[#A1A1AA]/50"
-                  />
-                </div>
-              </div>
-
               <ReceiptUploader value={receipt} onChange={setReceipt} />
 
               <div aria-live="polite">
