@@ -106,6 +106,28 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     reseller?.accentTheme ?? settings.themeConfig?.accentTheme ?? "mono"
   );
 
+  const glassAccentHex =
+    palette.primaryBg.toUpperCase() === "#FFFFFF" ||
+    palette.primaryBg.toUpperCase() === "#09090B"
+      ? "#10B981"
+      : palette.primaryBg;
+
+  const hexAlpha = (hex: string, alpha: number) => {
+    const clean = hex.replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return `rgba(16, 185, 129, ${alpha})`;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+
+  const tintedGlassStyle = {
+    background: `radial-gradient(120% 130% at 50% -15%, ${hexAlpha(glassAccentHex, 0.38)} 0%, ${hexAlpha(glassAccentHex, 0.16)} 58%, ${hexAlpha(glassAccentHex, 0.26)} 100%)`,
+    border: `1px solid ${hexAlpha(glassAccentHex, 0.58)}`,
+    boxShadow: `inset 0 1.5px 2px rgba(255, 255, 255, 0.38), inset 0 -1px 2px ${hexAlpha(glassAccentHex, 0.22)}, 0 8px 22px ${hexAlpha(glassAccentHex, 0.24)}`,
+    color: "#FFFFFF",
+  };
+
   const plansList = reseller ? reseller.retailPlans : settings.plans;
   const enabledPlans = plansList.filter((p) => p.enabled !== false);
   const defaultPlan =
@@ -808,7 +830,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                           }}
                           className="relative rounded-[16px] py-2.5 text-sm font-bold transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                           style={{
-                            color: active ? palette.primaryText : surfaceMuted,
+                            color: active ? "#FFFFFF" : surfaceMuted,
                           }}
                         >
                           {active && (
@@ -821,9 +843,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                               }
                               style={{
                                 borderRadius: "16px",
-                                backgroundColor: palette.primaryBg,
+                                ...tintedGlassStyle,
                               }}
-                              className="absolute inset-0 shadow-md pointer-events-none"
+                              className="absolute inset-0 pointer-events-none"
                             />
                           )}
                           <span className="relative z-10">{item.label}</span>
@@ -896,7 +918,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             onClick={() => setDuration(opt.months as DurationMonths)}
                             className="relative rounded-[14px] py-2 text-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                             style={{
-                              color: isSelected ? palette.primaryText : surfaceMuted,
+                              color: isSelected ? "#FFFFFF" : surfaceMuted,
                             }}
                           >
                             {isSelected && (
@@ -909,9 +931,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                 }
                                 style={{
                                   borderRadius: "14px",
-                                  backgroundColor: palette.primaryBg,
+                                  ...tintedGlassStyle,
                                 }}
-                                className="absolute inset-0 shadow-md pointer-events-none"
+                                className="absolute inset-0 pointer-events-none"
                               />
                             )}
                             <span className="relative z-10 text-xs font-extrabold">
@@ -1379,16 +1401,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 }}
                 style={
                   !(orderType === "renewal" && !selectedRenewalSub)
-                    ? {
-                        background: palette.primaryBg,
-                        color: palette.primaryText,
-                      }
+                    ? tintedGlassStyle
                     : undefined
                 }
                 className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold ${
                   orderType === "renewal" && !selectedRenewalSub
                     ? "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"
-                    : "liquid-cta-primary"
+                    : "liquid-glass-btn"
                 }`}
               >
                 <span>ادامه و پرداخت</span>
