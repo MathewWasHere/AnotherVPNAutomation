@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
@@ -87,8 +86,6 @@ export function HappGuideCard({
     HAPP_PLATFORMS.find((p) => p.id === detected) ?? HAPP_PLATFORMS[0];
   const otherPlatforms = HAPP_PLATFORMS.filter((p) => p.id !== primaryPlatform.id);
 
-  const happDeepLink = `happ://add/${subUrl}`;
-
   return (
     <section
       aria-label="راهنمای اتصال در برنامه Happ"
@@ -150,7 +147,7 @@ export function HappGuideCard({
         </div>
       </div>
 
-      {/* Step 2 & 3: 1-Tap Import or Copy + Connect */}
+      {/* Step 2 & 3: Copy + Paste in Happ + Connect */}
       <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 space-y-2.5">
         <div className="space-y-1.5 text-[11px] text-[#D4D4D8] leading-relaxed">
           <p className="flex items-start gap-2">
@@ -158,7 +155,7 @@ export function HappGuideCard({
               ۲
             </span>
             <span>
-              دکمه <strong className="text-white">«افزودن خودکار در Happ»</strong> را بزنید؛ یا لینک اشتراک را کپی کرده و داخل Happ با زدن <strong className="text-white">+</strong> گزینه <strong dir="ltr" className="text-white">Paste</strong> را انتخاب کنید.
+              لینک اشتراک را کپی کرده و داخل برنامه <strong className="text-white">Happ</strong> با زدن <strong className="text-white">+</strong> گزینه <strong dir="ltr" className="text-white">Paste</strong> را انتخاب کنید.
             </span>
           </p>
           <p className="flex items-start gap-2">
@@ -169,24 +166,14 @@ export function HappGuideCard({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <a
-            href={happDeepLink}
-            onClick={onCopyLink}
-            className="liquid-cta-primary py-2.5 px-3 text-[11px] font-extrabold flex items-center justify-center gap-1.5 text-center"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>افزودن خودکار در Happ</span>
-          </a>
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className="liquid-glass-btn liquid-glass-rim py-2.5 px-3 text-[11px] font-bold text-white flex items-center justify-center gap-1.5"
-          >
-            <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>کپی لینک برای Happ</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onCopyLink}
+          className="liquid-cta-primary w-full py-2.5 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5"
+        >
+          <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>کپی لینک برای Happ</span>
+        </button>
       </div>
     </section>
   );

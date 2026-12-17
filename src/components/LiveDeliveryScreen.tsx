@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   User,
   BellPlus,
+  QrCode,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
 import type { PublicAppSettings } from "@/lib/settings-store";
@@ -63,6 +64,7 @@ export function LiveDeliveryScreen({
   onStartNewOrder,
 }: LiveDeliveryScreenProps) {
   const [order, setOrder] = useState<VpnOrder>(initialOrder);
+  const [showQr, setShowQr] = useState(false);
   const confettiFiredRef = useRef(initialOrder.status === "approved");
 
   useEffect(() => {
@@ -140,8 +142,9 @@ export function LiveDeliveryScreen({
 
   return (
     <div className="space-y-4 pb-16">
-      {/* 3-Step Calming Progress */}
-      <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-5">
+      {/* 3-Step Calming Progress (hidden once subscription is delivered) */}
+      {!isApproved && (
+        <div className="liquid-glass-bar liquid-glass-rim p-5 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs text-[#A1A1AA]">کد پیگیری سفارش</p>
@@ -280,7 +283,8 @@ export function LiveDeliveryScreen({
             <span>ورود خودکار به «حساب من»</span>
           </Link>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Rejected Action */}
       {isRejected && (
@@ -365,21 +369,6 @@ export function LiveDeliveryScreen({
                 </span>
               </div>
 
-              <div className="flex flex-col items-center justify-center py-2">
-                <div className="rounded-2xl bg-white p-3.5 shadow-lg">
-                  <QRCodeSVG
-                    value={order.subscriptionUrl}
-                    size={156}
-                    level="M"
-                    bgColor="#FFFFFF"
-                    fgColor="#000000"
-                  />
-                </div>
-                <p className="mt-2.5 text-xs text-[#A1A1AA]">
-                  اسکن با دوربین داخل برنامه Happ
-                </p>
-              </div>
-
               <div
                 dir="ltr"
                 className="rounded-2xl bg-black/70 border border-white/15 px-3.5 py-3 text-xs text-white/80 font-mono truncate select-all"
@@ -398,6 +387,32 @@ export function LiveDeliveryScreen({
                   <Copy className="h-4 w-4" />
                   <span>کپی لینک اشتراک</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowQr((prev) => !prev)}
+                  className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-white/85"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  <span>{showQr ? "بستن QR Code" : "نمایش QR Code"}</span>
+                </button>
+
+                {showQr && (
+                  <div className="flex flex-col items-center justify-center py-2">
+                    <div className="rounded-2xl bg-white p-3.5 shadow-lg">
+                      <QRCodeSVG
+                        value={order.subscriptionUrl}
+                        size={156}
+                        level="M"
+                        bgColor="#FFFFFF"
+                        fgColor="#000000"
+                      />
+                    </div>
+                    <p className="mt-2 text-[11px] text-[#A1A1AA]">
+                      اسکن با دوربین داخل برنامه Happ
+                    </p>
+                  </div>
+                )}
 
                 <Link
                   href={`/sub/${order.id}`}

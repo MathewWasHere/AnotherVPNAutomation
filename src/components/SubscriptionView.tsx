@@ -8,6 +8,7 @@ import {
   Copy,
   Check,
   ShieldCheck,
+  QrCode,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
 import { toPersianDigits } from "@/lib/format";
@@ -17,6 +18,7 @@ import { HappGuideCard } from "./HappGuideCard";
 export function SubscriptionView({ order }: { order: VpnOrder }) {
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const subUrl = order.subscriptionUrl || "";
 
@@ -94,18 +96,6 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
 
           {subUrl ? (
             <>
-              <div className="flex flex-col items-center py-2">
-                <div className="rounded-2xl bg-white p-3.5 shadow-lg">
-                  <QRCodeSVG
-                    value={subUrl}
-                    size={164}
-                    level="M"
-                    bgColor="#FFFFFF"
-                    fgColor="#000000"
-                  />
-                </div>
-              </div>
-
               <div
                 dir="ltr"
                 className="rounded-2xl bg-black/70 border border-white/15 px-3.5 py-2.5 text-xs text-white/80 font-mono truncate select-all"
@@ -125,6 +115,29 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
                 )}
                 <span>{copied ? "کپی شد ✓" : "کپی لینک اتصال"}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setShowQr((prev) => !prev)}
+                className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-white/85"
+              >
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                <span>{showQr ? "بستن QR Code" : "نمایش QR Code"}</span>
+              </button>
+
+              {showQr && (
+                <div className="flex flex-col items-center py-2">
+                  <div className="rounded-2xl bg-white p-3.5 shadow-lg">
+                    <QRCodeSVG
+                      value={subUrl}
+                      size={164}
+                      level="M"
+                      bgColor="#FFFFFF"
+                      fgColor="#000000"
+                    />
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <p className="text-xs text-[#A1A1AA] text-center py-4 leading-relaxed">
