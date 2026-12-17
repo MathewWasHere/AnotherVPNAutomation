@@ -122,8 +122,8 @@
   corner-shape: squircle;
   background:
     radial-gradient(90% 140% at 50% -20%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.1) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25) contrast(1.06);
-  backdrop-filter: url(#lg-refract) brightness(1.08) contrast(1.08) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
   box-shadow:
     inset 2px 0 4px rgba(255, 135, 135, 0.09),
     inset -2px 0 4px rgba(135, 200, 255, 0.09),
@@ -132,7 +132,7 @@
     0 16px 42px rgba(0, 0, 0, 0.78);
 }
 
-/* Liquid Glass Bar / Card — Unified iOS 26 Squircle Corners */
+/* Liquid Glass Bar / Card — Unified iOS 26 Squircle Corners (60fps GPU-friendly) */
 .liquid-glass-bar {
   position: relative;
   overflow: hidden;
@@ -140,9 +140,8 @@
   border-radius: 26px;
   corner-shape: squircle;
   background:
-    radial-gradient(110% 90% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 58%, rgba(255, 255, 255, 0.065) 100%);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-  backdrop-filter: url(#lg-refract) brightness(1.06) contrast(1.06);
+    radial-gradient(110% 90% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 58%, rgba(255, 255, 255, 0.065) 100%),
+    rgba(12, 13, 17, 0.76);
   box-shadow:
     inset 1.5px 0 3px rgba(255, 135, 135, 0.07),
     inset -1.5px 0 3px rgba(135, 200, 255, 0.07),
@@ -189,7 +188,7 @@
   overscroll-behavior: contain;
 }
 
-/* Liquid Glass Button — iOS 26 Squircle */
+/* Liquid Glass Button — iOS 26 Squircle (60fps GPU-friendly) */
 .liquid-glass-btn {
   position: relative;
   overflow: hidden;
@@ -197,9 +196,8 @@
   border-radius: 18px;
   corner-shape: squircle;
   background:
-    radial-gradient(120% 130% at 50% -10%, rgba(255, 255, 255, 0.21) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.11) 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  backdrop-filter: url(#lg-refract) brightness(1.08) contrast(1.06);
+    radial-gradient(120% 130% at 50% -10%, rgba(255, 255, 255, 0.21) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.11) 100%),
+    rgba(20, 21, 26, 0.72);
   box-shadow:
     inset 1.5px 0 3px rgba(255, 135, 135, 0.09),
     inset -1.5px 0 3px rgba(135, 200, 255, 0.09),

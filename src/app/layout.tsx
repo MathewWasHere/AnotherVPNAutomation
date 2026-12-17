@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -67,7 +66,6 @@ export default function RootLayout({
         >
           پرش به محتوای اصلی
         </a>
-        <LiquidGlassFilters />
         <div
           id="main-content"
           className="mx-auto min-h-dvh w-full max-w-[460px] relative flex flex-col"
