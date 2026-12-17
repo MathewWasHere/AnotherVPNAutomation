@@ -85,17 +85,17 @@ export function ReceiptUploader({
                   <ImagePlus className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5 min-w-0">
-                  <p className="text-xs font-extrabold text-white truncate">
-                    مرحله دوم: ارسال عکس فیش واریزی
+                  <p className="text-xs font-extrabold text-white leading-snug">
+                    مرحله دوم: ارسال عکس فیش
                   </p>
                   <p
-                    className={`text-[11px] truncate transition-colors duration-200 ${
+                    className={`text-[11px] leading-snug transition-colors duration-200 ${
                       highlightNext ? "text-emerald-400 font-semibold" : "text-[#A1A1AA]"
                     }`}
                   >
                     {highlightNext
-                      ? "شماره کارت کپی شد؛ حالا عکس فیش را انتخاب کنید"
-                      : "پس از کارت به کارت، عکس فیش را انتخاب کنید"}
+                      ? "کپی شد؛ حالا عکس فیش را انتخاب کنید"
+                      : "پس از واریز، عکس فیش را انتخاب کنید"}
                   </p>
                 </div>
               </div>
