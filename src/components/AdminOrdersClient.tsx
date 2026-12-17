@@ -101,22 +101,24 @@ export function AdminOrdersClient() {
     }
   }, []);
 
-  const fetchAll = useCallback(async (silent = false) => {
+  const fetchAll = useCallback(async (silent = false, includeSettings = true) => {
     if (!adminPassword) return;
     if (!silent) setLoading(true);
     try {
-      const [ordRes, setRes] = await Promise.all([
-        fetch("/api/orders", {
-          cache: "no-store",
-          headers: { "x-admin-password": adminPassword },
-        }),
-        fetch("/api/settings", { cache: "no-store" }),
-      ]);
+      const ordPromise = fetch("/api/orders", {
+        cache: "no-store",
+        headers: { "x-admin-password": adminPassword },
+      });
+      const setPromise = includeSettings
+        ? fetch("/api/settings", { cache: "no-store" })
+        : Promise.resolve(null);
+
+      const [ordRes, setRes] = await Promise.all([ordPromise, setPromise]);
       if (ordRes.ok) {
         const d = (await ordRes.json()) as { orders?: VpnOrder[] };
         if (d.orders) setOrders(d.orders);
       }
-      if (setRes.ok) {
+      if (setRes && setRes.ok) {
         const s = (await setRes.json()) as { settings?: PublicAppSettings };
         if (s.settings) setSettings(s.settings);
       }
@@ -127,10 +129,17 @@ export function AdminOrdersClient() {
 
   useEffect(() => {
     if (!adminPassword) return;
-    fetchAll(false);
-    const interval = setInterval(() => fetchAll(true), 6000);
-    return () => clearInterval(interval);
+    fetchAll(false, true);
   }, [adminPassword, fetchAll]);
+
+  useEffect(() => {
+    if (!adminPassword || mainTab !== "orders") return;
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      fetchAll(true, false);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [adminPassword, mainTab, fetchAll]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1274,6 +1283,56 @@ export function AdminOrdersClient() {
                               ریست
                             </button>
                           )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <span className="text-[11px] text-[#A1A1AA] block">سبک گوشه‌ها</span>
+                          <div className="grid grid-cols-2 gap-1">
+                            {(
+                              [
+                                { id: "squircle", label: "iOS 26" },
+                                { id: "soft", label: "کلاسیک" },
+                              ] as const
+                            ).map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => patchTheme({ cornerStyle: c.id })}
+                                className={`rounded-xl py-1.5 text-[11px] font-bold border ${
+                                  cfg.cornerStyle === c.id
+                                    ? "border-white bg-white/15 text-white"
+                                    : "border-white/10 text-[#A1A1AA]"
+                                }`}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[11px] text-[#A1A1AA] block">شدت شیشه</span>
+                          <div className="grid grid-cols-2 gap-1">
+                            {(
+                              [
+                                { id: "crystal", label: "کریستالی" },
+                                { id: "frosted", label: "مات" },
+                              ] as const
+                            ).map((g) => (
+                              <button
+                                key={g.id}
+                                type="button"
+                                onClick={() => patchTheme({ glassStyle: g.id })}
+                                className={`rounded-xl py-1.5 text-[11px] font-bold border ${
+                                  cfg.glassStyle === g.id
+                                    ? "border-white bg-white/15 text-white"
+                                    : "border-white/10 text-[#A1A1AA]"
+                                }`}
+                              >
+                                {g.label}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </div>

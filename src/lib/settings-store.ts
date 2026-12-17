@@ -181,6 +181,15 @@ export async function saveSettings(
     integrations: patch.integrations
       ? { ...current.integrations, ...patch.integrations }
       : current.integrations,
+    themeConfig: patch.themeConfig
+      ? { ...(current.themeConfig ?? {
+          surfaceMode: "obsidian",
+          accentTheme: "mono",
+          customAccentHex: "",
+          glassStyle: "crystal",
+          cornerStyle: "squircle",
+        }), ...patch.themeConfig }
+      : current.themeConfig,
     plans: Array.isArray(patch.plans) ? patch.plans : current.plans,
     durations: Array.isArray(patch.durations) ? patch.durations : current.durations,
     adminPassword:

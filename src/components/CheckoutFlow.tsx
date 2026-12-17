@@ -588,7 +588,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       <Toast message={toastMsg} />
 
       {/* Dynamic Theme Backdrop Glow */}
-      {(reseller || (settings.themeConfig && settings.themeConfig.accentTheme !== "mono")) && (
+      {(reseller ||
+        (settings.themeConfig &&
+          (settings.themeConfig.accentTheme !== "mono" ||
+            Boolean(settings.themeConfig.customAccentHex)))) && (
         <div
           className="fixed inset-x-0 top-0 h-80 pointer-events-none z-0"
           style={{
@@ -602,7 +605,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         <div
           className="liquid-glass-island liquid-glass-rim px-3 py-2 flex items-center justify-between gap-2"
           style={
-            reseller && palette.surface.isLight
+            palette.surface.isLight
               ? { background: "rgba(255,255,255,0.82)", color: "#09090B" }
               : undefined
           }
@@ -639,7 +642,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 width={72}
                 height={24}
                 fetchPriority="high"
-                className="h-6 w-auto object-contain select-none"
+                className={`h-6 w-auto object-contain select-none ${
+                  palette.surface.isLight ? "brightness-0" : ""
+                }`}
               />
             )}
           </button>
