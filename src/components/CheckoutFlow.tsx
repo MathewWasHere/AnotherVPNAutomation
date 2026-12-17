@@ -30,28 +30,12 @@ import { CompressedImageResult } from "@/lib/image-compress";
 import type { OrderType, VpnOrder } from "@/lib/orders-store";
 import { Toast } from "./Toast";
 import { BottomSheet } from "./BottomSheet";
+import { BankCard } from "./BankCard";
+import { ReceiptUploader } from "./ReceiptUploader";
 
 const QRCodeSVG = dynamic(
   () => import("qrcode.react").then((m) => m.QRCodeSVG),
   { ssr: false }
-);
-const BankCard = dynamic(
-  () => import("./BankCard").then((m) => m.BankCard),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-[190px] w-full rounded-[26px] skeleton-shimmer" />
-    ),
-  }
-);
-const ReceiptUploader = dynamic(
-  () => import("./ReceiptUploader").then((m) => m.ReceiptUploader),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-[116px] w-full rounded-[26px] skeleton-shimmer" />
-    ),
-  }
 );
 const LiveDeliveryScreen = dynamic(
   () => import("./LiveDeliveryScreen").then((m) => m.LiveDeliveryScreen),
@@ -565,6 +549,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      import("./LiveDeliveryScreen").catch(() => {});
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
@@ -904,13 +895,18 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           palette.layoutTemplate === "compact" ? "pt-2" : "pt-3"
         }`}
       >
-        <AnimatePresence initial={false}>
+        <AnimatePresence mode="wait" initial={false}>
           {step === 1 && (
             <motion.div
               key="step-1"
               initial={false}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.12, ease: [0.23, 1, 0.32, 1] }}
+              animate={{ opacity: 1, transform: "translateX(0px)" }}
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translateX(10px)" }
+              }
+              transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
               className={
                 palette.layoutTemplate === "compact" ? "space-y-2" : "space-y-3"
               }
