@@ -13,6 +13,8 @@ import {
   Eye,
   Copy,
   Trash2,
+  RotateCcw,
+  Search,
 } from "lucide-react";
 import { formatToman, toPersianDigits } from "@/lib/format";
 import { DEFAULT_WHOLESALE_PRICES } from "@/lib/plans";
@@ -64,6 +66,10 @@ export function AdminResellersClient() {
   const [togglingSuspend, setTogglingSuspend] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminResellerRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [resetHistoryTarget, setResetHistoryTarget] = useState<AdminResellerRow | null>(null);
+  const [resettingHistory, setResettingHistory] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended">("all");
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -105,6 +111,45 @@ export function AdminResellersClient() {
       setDeleting(false);
     }
   };
+
+  const handleResetResellerHistory = async (r: AdminResellerRow) => {
+    if (!adminPassword || resettingHistory) return;
+    setResettingHistory(true);
+    try {
+      const res = await fetch(
+        `/api/orders?resellerId=${encodeURIComponent(r.id)}`,
+        {
+          method: "DELETE",
+          headers: { "x-admin-password": adminPassword },
+        }
+      );
+      if (!res.ok) {
+        showToast("خطا در ریست تاریخچه نماینده");
+        return;
+      }
+      setResetHistoryTarget(null);
+      showToast(`تاریخچه سفارش‌ها و تراکنش‌های «${r.brandName}» ریست شد`);
+      await loadResellers(adminPassword);
+    } finally {
+      setResettingHistory(false);
+    }
+  };
+
+  const filteredResellers = resellers.filter((r) => {
+    if (statusFilter === "active" && !r.isActive) return false;
+    if (statusFilter === "suspended" && r.isActive) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.brandName.toLowerCase().includes(q) ||
+      r.slug.toLowerCase().includes(q) ||
+      r.username.toLowerCase().includes(q)
+    );
+  });
+
+  const totalRetailAll = resellers.reduce((s, r) => s + r.stats.totalRetail, 0);
+  const totalWholesaleAll = resellers.reduce((s, r) => s + r.stats.totalWholesale, 0);
+  const totalWalletAll = resellers.reduce((s, r) => s + r.walletBalance, 0);
 
   useEffect(() => {
     setAdminPassword(sessionStorage.getItem("anotherthing_admin_pw"));
@@ -285,7 +330,78 @@ export function AdminResellersClient() {
         </div>
       </header>
 
-      <main className="flex-1 px-4 pt-5 pb-20 space-y-3.5">
+      <main className="flex-1 px-4 pt-4 pb-20 space-y-3.5">
+        {!loading && resellers.length > 0 && (
+          <div className="space-y-2.5">
+            {/* Summary KPI Strip */}
+            <div className="liquid-glass-bar liquid-glass-rim grid grid-cols-3 divide-x divide-x-reverse divide-white/[0.08] py-3 text-center">
+              <div className="px-1">
+                <p className="text-[10px] text-[#A1A1AA]">نمایندگان</p>
+                <p className="text-sm font-extrabold text-white tabular-nums mt-0.5">
+                  {toPersianDigits(resellers.length)}
+                </p>
+              </div>
+              <div className="px-1">
+                <p className="text-[10px] text-[#A1A1AA]">سهم عمده کل</p>
+                <p className="text-xs font-extrabold text-emerald-400 tabular-nums mt-1 truncate">
+                  {formatToman(totalWholesaleAll)}
+                </p>
+              </div>
+              <div className="px-1">
+                <p className="text-[10px] text-[#A1A1AA]">جمع کیف پول</p>
+                <p className="text-xs font-extrabold text-white tabular-nums mt-1 truncate">
+                  {formatToman(totalWalletAll)}
+                </p>
+              </div>
+            </div>
+
+            {/* Search & Status Filter */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search
+                  className="h-3.5 w-3.5 text-[#A1A1AA] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="جستجوی نماینده، اسلاگ یا یوزرنیم…"
+                  className="w-full rounded-2xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none pr-8 pl-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {(
+                  [
+                    { id: "all", label: "همه" },
+                    { id: "active", label: "فعال" },
+                    { id: "suspended", label: "مسدود" },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setStatusFilter(f.id)}
+                    className={`rounded-xl px-2.5 py-2 text-[11px] font-bold border transition-colors ${
+                      statusFilter === f.id
+                        ? "border-white bg-white/15 text-white"
+                        : "border-white/10 text-[#A1A1AA]"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {totalRetailAll > 0 && (
+              <p className="text-[10px] text-[#A1A1AA] px-1 tabular-nums">
+                مجموع فروش خرد همه نمایندگان: {formatToman(totalRetailAll)} تومان
+              </p>
+            )}
+          </div>
+        )}
+
         {loading ? (
           <div className="space-y-3.5">
             {[0, 1].map((idx) => (
@@ -302,12 +418,14 @@ export function AdminResellersClient() {
               </div>
             ))}
           </div>
-        ) : resellers.length === 0 ? (
+        ) : filteredResellers.length === 0 ? (
           <div className="liquid-glass-bar liquid-glass-rim p-8 text-center text-xs text-[#A1A1AA]">
-            هنوز نماینده‌ای ثبت نشده است.
+            {resellers.length === 0
+              ? "هنوز نماینده‌ای ثبت نشده است."
+              : "نماینده‌ای با این فیلتر یافت نشد."}
           </div>
         ) : (
-          resellers.map((r) => (
+          filteredResellers.map((r) => (
             <div
               key={r.id}
               className="liquid-glass-bar liquid-glass-rim p-4 space-y-3"
@@ -418,8 +536,8 @@ export function AdminResellersClient() {
                 </button>
               </div>
 
-              {/* Copy Panel Link, Storefront Link & Delete Reseller */}
-              <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-white/[0.06]">
+              {/* Copy Panel Link, Storefront Link, Reset History & Delete Reseller */}
+              <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => {
@@ -448,19 +566,44 @@ export function AdminResellersClient() {
                   <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">کپی فروشگاه</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setResetHistoryTarget(r)}
+                  className="liquid-glass-btn liquid-glass-rim py-2 px-2 text-[11px] font-bold text-amber-300 flex items-center justify-center gap-1"
+                >
+                  <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>ریست تاریخچه</span>
+                </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(r)}
                     className="liquid-glass-btn liquid-glass-rim !bg-red-600/15 border border-red-500/35 text-red-300 py-2 px-2 text-[11px] font-bold flex items-center justify-center gap-1 hover:!bg-red-600/25"
                   >
                   <Trash2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>حذف</span>
+                  <span>حذف نماینده</span>
                 </button>
               </div>
             </div>
           ))
         )}
       </main>
+
+      {/* Reset Reseller History Confirmation Sheet */}
+      <ConfirmSheet
+        open={Boolean(resetHistoryTarget)}
+        onClose={() => setResetHistoryTarget(null)}
+        loading={resettingHistory}
+        title={
+          resetHistoryTarget
+            ? `ریست تاریخچه ${resetHistoryTarget.brandName}`
+            : "ریست تاریخچه نماینده"
+        }
+        description="تمام سفارش‌ها و تراکنش‌های کیف پول این نماینده پاک می‌شوند (خود نماینده و موجودی فعلی کیف پول دست‌نخورده باقی می‌مانند)."
+        confirmLabel="بله، تاریخچه ریست شود"
+        onConfirm={() => {
+          if (resetHistoryTarget) handleResetResellerHistory(resetHistoryTarget);
+        }}
+      />
 
       {/* Delete Reseller Confirmation Sheet */}
       <ConfirmSheet

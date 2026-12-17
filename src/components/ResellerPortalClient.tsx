@@ -752,7 +752,7 @@ export function ResellerPortalClient({
                           }`}
                         >
                           <span>
-                            {order.status === "approved" ? "تایید شده ✓" : "رد شده ✕"}
+                            {order.status === "approved" ? "تایید شده" : "رد شده"}
                           </span>
                           <span>{formatRelativeTimeFa(order.updatedAt)}</span>
                         </div>

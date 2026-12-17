@@ -301,3 +301,17 @@ export async function updateOrderStatus(
   await writeOrders(nextOrders);
   return updatedOrder;
 }
+
+export async function clearOrderHistory(
+  resellerId: string | null = null
+): Promise<number> {
+  const orders = await readOrders();
+  const kept = orders.filter((o) =>
+    resellerId === null
+      ? o.resellerId !== null && o.resellerId !== undefined
+      : o.resellerId !== resellerId
+  );
+  const removedCount = orders.length - kept.length;
+  await writeOrders(kept);
+  return removedCount;
+}

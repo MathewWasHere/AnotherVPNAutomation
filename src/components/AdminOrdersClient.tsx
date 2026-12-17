@@ -85,7 +85,29 @@ export function AdminOrdersClient() {
   const [rejectReasonMap, setRejectReasonMap] = useState<Record<string, string>>({});
   const [showRejectFor, setShowRejectFor] = useState<string | null>(null);
   const [confirmDeletePlanIdx, setConfirmDeletePlanIdx] = useState<number | null>(null);
+  const [showResetHistoryConfirm, setShowResetHistoryConfirm] = useState(false);
+  const [resettingHistory, setResettingHistory] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const handleResetHistory = async () => {
+    if (!adminPassword || resettingHistory) return;
+    setResettingHistory(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "DELETE",
+        headers: { "x-admin-password": adminPassword },
+      });
+      if (!res.ok) {
+        showToast("خطا در پاک‌سازی تاریخچه سفارش‌ها");
+        return;
+      }
+      setOrders([]);
+      setShowResetHistoryConfirm(false);
+      showToast("تاریخچه سفارش‌ها با موفقیت پاک شد");
+    } finally {
+      setResettingHistory(false);
+    }
+  };
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -481,29 +503,45 @@ export function AdminOrdersClient() {
       <main className="flex-1 px-4 pt-2 pb-32 space-y-4">
         {mainTab === "orders" && (
           <>
-            {/* Order Status Segmented Filter */}
-            <SegmentedControl
-              layoutId="admin-order-filter"
-              ariaLabel="فیلتر وضعیت سفارش"
-              value={filter}
-              onChange={setFilter}
-              activeBg="rgba(255,255,255,0.16)"
-              activeText="#FFFFFF"
-              options={[
-                {
-                  id: "pending",
-                  label: `در انتظار (${toPersianDigits(pendingCount)})`,
-                },
-                {
-                  id: "approved",
-                  label: `تایید شده (${toPersianDigits(approvedOrders.length)})`,
-                },
-                {
-                  id: "all",
-                  label: `همه (${toPersianDigits(orders.length)})`,
-                },
-              ]}
-            />
+            {/* Order Status Segmented Filter + Super Admin History Reset */}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <SegmentedControl
+                  layoutId="admin-order-filter"
+                  ariaLabel="فیلتر وضعیت سفارش"
+                  value={filter}
+                  onChange={setFilter}
+                  activeBg="rgba(255,255,255,0.16)"
+                  activeText="#FFFFFF"
+                  options={[
+                    {
+                      id: "pending",
+                      label: `در انتظار (${toPersianDigits(pendingCount)})`,
+                    },
+                    {
+                      id: "approved",
+                      label: `تایید شده (${toPersianDigits(approvedOrders.length)})`,
+                    },
+                    {
+                      id: "all",
+                      label: `همه (${toPersianDigits(orders.length)})`,
+                    },
+                  ]}
+                />
+              </div>
+              {orders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowResetHistoryConfirm(true)}
+                  aria-label="ریست تاریخچه سفارش‌ها"
+                  title="ریست تاریخچه سفارش‌ها"
+                  className="liquid-glass-btn liquid-glass-rim !bg-red-600/15 border border-red-500/35 text-red-300 h-10 px-3 shrink-0 inline-flex items-center gap-1.5 text-[11px] font-bold hover:!bg-red-600/25"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">ریست تاریخچه</span>
+                </button>
+              )}
+            </div>
 
             {loading ? (
               <>
@@ -559,11 +597,11 @@ export function AdminOrdersClient() {
                           loading="lazy"
                           className="h-full w-full object-contain"
                         />
-                        <span className="liquid-glass-btn liquid-glass-rim absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white">
-                          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="liquid-glass-btn liquid-glass-rim !bg-black/80 backdrop-blur-md absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-white shadow-lg">
+                          <Maximize2 className="h-3 w-3" aria-hidden="true" />
                           <span>بزرگنمایی</span>
                         </span>
-                        <span className="liquid-glass-btn liquid-glass-rim absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium text-[#A1A1AA] tabular-nums">
+                        <span className="liquid-glass-btn liquid-glass-rim !bg-black/80 backdrop-blur-md absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium text-[#A1A1AA] tabular-nums shadow-lg">
                           <Clock className="h-3 w-3" aria-hidden="true" />
                           {formatRelativeTimeFa(order.createdAt)}
                         </span>
@@ -623,7 +661,7 @@ export function AdminOrdersClient() {
                             ) : phase === "success" ? (
                               <>
                                 <Check className="h-5 w-5 stroke-[3]" aria-hidden="true" />
-                                <span>تایید شد ✓</span>
+                                <span>تایید شد</span>
                               </>
                             ) : (
                               <>
@@ -653,8 +691,8 @@ export function AdminOrdersClient() {
                         >
                           <span>
                             {order.status === "approved"
-                              ? "تایید شده ✓"
-                              : "رد شده ✕"}
+                              ? "تایید شده"
+                              : "رد شده"}
                           </span>
                           {order.subscriptionUrl && (
                             <Link
@@ -1395,6 +1433,16 @@ export function AdminOrdersClient() {
       )}
 
       {/* Reject Reason iOS Bottom Sheet */}
+      <ConfirmSheet
+        open={showResetHistoryConfirm}
+        onClose={() => setShowResetHistoryConfirm(false)}
+        loading={resettingHistory}
+        title="پاک‌سازی تاریخچه سفارش‌ها"
+        description="تمام سفارش‌های ثبت‌شده در فروشگاه اصلی به‌صورت کامل پاک می‌شوند. این عملیات فقط برای سوپر ادمین است و قابل بازگشت نیست."
+        confirmLabel="بله، کل تاریخچه پاک شود"
+        onConfirm={handleResetHistory}
+      />
+
       <BottomSheet
         open={Boolean(showRejectFor)}
         onClose={() => setShowRejectFor(null)}

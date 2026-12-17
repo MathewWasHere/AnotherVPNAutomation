@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOrder, listOrders } from "@/lib/orders-store";
+import { clearOrderHistory, createOrder, listOrders } from "@/lib/orders-store";
 import { notifyAdminNewOrder } from "@/lib/telegram";
 import {
   checkRateLimit,
@@ -11,6 +11,7 @@ import {
   type ResellerTokenPayload,
 } from "@/lib/auth";
 import {
+  clearResellerWalletHistory,
   getResellerById,
   upsertCustomerOnOrder,
 } from "@/lib/platform-store";
@@ -49,6 +50,31 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 401 });
+}
+
+export async function DELETE(req: NextRequest) {
+  const settings = await getSettings();
+  const adminPassHeader = (req.headers.get("x-admin-password") || "").trim();
+  const isSuperAdmin =
+    Boolean(adminPassHeader) &&
+    timingSafeEqualStr(adminPassHeader, settings.adminPassword);
+
+  if (!isSuperAdmin) {
+    return NextResponse.json(
+      { error: "فقط سوپر ادمین مجاز به ریست تاریخچه است." },
+      { status: 401 }
+    );
+  }
+
+  const resellerIdParam = req.nextUrl.searchParams.get("resellerId");
+  const targetResellerId = resellerIdParam ? resellerIdParam.trim() : null;
+  const removedOrders = await clearOrderHistory(targetResellerId);
+  let removedTx = 0;
+  if (targetResellerId) {
+    removedTx = await clearResellerWalletHistory(targetResellerId);
+  }
+
+  return NextResponse.json({ ok: true, removedOrders, removedTx });
 }
 
 export async function POST(req: NextRequest) {

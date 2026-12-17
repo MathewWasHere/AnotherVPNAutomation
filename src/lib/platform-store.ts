@@ -525,3 +525,14 @@ export async function deleteReseller(id: string): Promise<boolean> {
   await writePlatform(db);
   return true;
 }
+
+export async function clearResellerWalletHistory(
+  resellerId: string
+): Promise<number> {
+  const db = await readPlatform();
+  const nextTx = db.walletTransactions.filter((t) => t.resellerId !== resellerId);
+  const removed = db.walletTransactions.length - nextTx.length;
+  db.walletTransactions = nextTx;
+  await writePlatform(db);
+  return removed;
+}
