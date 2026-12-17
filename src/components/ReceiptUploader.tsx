@@ -8,9 +8,14 @@ import { toPersianDigits } from "@/lib/format";
 interface ReceiptUploaderProps {
   value: CompressedImageResult | null;
   onChange: (result: CompressedImageResult | null) => void;
+  highlightNext?: boolean;
 }
 
-export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
+export function ReceiptUploader({
+  value,
+  onChange,
+  highlightNext = false,
+}: ReceiptUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [compressing, setCompressing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,11 +56,15 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
           type="button"
           onClick={triggerPicker}
           disabled={compressing}
-          className="liquid-glass-bar liquid-glass-rim w-full min-h-[84px] border border-dashed border-emerald-500/40 active:scale-[0.97] transition-[transform,border-color] duration-150 flex items-center justify-center gap-3 px-4 py-3 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          className={`liquid-glass-bar liquid-glass-rim w-full min-h-[82px] border border-dashed active:scale-[0.97] transition-[transform,border-color,box-shadow] duration-200 flex items-center justify-between gap-3 px-4 py-3 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+            highlightNext
+              ? "border-emerald-400/75 shadow-[0_0_24px_rgba(16,185,129,0.16)]"
+              : "border-white/20 hover:border-emerald-500/45"
+          }`}
         >
           {compressing ? (
-            <>
-              <Loader2 className="h-6 w-6 text-emerald-400 animate-spin shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-3 w-full justify-center">
+              <Loader2 className="h-5 w-5 text-emerald-400 animate-spin shrink-0" aria-hidden="true" />
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-white">
                   در حال آماده‌سازی تصویر…
@@ -64,20 +73,41 @@ export function ReceiptUploader({ value, onChange }: ReceiptUploaderProps) {
                   چند لحظه صبر کنید
                 </p>
               </div>
-            </>
+            </div>
           ) : (
             <>
-              <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-emerald-400">
-                <ImagePlus className="h-5 w-5" aria-hidden="true" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center transition-colors duration-200 ${
+                    highlightNext ? "text-emerald-400" : "text-white/90"
+                  }`}
+                >
+                  <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-xs font-extrabold text-white truncate">
+                    مرحله دوم: ارسال عکس فیش واریزی
+                  </p>
+                  <p
+                    className={`text-[11px] truncate transition-colors duration-200 ${
+                      highlightNext ? "text-emerald-400 font-semibold" : "text-[#A1A1AA]"
+                    }`}
+                  >
+                    {highlightNext
+                      ? "شماره کارت کپی شد؛ حالا عکس فیش را انتخاب کنید"
+                      : "پس از کارت به کارت، عکس فیش را انتخاب کنید"}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-0.5 min-w-0">
-                <p className="text-xs font-extrabold text-white">
-                  مرحله آخر: انتخاب عکس فیش از گالری
-                </p>
-                <p className="text-[11px] text-emerald-300/85">
-                  عکس فیش را انتخاب کنید تا دکمه ارسال فعال شود
-                </p>
-              </div>
+              <span
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-colors duration-200 ${
+                  highlightNext
+                    ? "bg-emerald-500 text-black"
+                    : "bg-white/10 text-white"
+                }`}
+              >
+                انتخاب فیش
+              </span>
             </>
           )}
         </button>

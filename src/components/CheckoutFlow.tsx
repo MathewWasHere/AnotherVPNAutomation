@@ -107,6 +107,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     enabledPlans.find((p) => p.popular) ?? enabledPlans[0] ?? plansList[0];
 
   const [step, setStep] = useState<Step>(1);
+  const [cardCopied, setCardCopied] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState<string>(
     defaultPlan?.id ?? "pro-unlimited"
   );
@@ -1098,25 +1099,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 rawNumber={bankCard.rawNumber}
                 bankName={bankCard.bankName}
                 holderName={bankCard.holderName}
-                onCopied={() => showToast("شماره کارت کپی شد ✓")}
+                onCopied={() => {
+                  setCardCopied(true);
+                  showToast("شماره کارت کپی شد ✓ • حالا عکس فیش را پایین بفرستید");
+                }}
               />
 
-              {/* Clear Apple-style directional cue for the next step */}
-              <div className="flex items-center justify-between px-2 pt-0.5 text-[11px] font-semibold">
-                <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[10px] font-extrabold tabular-nums">
-                    {receipt ? "✓" : "۲"}
-                  </span>
-                  {receipt
-                    ? "فیش آماده است؛ دکمه سبز «ثبت و ارسال فیش» پایین را بزنید"
-                    : "قدم بعدی: بعد از واریز، عکس فیش را اینجا بفرستید"}
-                </span>
-                <span className="text-emerald-400/80 text-xs" aria-hidden="true">
-                  ↓
-                </span>
-              </div>
-
-              <ReceiptUploader value={receipt} onChange={setReceipt} />
+              <ReceiptUploader
+                value={receipt}
+                onChange={setReceipt}
+                highlightNext={cardCopied}
+              />
 
               <div aria-live="polite">
                 {submitError && (
