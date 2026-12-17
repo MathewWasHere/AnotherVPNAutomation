@@ -110,6 +110,7 @@ export function ResellerPortalClient({
   const [rejectTargetOrder, setRejectTargetOrder] = useState<VpnOrder | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [confirmDeletePlanIdx, setConfirmDeletePlanIdx] = useState<number | null>(null);
+  const [settingsSection, setSettingsSection] = useState<"brand" | "plans" | "payment">("brand");
   const [saving, setSaving] = useState(false);
   const [testingBot, setTestingBot] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -505,6 +506,70 @@ export function ResellerPortalClient({
                   </div>
                 </div>
 
+                {/* Quick Actions & Storefront Link (simplifies daily workflow) */}
+                <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-white">
+                        لینک فروشگاه اختصاصی شما
+                      </p>
+                      <p dir="ltr" className="text-[11px] text-[#A1A1AA] text-right truncate mt-0.5">
+                        /s/{reseller.slug}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url =
+                          typeof window !== "undefined"
+                            ? `${window.location.origin}/s/${reseller.slug}`
+                            : `/s/${reseller.slug}`;
+                        navigator.clipboard?.writeText(url);
+                        showToast("لینک فروشگاه کپی شد ✓");
+                      }}
+                      style={{
+                        background: previewTheme.primaryBg,
+                        color: previewTheme.primaryText,
+                      }}
+                      className="liquid-cta-primary shrink-0 px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5"
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>کپی لینک</span>
+                    </button>
+                  </div>
+
+                  {kpis.pendingOrdersCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTab("orders");
+                        router.push("/reseller/orders");
+                      }}
+                      className="w-full rounded-2xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-extrabold text-emerald-300 flex items-center justify-between"
+                    >
+                      <span>
+                        {toPersianDigits(kpis.pendingOrdersCount)} سفارش منتظر تایید شماست
+                      </span>
+                      <span>مشاهده و تایید ←</span>
+                    </button>
+                  )}
+
+                  {(!reseller.cardNumber || !reseller.telegramBotToken) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsSection("payment");
+                        setTab("settings");
+                        router.push("/reseller/settings");
+                      }}
+                      className="w-full rounded-2xl bg-amber-500/10 border border-amber-400/30 px-3.5 py-2 text-[11px] font-bold text-amber-300 flex items-center justify-between"
+                    >
+                      <span>تنظیم شماره کارت و ربات تلگرام تکمیل نشده</span>
+                      <span>تنظیم سریع ←</span>
+                    </button>
+                  )}
+                </div>
+
                 {/* Recent Wallet Transactions — Apple Grouped List */}
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <div className="flex items-center justify-between">
@@ -736,7 +801,23 @@ export function ResellerPortalClient({
 
             {tab === "settings" && (
               <div className="space-y-4">
+                <SegmentedControl
+                  layoutId="reseller-settings-subtab"
+                  ariaLabel="بخش‌های تنظیمات"
+                  value={settingsSection}
+                  onChange={setSettingsSection}
+                  activeBg={previewTheme.primaryBg}
+                  activeText={previewTheme.primaryText}
+                  inactiveText={previewTheme.surface.textSecondary}
+                  options={[
+                    { id: "brand", label: "برند و ظاهر" },
+                    { id: "plans", label: "پلن‌ها و قیمت" },
+                    { id: "payment", label: "کارت و ربات" },
+                  ]}
+                />
+
                 {/* Brand, Logo & Color Palette */}
+                {settingsSection === "brand" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3.5">
                   <h2 className="text-sm font-extrabold text-white">
                     برند، لوگو و پالت رنگی اختصاصی
@@ -1026,8 +1107,10 @@ export function ResellerPortalClient({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Bank Card & Support Links (Telegram & Bale) */}
+                {settingsSection === "payment" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <h2 className="text-sm font-extrabold text-white">
                     کارت بانکی و لینک‌های پشتیبانی
@@ -1098,8 +1181,10 @@ export function ResellerPortalClient({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Reseller's Own Telegram Bot for Instant Order Approvals */}
+                {settingsSection === "payment" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-extrabold text-white">
@@ -1151,8 +1236,10 @@ export function ResellerPortalClient({
                     </button>
                   </div>
                 </div>
+                )}
 
                 {/* Retail Plans Editor + Trial Toggle */}
+                {settingsSection === "plans" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <h2 className="text-sm font-extrabold text-white">
                     پلن‌ها و قیمت فروش شما
@@ -1184,8 +1271,11 @@ export function ResellerPortalClient({
                             <span className="text-xs font-extrabold text-white truncate block">
                               {plan.name}
                             </span>
-                            <span className="text-[10px] text-[#A1A1AA] tabular-nums">
-                              کف عمده: {formatToman(minWholesale)} تومان
+                            <span className="text-[10px] text-[#A1A1AA] tabular-nums block">
+                              کف عمده: {formatToman(minWholesale)} تومان •{" "}
+                              <span className="text-emerald-400 font-bold">
+                                سود شما: {formatToman(Math.max(0, plan.monthlyPrice - minWholesale))} تومان
+                              </span>
                             </span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -1374,8 +1464,10 @@ export function ResellerPortalClient({
                     <span>افزودن پلن دلخواه (مثلاً ۲۰ گیگی)</span>
                   </button>
                 </div>
+                )}
 
                 {/* Live Mobile Preview — contrast-safe across Dark & Pearl themes */}
+                {settingsSection === "brand" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
                   <p className="text-xs font-bold text-[#A1A1AA]">
                     پیش‌نمایش زنده فروشگاه شما (/s/{reseller.slug})
@@ -1486,6 +1578,7 @@ export function ResellerPortalClient({
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             )}
           </>
