@@ -376,26 +376,49 @@ export function LiveDeliveryScreen({
                 {order.subscriptionUrl}
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5">
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() =>
-                    copyText(order.subscriptionUrl!, "لینک اشتراک کپی شد ✓")
+                    copyText(order.subscriptionUrl!, "لینک اشتراک کپی شد؛ در Happ ایمپورت کنید ✓")
                   }
-                  className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-3.5 text-sm font-bold text-white"
+                  className="liquid-cta-primary w-full flex items-center justify-center gap-2 py-3.5 text-sm font-extrabold"
                 >
-                  <Copy className="h-4 w-4" />
+                  <Copy className="h-4 w-4" aria-hidden="true" />
                   <span>کپی لینک اشتراک</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowQr((prev) => !prev)}
-                  className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-white/85"
-                >
-                  <QrCode className="h-4 w-4" aria-hidden="true" />
-                  <span>{showQr ? "بستن QR Code" : "نمایش QR Code"}</span>
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowQr((prev) => !prev)}
+                    className="liquid-glass-btn liquid-glass-rim flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-white/90"
+                  >
+                    <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{showQr ? "بستن QR" : "نمایش QR"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const renewUrl =
+                        typeof window !== "undefined"
+                          ? `${window.location.origin}/account`
+                          : "/account";
+                      downloadRenewalCalendarReminder({
+                        brandName: "anotherthing",
+                        planName: order.planName,
+                        durationMonths: order.durationMonths,
+                        renewUrl,
+                      });
+                      onToast("یادآور تمدید برای ۲ روز قبل از پایان اشتراک دانلود شد ✓");
+                    }}
+                    className="liquid-glass-btn liquid-glass-rim flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-white/90"
+                  >
+                    <BellPlus className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <span>یادآور تقویم</span>
+                  </button>
+                </div>
 
                 {showQr && (
                   <div className="flex flex-col items-center justify-center py-2">
@@ -413,84 +436,32 @@ export function LiveDeliveryScreen({
                     </p>
                   </div>
                 )}
-
-                <Link
-                  href={`/sub/${order.id}`}
-                  className="liquid-cta-primary w-full flex items-center justify-center gap-2 py-3.5 text-sm font-extrabold"
-                >
-                  <span>ورود به صفحه اشتراک و اتصال</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const renewUrl =
-                      typeof window !== "undefined"
-                        ? `${window.location.origin}/account`
-                        : "/account";
-                    downloadRenewalCalendarReminder({
-                      brandName: "anotherthing",
-                      planName: order.planName,
-                      durationMonths: order.durationMonths,
-                      renewUrl,
-                    });
-                    onToast("یادآور تمدید برای ۲ روز قبل از پایان اشتراک دانلود شد ✓");
-                  }}
-                  className="liquid-glass-btn liquid-glass-rim w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-white"
-                >
-                  <BellPlus className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                  <span>افزودن یادآور تمدید به تقویم گوشی</span>
-                </button>
               </div>
             </div>
 
-            <HappGuideCard
-              subUrl={order.subscriptionUrl}
-              onCopyLink={() =>
-                copyText(
-                  order.subscriptionUrl!,
-                  "لینک اشتراک کپی شد؛ در Happ ایمپورت کنید ✓"
-                )
-              }
-            />
+            <HappGuideCard />
 
             {referralSettings.enabled && (
-              <div className="liquid-glass-bar liquid-glass-rim p-4">
-                <div className="flex items-start gap-3">
-                  <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-white">
-                    <Gift className="h-5 w-5" />
-                  </div>
-                  <div className="flex-1 space-y-1.5">
-                    <p className="text-sm font-extrabold text-white">
-                      {referralSettings.title}
-                    </p>
-                    <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                      {referralSettings.description}
-                    </p>
-                    <div className="pt-1 flex items-center gap-2">
-                      <span
-                        dir="ltr"
-                        className="rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold tracking-wider text-white"
-                      >
-                        {order.referralCode || "AT-VIP"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyText(
-                            `${typeof window !== "undefined" ? window.location.origin : ""}/?ref=${order.referralCode || "AT-VIP"}`,
-                            "لینک دعوت کپی شد ✓"
-                          )
-                        }
-                        className="liquid-cta-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>کپی لینک دعوت</span>
-                      </button>
-                    </div>
-                  </div>
+              <div className="liquid-glass-bar liquid-glass-rim px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Gift className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                  <p className="text-xs font-bold text-white truncate">
+                    {referralSettings.title}
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    copyText(
+                      `${typeof window !== "undefined" ? window.location.origin : ""}/?ref=${order.referralCode || "AT-VIP"}`,
+                      "لینک دعوت کپی شد ✓"
+                    )
+                  }
+                  className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white"
+                >
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                  <span>کپی لینک دعوت</span>
+                </button>
               </div>
             )}
 

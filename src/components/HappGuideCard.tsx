@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Copy,
   Download,
   ExternalLink,
   Smartphone,
@@ -70,11 +69,11 @@ function PlatformIcon({ id }: { id: PlatformId }) {
 }
 
 export function HappGuideCard({
-  subUrl,
-  onCopyLink,
+  subUrl: _subUrl,
+  onCopyLink: _onCopyLink,
 }: {
-  subUrl: string;
-  onCopyLink: () => void;
+  subUrl?: string;
+  onCopyLink?: () => void;
 }) {
   const [detected, setDetected] = useState<PlatformId>("ios");
 
@@ -147,33 +146,14 @@ export function HappGuideCard({
         </div>
       </div>
 
-      {/* Step 2 & 3: Copy + Paste in Happ + Connect */}
-      <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 space-y-2.5">
-        <div className="space-y-1.5 text-[11px] text-[#D4D4D8] leading-relaxed">
-          <p className="flex items-start gap-2">
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-extrabold text-white mt-0.5">
-              ۲
-            </span>
-            <span>
-              لینک اشتراک را کپی کرده و داخل برنامه <strong className="text-white">Happ</strong> با زدن <strong className="text-white">+</strong> گزینه <strong dir="ltr" className="text-white">Paste</strong> را انتخاب کنید.
-            </span>
-          </p>
-          <p className="flex items-start gap-2">
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[10px] font-extrabold text-emerald-400 mt-0.5">
-              ۳
-            </span>
-            <span>دکمه اتصال وسط برنامه Happ را بزنید تا متصل شوید.</span>
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onCopyLink}
-          className="liquid-cta-primary w-full py-2.5 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5"
-        >
-          <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>کپی لینک برای Happ</span>
-        </button>
+      {/* Step 2 & 3: Simple 2-line instruction (no duplicate copy button) */}
+      <div className="rounded-2xl bg-white/[0.03] border border-white/10 px-3.5 py-2.5 space-y-1 text-[11px] text-[#D4D4D8] leading-relaxed">
+        <p>
+          <strong className="text-white">۲.</strong> لینک بالا را کپی کرده و در <strong className="text-white">Happ</strong> با زدن <strong className="text-white">+</strong> گزینه <strong dir="ltr" className="text-white">Paste</strong> را بزنید.
+        </p>
+        <p>
+          <strong className="text-emerald-400">۳.</strong> دکمه اتصال وسط برنامه Happ را بزنید.
+        </p>
       </div>
     </section>
   );
