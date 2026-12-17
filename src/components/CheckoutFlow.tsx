@@ -305,6 +305,12 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   };
 
+  const glassAccentRgb = (() => {
+    const clean = glassAccentHex.replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "16, 185, 129";
+    return `${parseInt(clean.slice(0, 2), 16)}, ${parseInt(clean.slice(2, 4), 16)}, ${parseInt(clean.slice(4, 6), 16)}`;
+  })();
+
   const tintedGlassStyle = {
     background: `radial-gradient(120% 130% at 50% -15%, ${hexAlpha(glassAccentHex, 0.38)} 0%, ${hexAlpha(glassAccentHex, 0.16)} 58%, ${hexAlpha(glassAccentHex, 0.26)} 100%)`,
     border: `1px solid ${hexAlpha(glassAccentHex, 0.58)}`,
@@ -780,12 +786,15 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     <div
       className="min-h-dvh flex flex-col relative"
       style={
-        reseller || settings.themeConfig
-          ? {
-              backgroundColor: palette.surface.bg,
-              color: surfaceText,
-            }
-          : undefined
+        {
+          "--cta-accent-rgb": glassAccentRgb,
+          ...(reseller || settings.themeConfig
+            ? {
+                backgroundColor: palette.surface.bg,
+                color: surfaceText,
+              }
+            : {}),
+        } as React.CSSProperties
       }
     >
       <Toast message={toastMsg} />

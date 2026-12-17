@@ -614,7 +614,7 @@ export function AdminOrdersClient() {
                             <span className="text-lg font-extrabold text-white tabular-nums">
                               {formatToman(order.amountToman)} تومان
                             </span>
-                            <span className="rounded-full bg-white text-black px-2.5 py-0.5 text-[10px] font-extrabold">
+                            <span className="rounded-full bg-white/12 border border-white/20 text-white px-2.5 py-0.5 text-[10px] font-extrabold">
                               {order.orderType === "renewal" ? "تمدید" : "جدید"}
                             </span>
                           </div>
@@ -741,10 +741,10 @@ export function AdminOrdersClient() {
                       onClick={() =>
                         setSettings({ ...settings, globalDiscountPercent: pct })
                       }
-                      className={`liquid-glass-btn liquid-glass-rim px-3 py-1.5 text-[11px] font-bold tabular-nums transition active:scale-[0.97] ${
+                      className={`px-3 py-1.5 text-[11px] font-bold tabular-nums transition active:scale-[0.97] ${
                         active
-                          ? "!bg-white !text-black"
-                          : "!bg-white/[0.06] text-white/80 hover:text-white"
+                          ? "liquid-cta-primary text-white"
+                          : "liquid-glass-btn liquid-glass-rim text-white/80 hover:text-white"
                       }`}
                     >
                       {pct === 0 ? "بدون تخفیف (۰٪)" : `${toPersianDigits(pct)}٪`}

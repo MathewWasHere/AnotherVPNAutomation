@@ -47,6 +47,10 @@ export function SegmentedControl<T extends string>({
     >
       {options.map((opt) => {
         const active = opt.id === value;
+        const isDefaultMono =
+          activeBg.toUpperCase() === "#FFFFFF" ||
+          activeBg.toUpperCase() === "#09090B";
+        const resolvedActiveText = isDefaultMono ? "#FFFFFF" : activeText;
         return (
           <button
             key={opt.id}
@@ -55,7 +59,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.id)}
             style={{
-              color: active ? activeText : inactiveText,
+              color: active ? resolvedActiveText : inactiveText,
               borderRadius: "16px",
             }}
             className="relative py-2.5 px-2 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 min-w-0"
@@ -68,10 +72,22 @@ export function SegmentedControl<T extends string>({
                     ? { duration: 0.05 }
                     : { type: "spring", duration: 0.34, bounce: 0.14 }
                 }
-                style={{
-                  borderRadius: "16px",
-                  backgroundColor: activeBg,
-                }}
+                style={
+                  isDefaultMono
+                    ? {
+                        borderRadius: "16px",
+                        background:
+                          "radial-gradient(120% 130% at 50% -15%, rgba(var(--cta-accent-rgb, 16, 185, 129), 0.38) 0%, rgba(var(--cta-accent-rgb, 16, 185, 129), 0.16) 58%, rgba(var(--cta-accent-rgb, 16, 185, 129), 0.26) 100%)",
+                        border:
+                          "1px solid rgba(var(--cta-accent-rgb, 16, 185, 129), 0.58)",
+                        boxShadow:
+                          "inset 0 1.5px 2px rgba(255, 255, 255, 0.35), 0 6px 16px rgba(var(--cta-accent-rgb, 16, 185, 129), 0.22)",
+                      }
+                    : {
+                        borderRadius: "16px",
+                        backgroundColor: activeBg,
+                      }
+                }
                 className="absolute inset-0 shadow-md pointer-events-none"
               />
             )}
@@ -81,7 +97,7 @@ export function SegmentedControl<T extends string>({
               {opt.badge !== undefined && opt.badge !== 0 && (
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold tabular-nums ${
-                    active ? "bg-black/15 text-current" : "bg-white/10 text-white"
+                    active ? "bg-white/15 text-current" : "bg-white/10 text-white"
                   }`}
                 >
                   {opt.badge}
