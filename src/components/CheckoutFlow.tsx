@@ -496,19 +496,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   };
 
   useEffect(() => {
-    // Idle-prefetch Step 2 chunks so tapping "ادامه و پرداخت" is instant
     const timer = window.setTimeout(() => {
-      void import("./BankCard");
-      void import("./ReceiptUploader");
+      void import("./LiveDeliveryScreen").catch(() => {});
     }, 600);
     return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      import("./LiveDeliveryScreen").catch(() => {});
-    }, 600);
-    return () => window.clearTimeout(t);
   }, []);
 
   const showToast = useCallback((msg: string) => {
@@ -521,8 +512,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const globalDiscountPercent = !reseller
     ? Math.min(95, Math.max(0, Number(settings.globalDiscountPercent ?? 30)))
     : 0;
+  const rawDiscountLabel = settings.globalDiscountLabel?.trim();
   const globalDiscountLabel =
-    settings.globalDiscountLabel?.trim() || "تخفیف افتتاحیه";
+    !rawDiscountLabel || rawDiscountLabel === "تخفیف افتتاحیه"
+      ? "LAUNCH"
+      : rawDiscountLabel;
 
   const calcPrice = (plan: ManagedPlan, months: DurationMonths) =>
     calculatePlanPricing(plan, months, settings.durations, globalDiscountPercent);
@@ -906,12 +900,20 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     </p>
                   </div>
                   {globalDiscountPercent > 0 ? (
-                    <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 tabular-nums">
-                      <span>{toPersianDigits(globalDiscountPercent)}٪</span>
-                      <span>{globalDiscountLabel}</span>
+                    <span
+                      dir="ltr"
+                      className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-2 !rounded-full !bg-white/[0.05] px-3 py-1 tabular-nums"
+                    >
+                      <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                        {globalDiscountLabel}
+                      </span>
+                      <span className="h-2.5 w-px bg-white/20" aria-hidden="true" />
+                      <span className="text-[10.5px] font-extrabold tracking-[0.06em] text-white">
+                        {globalDiscountPercent}% OFF
+                      </span>
                     </span>
                   ) : (
-                    <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-1 text-[10px] font-bold text-white/85">
+                    <span className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1.5 !rounded-full !bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold text-white/85">
                       <ShieldCheck className="h-3 w-3 text-emerald-400" aria-hidden="true" />
                       <span>تحویل آنی</span>
                     </span>
@@ -1108,11 +1110,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                       >
                         {globalDiscountPercent > 0 && activePricing.durationDiscount > 0 ? (
                           <>
-                            با {toPersianDigits(globalDiscountPercent)}٪ {globalDiscountLabel} و تخفیف {toPersianDigits(duration)} ماهه،{" "}
+                            با {toPersianDigits(globalDiscountPercent)}٪ تخفیف ویژه و تخفیف {toPersianDigits(duration)} ماهه،{" "}
                           </>
                         ) : globalDiscountPercent > 0 ? (
                           <>
-                            با {toPersianDigits(globalDiscountPercent)}٪ {globalDiscountLabel}،{" "}
+                            با {toPersianDigits(globalDiscountPercent)}٪ تخفیف افتتاحیه،{" "}
                           </>
                         ) : (
                           <>

@@ -789,14 +789,15 @@ export function AdminOrdersClient() {
                   <input
                     id="global-discount-label"
                     type="text"
-                    value={settings.globalDiscountLabel ?? "تخفیف افتتاحیه"}
+                    dir="ltr"
+                    value={settings.globalDiscountLabel ?? "LAUNCH"}
                     onChange={(e) =>
                       setSettings({
                         ...settings,
                         globalDiscountLabel: e.target.value,
                       })
                     }
-                    placeholder="مثلاً تخفیف افتتاحیه"
+                    placeholder="LAUNCH"
                     className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
                   />
                 </div>

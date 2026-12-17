@@ -68,7 +68,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   maintenanceMessage: "در حال بروزرسانی سرورها هستیم؛ لطفاً چند دقیقه دیگر سر بزنید.",
   adminPassword: "admin1234",
   globalDiscountPercent: 30,
-  globalDiscountLabel: "تخفیف افتتاحیه",
+  globalDiscountLabel: "LAUNCH",
   bankCard: {
     rawNumber: DESTINATION_BANK_CARD.rawNumber,
     bankName: DESTINATION_BANK_CARD.bankName,
@@ -213,7 +213,7 @@ export async function saveSettings(
     globalDiscountLabel:
       typeof patch.globalDiscountLabel === "string"
         ? patch.globalDiscountLabel.trim()
-        : current.globalDiscountLabel ?? "تخفیف افتتاحیه",
+        : current.globalDiscountLabel ?? "LAUNCH",
     adminPassword:
       patch.adminPassword && patch.adminPassword.trim().length >= 4
         ? patch.adminPassword.trim()
