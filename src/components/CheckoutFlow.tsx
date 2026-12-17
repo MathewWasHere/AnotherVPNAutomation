@@ -338,26 +338,45 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     setSubmitError(null);
 
     try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          resellerId: reseller?.id ?? null,
-          planId: selectedPlan.id,
-          planName: selectedPlan.name,
-          trafficLabel: selectedPlan.trafficLabel,
-          durationMonths: duration,
-          amountToman: activePricing.finalPrice,
-          discountToman: activePricing.discount,
-          orderType,
-          referralCodeUsed: referralCodeUsed || undefined,
-          existingSubCode: orderType === "renewal" ? existingSubCode : undefined,
-          customerHandle: customerPhone,
-          customerPin: customerPin || undefined,
-          customerContact: customerPhone,
-          receiptDataUrl: receipt.dataUrl,
-        }),
+      const payload = JSON.stringify({
+        resellerId: reseller?.id ?? null,
+        planId: selectedPlan.id,
+        planName: selectedPlan.name,
+        trafficLabel: selectedPlan.trafficLabel,
+        durationMonths: duration,
+        amountToman: activePricing.finalPrice,
+        discountToman: activePricing.discount,
+        orderType,
+        referralCodeUsed: referralCodeUsed || undefined,
+        existingSubCode: orderType === "renewal" ? existingSubCode : undefined,
+        customerHandle: customerPhone,
+        customerPin: customerPin || undefined,
+        customerContact: customerPhone,
+        receiptDataUrl: receipt.dataUrl,
       });
+
+      const sendWithRetry = async (attemptsLeft: number): Promise<Response> => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 15000);
+        try {
+          return await fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payload,
+            signal: controller.signal,
+          });
+        } catch (err) {
+          if (attemptsLeft > 0) {
+            await new Promise((r) => setTimeout(r, 700));
+            return sendWithRetry(attemptsLeft - 1);
+          }
+          throw err;
+        } finally {
+          window.clearTimeout(timer);
+        }
+      };
+
+      const res = await sendWithRetry(1);
 
       const data = (await res.json()) as {
         order?: VpnOrder;
@@ -379,8 +398,14 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       setStep(3);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
+      const raw = err instanceof Error ? err.message : "";
+      const isNetworkDrop =
+        !raw ||
+        /load failed|failed to fetch|networkerror|abort/i.test(raw);
       setSubmitError(
-        err instanceof Error ? err.message : "خطا در ارتباط با سرور"
+        isNetworkDrop
+          ? "ارتباط اینترنت لحظه‌ای قطع شد؛ لطفاً یک بار دیگر دکمه ارسال را بزنید (در صورت روشن بودن فیلترشکن، آن را خاموش کنید)."
+          : raw
       );
     } finally {
       setSubmitting(false);

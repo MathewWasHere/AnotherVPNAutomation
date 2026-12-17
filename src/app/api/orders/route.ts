@@ -165,13 +165,29 @@ export async function POST(req: NextRequest) {
       ? `/s/${resellerSlug}/account?token=${encodeURIComponent(customerToken)}`
       : `/account?token=${encodeURIComponent(customerToken)}`;
 
-    // Await Telegram notification (Super Admin or Reseller's own bot)
+    // Send Telegram notification in background via waitUntil on Cloudflare Workers
+    // so mobile Safari/LTE clients get an instant <150ms response without timeout/Load failed.
+    const notifyPromise = !resellerId
+      ? notifyAdminNewOrder(order)
+      : resellerTelegram
+      ? notifyAdminNewOrder(order, resellerTelegram)
+      : Promise.resolve({ ok: false });
+
     let telegramNotified = false;
-    if (!resellerId) {
-      const tg = await notifyAdminNewOrder(order);
-      telegramNotified = tg.ok;
-    } else if (resellerTelegram) {
-      const tg = await notifyAdminNewOrder(order, resellerTelegram);
+    let scheduledBackground = false;
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      const cfCtx = await getCloudflareContext({ async: true });
+      if (cfCtx?.ctx && typeof cfCtx.ctx.waitUntil === "function") {
+        cfCtx.ctx.waitUntil(notifyPromise.catch(() => {}));
+        scheduledBackground = true;
+        telegramNotified = true;
+      }
+    } catch {
+      // Local Node dev fallback
+    }
+    if (!scheduledBackground) {
+      const tg = await notifyPromise;
       telegramNotified = tg.ok;
     }
 

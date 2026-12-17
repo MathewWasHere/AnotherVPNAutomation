@@ -8,12 +8,11 @@ import {
   Copy,
   Check,
   ShieldCheck,
-  Smartphone,
-  ChevronLeft,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
 import { toPersianDigits } from "@/lib/format";
 import { Toast } from "./Toast";
+import { HappGuideCard } from "./HappGuideCard";
 
 export function SubscriptionView({ order }: { order: VpnOrder }) {
   const [toast, setToast] = useState<string | null>(null);
@@ -34,24 +33,6 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
       setCopied(false);
     }, 2000);
   };
-
-  const apps = [
-    {
-      name: "v2rayNG (اندروید)",
-      subtitle: "نصب مستقیم و خودکار",
-      href: `v2rayng://install-sub?url=${encodeURIComponent(subUrl)}`,
-    },
-    {
-      name: "Streisand (آیفون / iOS)",
-      subtitle: "اتصال سریع در iOS",
-      href: `streisand://import/${subUrl}`,
-    },
-    {
-      name: "Hiddify (همه سیستم‌ها)",
-      subtitle: "اندروید، آیفون، ویندوز و مک",
-      href: `hiddify://import/${subUrl}`,
-    },
-  ];
 
   const statusLabel =
     order.status === "approved"
@@ -154,35 +135,8 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
           )}
         </div>
 
-        {/* 1-Tap Import into Apps — Apple HIG Grouped List */}
-        {subUrl && (
-          <section className="liquid-glass-bar liquid-glass-rim p-4 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-white px-1">
-              <Smartphone className="h-4 w-4 text-white" aria-hidden="true" />
-              <span>باز کردن با ۱ کلیک در اپلیکیشن</span>
-            </div>
-            <div className="divide-y divide-white/[0.08] rounded-2xl bg-white/[0.03] px-3.5">
-              {apps.map((app) => (
-                <a
-                  key={app.name}
-                  href={app.href}
-                  className="flex items-center justify-between py-3 text-right transition-opacity duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-xl"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white">{app.name}</p>
-                    <p className="text-[11px] text-[#A1A1AA] mt-0.5">
-                      {app.subtitle}
-                    </p>
-                  </div>
-                  <ChevronLeft
-                    className="h-4 w-4 text-[#A1A1AA] shrink-0"
-                    aria-hidden="true"
-                  />
-                </a>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Happ-Only Smart Guide */}
+        {subUrl && <HappGuideCard subUrl={subUrl} onCopyLink={copyLink} />}
       </main>
     </>
   );

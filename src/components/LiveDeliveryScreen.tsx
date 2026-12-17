@@ -21,6 +21,7 @@ import type { VpnOrder } from "@/lib/orders-store";
 import type { PublicAppSettings } from "@/lib/settings-store";
 import { formatToman, toPersianDigits } from "@/lib/format";
 import { downloadRenewalCalendarReminder } from "@/lib/calendar-reminder";
+import { HappGuideCard } from "./HappGuideCard";
 
 interface LiveDeliveryScreenProps {
   initialOrder: VpnOrder;
@@ -328,7 +329,7 @@ export function LiveDeliveryScreen({
                   />
                 </div>
                 <p className="mt-2.5 text-xs text-[#A1A1AA]">
-                  اسکن در برنامه‌های v2rayNG، Streisand یا Hiddify
+                  اسکن با دوربین داخل برنامه Happ
                 </p>
               </div>
 
@@ -381,6 +382,16 @@ export function LiveDeliveryScreen({
                 </button>
               </div>
             </div>
+
+            <HappGuideCard
+              subUrl={order.subscriptionUrl}
+              onCopyLink={() =>
+                copyText(
+                  order.subscriptionUrl!,
+                  "لینک اشتراک کپی شد؛ در Happ ایمپورت کنید ✓"
+                )
+              }
+            />
 
             {referralSettings.enabled && (
               <div className="liquid-glass-bar liquid-glass-rim p-4">
