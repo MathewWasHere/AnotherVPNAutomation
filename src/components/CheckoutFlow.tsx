@@ -1050,12 +1050,59 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             isSelected ? "!bg-white/[0.11]" : "opacity-90 hover:opacity-100"
                           }`}
                         >
-                          {/* GPU-composited animated tier aura/sweep */}
+                          {/* GPU-composited animated tier aura/particles */}
                           {isPro && (
-                            <span aria-hidden="true" className="tier-anim-gold" />
+                            <>
+                              <span aria-hidden="true" className="tier-anim-gold" />
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 overflow-hidden"
+                              >
+                                {[
+                                  { left: "14%", delay: "0s", dur: "2.3s" },
+                                  { left: "31%", delay: "0.7s", dur: "2.6s" },
+                                  { left: "50%", delay: "0.3s", dur: "2.1s" },
+                                  { left: "68%", delay: "1.1s", dur: "2.5s" },
+                                  { left: "84%", delay: "0.5s", dur: "2.4s" },
+                                ].map((spark, i) => (
+                                  <span
+                                    key={i}
+                                    className="gold-spark-particle"
+                                    style={{
+                                      left: spark.left,
+                                      animationDelay: spark.delay,
+                                      animationDuration: spark.dur,
+                                    }}
+                                  />
+                                ))}
+                              </span>
+                            </>
                           )}
                           {isEmerald && (
-                            <span aria-hidden="true" className="tier-anim-emerald" />
+                            <>
+                              <span aria-hidden="true" className="tier-anim-emerald" />
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 overflow-hidden"
+                              >
+                                {[
+                                  { left: "16%", delay: "0s", dur: "2.1s" },
+                                  { left: "44%", delay: "0.8s", dur: "2.4s" },
+                                  { left: "74%", delay: "0.4s", dur: "1.9s" },
+                                  { left: "88%", delay: "1.2s", dur: "2.2s" },
+                                ].map((beam, i) => (
+                                  <span
+                                    key={i}
+                                    className="emerald-beam-particle"
+                                    style={{
+                                      left: beam.left,
+                                      animationDelay: beam.delay,
+                                      animationDuration: beam.dur,
+                                    }}
+                                  />
+                                ))}
+                              </span>
+                            </>
                           )}
                           {isOcean && (
                             <span aria-hidden="true" className="tier-anim-ocean" />
