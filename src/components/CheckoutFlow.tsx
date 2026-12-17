@@ -953,6 +953,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                           ? "red-rain"
                           : /pro|پرو/i.test(planKey)
                           ? "gold-glow"
+                          : /lite|لایت/i.test(planKey)
+                          ? "ocean-pulse"
                           : "emerald";
 
                       const isUltra = resolvedEffect === "red-rain";
@@ -1026,6 +1028,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             isSelected ? "!bg-white/[0.11]" : "opacity-90 hover:opacity-100"
                           }`}
                         >
+                          {/* GPU-composited animated tier aura/sweep */}
+                          {isPro && (
+                            <span aria-hidden="true" className="tier-anim-gold" />
+                          )}
+                          {isEmerald && (
+                            <span aria-hidden="true" className="tier-anim-emerald" />
+                          )}
+                          {isOcean && (
+                            <span aria-hidden="true" className="tier-anim-ocean" />
+                          )}
+
                           {/* Raining red particles for Ultra / red-rain tier */}
                           {isUltra && (
                             <span

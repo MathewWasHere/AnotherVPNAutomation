@@ -142,6 +142,7 @@ export const CARD_EFFECT_OPTIONS = [
 
 export const PLAN_BADGE_PRESETS = [
   "محبوب‌ترین",
+  "اقتصادی",
   "به‌صرفه‌ترین",
   "پرفروش‌ترین",
   "پیشنهادی",

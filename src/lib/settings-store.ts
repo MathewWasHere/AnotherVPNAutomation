@@ -56,7 +56,7 @@ export interface AppSettings {
 
 export type PublicAppSettings = Omit<AppSettings, "adminPassword">;
 
-const CURRENT_PLAN_SCHEMA_VERSION = 2;
+const CURRENT_PLAN_SCHEMA_VERSION = 3;
 
 const DEFAULT_SETTINGS: AppSettings = {
   brandName: "anotherthing",
@@ -74,7 +74,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   plans: VPN_PLANS.map((p) => ({
     ...p,
     enabled: true,
-    dataLimitGB: 0,
+    dataLimitGB: p.id === "lite-50gb" ? 50 : 0,
+    ...(p.id === "lite-50gb"
+      ? { badgeText: "اقتصادی", cardEffect: "ocean-pulse" as const }
+      : {}),
   })),
   referral: {
     enabled: true,
@@ -121,8 +124,15 @@ export async function getSettings(): Promise<AppSettings> {
         merged.brandName = "anotherthing";
       }
       if ((stored.planSchemaVersion ?? 0) < CURRENT_PLAN_SCHEMA_VERSION) {
-        merged.plans = DEFAULT_SETTINGS.plans;
-        merged.durations = DEFAULT_SETTINGS.durations;
+        if ((stored.planSchemaVersion ?? 0) < 2) {
+          merged.plans = DEFAULT_SETTINGS.plans;
+          merged.durations = DEFAULT_SETTINGS.durations;
+        } else {
+          const litePlan = DEFAULT_SETTINGS.plans.find((p) => p.id === "lite-50gb");
+          if (litePlan && !merged.plans.some((p) => p.id === "lite-50gb")) {
+            merged.plans = [litePlan, ...merged.plans];
+          }
+        }
         merged.planSchemaVersion = CURRENT_PLAN_SCHEMA_VERSION;
         await kv.put(KV_SETTINGS_KEY, JSON.stringify(merged));
       }

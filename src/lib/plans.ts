@@ -28,6 +28,16 @@ export const DURATION_OPTIONS: DurationOption[] = [
 
 export const VPN_PLANS: VpnPlan[] = [
   {
+    id: "lite-50gb",
+    name: "لایت",
+    trafficLabel: "۵۰ گیگابایت",
+    subtitle: "۱ کاربر همزمان • اقتصادی",
+    devices: 1,
+    monthlyPrice: 299000,
+    popular: true,
+    features: ["۱ کاربر همزمان", "۵۰ گیگابایت ماهانه", "تحویل آنی"],
+  },
+  {
     id: "plus-unlimited",
     name: "پلاس",
     trafficLabel: "بینهایت",
@@ -58,6 +68,7 @@ export const VPN_PLANS: VpnPlan[] = [
 ];
 
 export const DEFAULT_WHOLESALE_PRICES: Record<string, number> = {
+  "lite-50gb": 150000,
   "plus-unlimited": 250000,
   "pro-unlimited": 290000,
   "ultra-unlimited": 390000,

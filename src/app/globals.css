@@ -421,4 +421,82 @@
     opacity: 0.25;
     transform: translateY(24px);
   }
+  .tier-anim-gold,
+  .tier-anim-emerald,
+  .tier-anim-ocean {
+    animation: none !important;
+    opacity: 0.35;
+  }
+}
+
+/* 60/120fps GPU-only animated tier effects (transform + opacity only) */
+@keyframes tier-sheen-sweep {
+  0% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+}
+
+@keyframes tier-aura-breathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.72;
+  }
+}
+
+.tier-anim-gold {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(251, 191, 36, 0.2) 48%,
+    rgba(245, 158, 11, 0.08) 56%,
+    transparent 80%
+  );
+  animation: tier-sheen-sweep 3.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.tier-anim-emerald {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background: radial-gradient(
+    75% 85% at 85% 20%,
+    rgba(16, 185, 129, 0.2) 0%,
+    transparent 68%
+  );
+  animation: tier-aura-breathe 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tier-anim-ocean {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(56, 189, 248, 0.18) 50%,
+    transparent 76%
+  );
+  animation: tier-sheen-sweep 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
 }
