@@ -932,6 +932,37 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     {enabledPlans.map((plan) => {
                       const isSelected = plan.id === selectedPlan?.id;
                       const pricing = calcPrice(plan, duration);
+                      const planKey = `${plan.id} ${plan.name}`;
+                      const isUltra = /ultra|اولترا/i.test(planKey);
+                      const isPro = !isUltra && /pro|پرو/i.test(planKey);
+
+                      const tierBorderHex = reseller
+                        ? palette.primaryBg
+                        : isUltra
+                        ? "#EF4444"
+                        : isPro
+                        ? "#F59E0B"
+                        : "#10B981";
+
+                      const tierBoxShadow = isSelected
+                        ? isUltra && !reseller
+                          ? "inset 0 0 0 1.5px #EF4444, 0 0 28px rgba(239,68,68,0.24)"
+                          : isPro && !reseller
+                          ? "inset 0 0 0 1.5px #F59E0B, 0 0 28px rgba(245,158,11,0.24)"
+                          : `inset 0 0 0 1.5px ${tierBorderHex}, 0 10px 24px rgba(0,0,0,0.28)`
+                        : isUltra && !reseller
+                        ? "inset 0 0 0 1px rgba(239,68,68,0.28), 0 0 18px rgba(239,68,68,0.08)"
+                        : isPro && !reseller
+                        ? "inset 0 0 0 1px rgba(245,158,11,0.3), 0 0 18px rgba(245,158,11,0.1)"
+                        : "inset 0 0 0 1px rgba(16,185,129,0.22)";
+
+                      const tierTintClass = reseller
+                        ? ""
+                        : isUltra
+                        ? "bg-gradient-to-l from-red-500/[0.09] via-transparent to-red-600/[0.04]"
+                        : isPro
+                        ? "bg-gradient-to-l from-amber-500/[0.09] via-transparent to-amber-400/[0.04]"
+                        : "bg-gradient-to-l from-emerald-500/[0.06] via-transparent to-transparent";
 
                       return (
                         <button
@@ -940,19 +971,41 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                           onClick={() => setSelectedPlanId(plan.id)}
                           style={{
                             ...cardRadiusStyle,
-                            ...(isSelected
-                              ? {
-                                  boxShadow: `inset 0 0 0 1.5px ${
-                                    reseller ? palette.primaryBg : "#10B981"
-                                  }, 0 10px 24px rgba(0,0,0,0.28)`,
-                                }
-                              : {}),
+                            boxShadow: tierBoxShadow,
                           }}
-                          className={`liquid-glass-bar liquid-glass-rim w-full px-4 py-3 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-                            isSelected ? "!bg-white/[0.11]" : "opacity-85 hover:opacity-100"
+                          className={`liquid-glass-bar liquid-glass-rim relative overflow-hidden w-full px-4 py-3 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${tierTintClass} ${
+                            isSelected ? "!bg-white/[0.11]" : "opacity-90 hover:opacity-100"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-3">
+                          {/* Raining red particles for Ultra tier */}
+                          {isUltra && !reseller && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 overflow-hidden"
+                            >
+                              {[
+                                { left: "10%", delay: "0s", dur: "1.6s" },
+                                { left: "24%", delay: "0.5s", dur: "1.9s" },
+                                { left: "38%", delay: "0.2s", dur: "1.5s" },
+                                { left: "54%", delay: "0.9s", dur: "1.75s" },
+                                { left: "69%", delay: "0.35s", dur: "2.0s" },
+                                { left: "82%", delay: "0.75s", dur: "1.65s" },
+                                { left: "92%", delay: "0.15s", dur: "1.85s" },
+                              ].map((drop, i) => (
+                                <span
+                                  key={i}
+                                  className="ultra-rain-particle"
+                                  style={{
+                                    left: drop.left,
+                                    animationDelay: drop.delay,
+                                    animationDuration: drop.dur,
+                                  }}
+                                />
+                              ))}
+                            </span>
+                          )}
+
+                          <div className="relative z-10 flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-0.5">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
@@ -965,7 +1018,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                   <span
                                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${
                                       !reseller
-                                        ? "bg-amber-500/15 text-amber-300 border-amber-400/35"
+                                        ? isUltra
+                                          ? "bg-red-500/20 text-red-300 border-red-400/40"
+                                          : isPro
+                                          ? "bg-amber-500/20 text-amber-300 border-amber-400/45 shadow-[0_0_12px_rgba(245,158,11,0.22)]"
+                                          : "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
                                         : "bg-white/12 text-white border-white/25"
                                     }`}
                                   >
@@ -983,7 +1040,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                         : undefined
                                     }
                                     className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border border-white/25 shadow-sm ${
-                                      !reseller ? "bg-emerald-500 text-black" : ""
+                                      !reseller
+                                        ? isUltra
+                                          ? "bg-red-500 text-white"
+                                          : isPro
+                                          ? "bg-amber-400 text-black shadow-[0_0_12px_rgba(245,158,11,0.5)]"
+                                          : "bg-emerald-500 text-black"
+                                        : ""
                                     }`}
                                   >
                                     <svg

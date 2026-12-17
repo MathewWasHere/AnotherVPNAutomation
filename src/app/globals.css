@@ -382,3 +382,40 @@
 .blubank-face-back {
   transform: rotateY(180deg);
 }
+
+/* Lightweight GPU-composited raining red particles for Ultra plan */
+@keyframes ultra-rain-drop {
+  0% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(84px);
+    opacity: 0;
+  }
+}
+
+.ultra-rain-particle {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 14px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0) 0%, rgba(248, 113, 113, 0.9) 65%, rgba(239, 68, 68, 0.95) 100%);
+  animation: ultra-rain-drop 1.8s linear infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ultra-rain-particle {
+    animation: none;
+    opacity: 0.25;
+    transform: translateY(24px);
+  }
+}
