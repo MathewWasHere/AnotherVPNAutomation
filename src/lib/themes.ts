@@ -132,11 +132,11 @@ export function resolveThemePalette(
 
 export const CARD_EFFECT_OPTIONS = [
   { id: "auto", label: "خودکار", dot: "#A1A1AA" },
-  { id: "emerald", label: "سبز زمردی", dot: "#10B981" },
-  { id: "gold-glow", label: "طلایی درخشان", dot: "#F59E0B" },
-  { id: "red-rain", label: "قرمز بارونی", dot: "#EF4444" },
-  { id: "ocean-pulse", label: "آبی اقیانوسی", dot: "#38BDF8" },
-  { id: "violet-aurora", label: "بنفش شفق", dot: "#A855F7" },
+  { id: "emerald", label: "پرتو زمردی (Linear)", dot: "#10B981" },
+  { id: "gold-glow", label: "پرتو لبه طلایی (Beam)", dot: "#F59E0B" },
+  { id: "red-rain", label: "پرتو دوگانه یاقوتی", dot: "#EF4444" },
+  { id: "ocean-pulse", label: "درخشش ابریشمی آبی", dot: "#38BDF8" },
+  { id: "violet-aurora", label: "پرتو شفق بنفش", dot: "#A855F7" },
   { id: "none", label: "ساده", dot: "#52525B" },
 ] as const;
 

@@ -144,89 +144,44 @@ function PlanEffectLayer({ effect }: { effect: ResolvedPlanEffect }) {
   if (effect === "gold-glow") {
     return (
       <>
-        <span aria-hidden="true" className="tier-anim-gold" />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          {[
-            { left: "14%", delay: "0s", dur: "2.3s" },
-            { left: "31%", delay: "0.7s", dur: "2.6s" },
-            { left: "50%", delay: "0.3s", dur: "2.1s" },
-            { left: "68%", delay: "1.1s", dur: "2.5s" },
-            { left: "84%", delay: "0.5s", dur: "2.4s" },
-          ].map((spark, i) => (
-            <span
-              key={i}
-              className="gold-spark-particle"
-              style={{
-                left: spark.left,
-                animationDelay: spark.delay,
-                animationDuration: spark.dur,
-              }}
-            />
-          ))}
+        <span aria-hidden="true" className="tier-beam-mask">
+          <span className="tier-beam-rotator tier-beam-gold" />
         </span>
+        <span aria-hidden="true" className="tier-sheen-gold" />
       </>
     );
   }
   if (effect === "emerald") {
     return (
       <>
-        <span aria-hidden="true" className="tier-anim-emerald" />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          {[
-            { left: "16%", delay: "0s", dur: "2.1s" },
-            { left: "44%", delay: "0.8s", dur: "2.4s" },
-            { left: "74%", delay: "0.4s", dur: "1.9s" },
-            { left: "88%", delay: "1.2s", dur: "2.2s" },
-          ].map((beam, i) => (
-            <span
-              key={i}
-              className="emerald-beam-particle"
-              style={{
-                left: beam.left,
-                animationDelay: beam.delay,
-                animationDuration: beam.dur,
-              }}
-            />
-          ))}
+        <span aria-hidden="true" className="tier-beam-mask">
+          <span className="tier-beam-rotator tier-beam-emerald" />
         </span>
+        <span aria-hidden="true" className="tier-aura-emerald" />
       </>
     );
   }
   if (effect === "ocean-pulse") {
     return <span aria-hidden="true" className="tier-anim-ocean" />;
   }
+  if (effect === "violet-aurora") {
+    return (
+      <>
+        <span aria-hidden="true" className="tier-beam-mask">
+          <span className="tier-beam-rotator tier-beam-violet" />
+        </span>
+        <span aria-hidden="true" className="tier-aura-violet" />
+      </>
+    );
+  }
   if (effect === "red-rain") {
     return (
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        {[
-          { left: "10%", delay: "0s", dur: "1.6s" },
-          { left: "24%", delay: "0.5s", dur: "1.9s" },
-          { left: "38%", delay: "0.2s", dur: "1.5s" },
-          { left: "54%", delay: "0.9s", dur: "1.75s" },
-          { left: "69%", delay: "0.35s", dur: "2.0s" },
-          { left: "82%", delay: "0.75s", dur: "1.65s" },
-          { left: "92%", delay: "0.15s", dur: "1.85s" },
-        ].map((drop, i) => (
-          <span
-            key={i}
-            className="ultra-rain-particle"
-            style={{
-              left: drop.left,
-              animationDelay: drop.delay,
-              animationDuration: drop.dur,
-            }}
-          />
-        ))}
-      </span>
+      <>
+        <span aria-hidden="true" className="tier-beam-mask">
+          <span className="tier-beam-rotator tier-beam-crimson" />
+        </span>
+        <span aria-hidden="true" className="tier-sheen-crimson" />
+      </>
     );
   }
   return null;
