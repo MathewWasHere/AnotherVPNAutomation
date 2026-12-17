@@ -16,6 +16,7 @@ import {
   Copy,
   ShieldCheck,
   Headphones,
+  QrCode,
 } from "lucide-react";
 import {
   DurationMonths,
@@ -60,6 +61,10 @@ const LiveDeliveryScreen = dynamic(
       <div className="h-[320px] w-full rounded-[26px] skeleton-shimmer" />
     ),
   }
+);
+const HappGuideCard = dynamic(
+  () => import("./HappGuideCard").then((m) => m.HappGuideCard),
+  { ssr: false }
 );
 
 type Step = 1 | 2 | 3;
@@ -150,6 +155,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     subscriptionUrl: string;
     expiresAt: string;
   } | null>(null);
+  const [trialCopied, setTrialCopied] = useState(false);
+  const [showTrialQr, setShowTrialQr] = useState(false);
 
   // Secret Brand Tap Gate (5 taps = Super Admin on main, 3 taps = Reseller Login on /s/[slug])
   const tapCountRef = useRef(0);
@@ -1558,32 +1565,61 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             </button>
           </form>
         ) : (
-          <div className="space-y-3 text-center">
-            <div className="inline-block rounded-2xl bg-white p-3">
-              <QRCodeSVG
-                value={trialResult.subscriptionUrl}
-                size={140}
-                bgColor="#FFFFFF"
-                fgColor="#000000"
-              />
-            </div>
+          <div className="space-y-3">
             <div
               dir="ltr"
-              className="rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-[11px] text-white/80 font-mono truncate"
+              className="rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-[11px] text-white/80 font-mono truncate select-all text-center"
             >
               {trialResult.subscriptionUrl}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(trialResult.subscriptionUrl);
-                showToast("لینک تست کپی شد ✓");
-              }}
-              className="liquid-glass-btn liquid-glass-rim w-full py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5"
-            >
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>کپی لینک تست</span>
-            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(trialResult.subscriptionUrl);
+                  setTrialCopied(true);
+                  showToast("لینک تست کپی شد");
+                }}
+                className={`py-3 text-xs font-extrabold flex items-center justify-center gap-1.5 rounded-[18px] transition-[background-color,color,transform,box-shadow] duration-200 active:scale-[0.97] ${
+                  trialCopied
+                    ? "bg-emerald-500 text-black shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+                    : "liquid-glass-btn liquid-glass-rim text-white"
+                }`}
+              >
+                {trialCopied ? (
+                  <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{trialCopied ? "کپی شد" : "کپی لینک تست"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowTrialQr((prev) => !prev)}
+                className="liquid-glass-btn liquid-glass-rim py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+              >
+                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{showTrialQr ? "بستن QR" : "نمایش QR"}</span>
+              </button>
+            </div>
+
+            {showTrialQr && (
+              <div className="flex flex-col items-center py-1">
+                <div className="inline-block rounded-2xl bg-white p-3">
+                  <QRCodeSVG
+                    value={trialResult.subscriptionUrl}
+                    size={140}
+                    bgColor="#FFFFFF"
+                    fgColor="#000000"
+                  />
+                </div>
+              </div>
+            )}
+
+            <HappGuideCard />
+
             <button
               type="button"
               onClick={() => setShowTrialModal(false)}
