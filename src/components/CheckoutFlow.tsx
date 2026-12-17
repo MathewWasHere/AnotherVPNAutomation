@@ -74,6 +74,180 @@ interface CheckoutFlowProps {
   reseller?: PublicResellerStorefront | null;
 }
 
+type ResolvedPlanEffect =
+  | "emerald"
+  | "gold-glow"
+  | "red-rain"
+  | "ocean-pulse"
+  | "violet-aurora"
+  | "none";
+
+function resolvePlanEffectStyle(
+  plan: ManagedPlan,
+  isSelected: boolean,
+  fallbackBorderHex: string
+) {
+  const planKey = `${plan.id} ${plan.name}`;
+  const explicitEffect = plan.cardEffect ?? "auto";
+  const resolvedEffect: ResolvedPlanEffect =
+    explicitEffect !== "auto"
+      ? (explicitEffect as ResolvedPlanEffect)
+      : /ultra|اولترا/i.test(planKey)
+      ? "red-rain"
+      : /pro|پرو/i.test(planKey)
+      ? "gold-glow"
+      : /lite|لایت/i.test(planKey)
+      ? "ocean-pulse"
+      : "emerald";
+
+  const isUltra = resolvedEffect === "red-rain";
+  const isPro = resolvedEffect === "gold-glow";
+  const isOcean = resolvedEffect === "ocean-pulse";
+  const isViolet = resolvedEffect === "violet-aurora";
+  const isEmerald = resolvedEffect === "emerald";
+  const isNone = resolvedEffect === "none";
+
+  const tierBoxShadow = isNone
+    ? isSelected
+      ? `inset 0 0 0 1.5px ${fallbackBorderHex}, 0 10px 24px rgba(0,0,0,0.28)`
+      : undefined
+    : isSelected
+    ? isUltra
+      ? "inset 0 0 0 1.5px #EF4444, inset 0 0 22px rgba(239,68,68,0.12), 0 0 28px rgba(239,68,68,0.24)"
+      : isPro
+      ? "inset 0 0 0 1.5px #F59E0B, inset 0 0 28px rgba(245,158,11,0.18), 0 0 32px rgba(245,158,11,0.28)"
+      : isOcean
+      ? "inset 0 0 0 1.5px #38BDF8, inset 0 0 24px rgba(56,189,248,0.14), 0 0 28px rgba(56,189,248,0.24)"
+      : isViolet
+      ? "inset 0 0 0 1.5px #A855F7, inset 0 0 24px rgba(168,85,247,0.15), 0 0 28px rgba(168,85,247,0.24)"
+      : "inset 0 0 0 1.5px #10B981, 0 10px 24px rgba(0,0,0,0.28)"
+    : isUltra
+    ? "inset 0 0 0 1px rgba(239,68,68,0.28), 0 0 18px rgba(239,68,68,0.08)"
+    : isPro
+    ? "inset 0 0 0 1px rgba(245,158,11,0.34), inset 0 0 20px rgba(245,158,11,0.11), 0 0 20px rgba(245,158,11,0.12)"
+    : isOcean
+    ? "inset 0 0 0 1px rgba(56,189,248,0.3), inset 0 0 16px rgba(56,189,248,0.08)"
+    : isViolet
+    ? "inset 0 0 0 1px rgba(168,85,247,0.3), inset 0 0 16px rgba(168,85,247,0.09)"
+    : "inset 0 0 0 1px rgba(16,185,129,0.22)";
+
+  const tierInnerGlow = isPro
+    ? "radial-gradient(120% 100% at 85% 0%, rgba(251, 191, 36, 0.22) 0%, rgba(245, 158, 11, 0.08) 48%, transparent 100%)"
+    : isOcean
+    ? "radial-gradient(120% 100% at 85% 0%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0.05) 50%, transparent 100%)"
+    : isViolet
+    ? "radial-gradient(120% 100% at 85% 0%, rgba(168, 85, 247, 0.18) 0%, rgba(168, 85, 247, 0.06) 50%, transparent 100%)"
+    : isUltra
+    ? "radial-gradient(120% 100% at 85% 0%, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.04) 50%, transparent 100%)"
+    : isEmerald
+    ? "radial-gradient(120% 100% at 85% 0%, rgba(16, 185, 129, 0.1) 0%, transparent 60%)"
+    : undefined;
+
+  return {
+    resolvedEffect,
+    tierBoxShadow,
+    tierInnerGlow,
+    isUltra,
+    isPro,
+    isOcean,
+    isViolet,
+    isEmerald,
+    isNone,
+  };
+}
+
+function PlanEffectLayer({ effect }: { effect: ResolvedPlanEffect }) {
+  if (effect === "gold-glow") {
+    return (
+      <>
+        <span aria-hidden="true" className="tier-anim-gold" />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {[
+            { left: "14%", delay: "0s", dur: "2.3s" },
+            { left: "31%", delay: "0.7s", dur: "2.6s" },
+            { left: "50%", delay: "0.3s", dur: "2.1s" },
+            { left: "68%", delay: "1.1s", dur: "2.5s" },
+            { left: "84%", delay: "0.5s", dur: "2.4s" },
+          ].map((spark, i) => (
+            <span
+              key={i}
+              className="gold-spark-particle"
+              style={{
+                left: spark.left,
+                animationDelay: spark.delay,
+                animationDuration: spark.dur,
+              }}
+            />
+          ))}
+        </span>
+      </>
+    );
+  }
+  if (effect === "emerald") {
+    return (
+      <>
+        <span aria-hidden="true" className="tier-anim-emerald" />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {[
+            { left: "16%", delay: "0s", dur: "2.1s" },
+            { left: "44%", delay: "0.8s", dur: "2.4s" },
+            { left: "74%", delay: "0.4s", dur: "1.9s" },
+            { left: "88%", delay: "1.2s", dur: "2.2s" },
+          ].map((beam, i) => (
+            <span
+              key={i}
+              className="emerald-beam-particle"
+              style={{
+                left: beam.left,
+                animationDelay: beam.delay,
+                animationDuration: beam.dur,
+              }}
+            />
+          ))}
+        </span>
+      </>
+    );
+  }
+  if (effect === "ocean-pulse") {
+    return <span aria-hidden="true" className="tier-anim-ocean" />;
+  }
+  if (effect === "red-rain") {
+    return (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        {[
+          { left: "10%", delay: "0s", dur: "1.6s" },
+          { left: "24%", delay: "0.5s", dur: "1.9s" },
+          { left: "38%", delay: "0.2s", dur: "1.5s" },
+          { left: "54%", delay: "0.9s", dur: "1.75s" },
+          { left: "69%", delay: "0.35s", dur: "2.0s" },
+          { left: "82%", delay: "0.75s", dur: "1.65s" },
+          { left: "92%", delay: "0.15s", dur: "1.85s" },
+        ].map((drop, i) => (
+          <span
+            key={i}
+            className="ultra-rain-particle"
+            style={{
+              left: drop.left,
+              animationDelay: drop.delay,
+              animationDuration: drop.dur,
+            }}
+          />
+        ))}
+      </span>
+    );
+  }
+  return null;
+}
+
 export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
@@ -1001,75 +1175,22 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     {enabledPlans.map((plan) => {
                       const isSelected = plan.id === selectedPlan?.id;
                       const pricing = calcPrice(plan, duration);
-                      const planKey = `${plan.id} ${plan.name}`;
-                      const explicitEffect = plan.cardEffect ?? "auto";
-                      const resolvedEffect =
-                        explicitEffect !== "auto"
-                          ? explicitEffect
-                          : /ultra|اولترا/i.test(planKey)
-                          ? "red-rain"
-                          : /pro|پرو/i.test(planKey)
-                          ? "gold-glow"
-                          : /lite|لایت/i.test(planKey)
-                          ? "ocean-pulse"
-                          : "emerald";
-
-                      const isUltra = resolvedEffect === "red-rain";
-                      const isPro = resolvedEffect === "gold-glow";
-                      const isOcean = resolvedEffect === "ocean-pulse";
-                      const isViolet = resolvedEffect === "violet-aurora";
-                      const isEmerald = resolvedEffect === "emerald";
-                      const isNone = resolvedEffect === "none";
-
-                      const tierBorderHex = isNone
-                        ? reseller
-                          ? palette.primaryBg
-                          : "#FFFFFF"
-                        : isUltra
-                        ? "#EF4444"
-                        : isPro
-                        ? "#F59E0B"
-                        : isOcean
-                        ? "#38BDF8"
-                        : isViolet
-                        ? "#A855F7"
-                        : "#10B981";
-
-                      const tierBoxShadow = isNone
-                        ? isSelected
-                          ? `inset 0 0 0 1.5px ${tierBorderHex}, 0 10px 24px rgba(0,0,0,0.28)`
-                          : undefined
-                        : isSelected
-                        ? isUltra
-                          ? "inset 0 0 0 1.5px #EF4444, inset 0 0 22px rgba(239,68,68,0.12), 0 0 28px rgba(239,68,68,0.24)"
-                          : isPro
-                          ? "inset 0 0 0 1.5px #F59E0B, inset 0 0 28px rgba(245,158,11,0.18), 0 0 32px rgba(245,158,11,0.28)"
-                          : isOcean
-                          ? "inset 0 0 0 1.5px #38BDF8, inset 0 0 24px rgba(56,189,248,0.14), 0 0 28px rgba(56,189,248,0.24)"
-                          : isViolet
-                          ? "inset 0 0 0 1.5px #A855F7, inset 0 0 24px rgba(168,85,247,0.15), 0 0 28px rgba(168,85,247,0.24)"
-                          : "inset 0 0 0 1.5px #10B981, 0 10px 24px rgba(0,0,0,0.28)"
-                        : isUltra
-                        ? "inset 0 0 0 1px rgba(239,68,68,0.28), 0 0 18px rgba(239,68,68,0.08)"
-                        : isPro
-                        ? "inset 0 0 0 1px rgba(245,158,11,0.34), inset 0 0 20px rgba(245,158,11,0.11), 0 0 20px rgba(245,158,11,0.12)"
-                        : isOcean
-                        ? "inset 0 0 0 1px rgba(56,189,248,0.3), inset 0 0 16px rgba(56,189,248,0.08)"
-                        : isViolet
-                        ? "inset 0 0 0 1px rgba(168,85,247,0.3), inset 0 0 16px rgba(168,85,247,0.09)"
-                        : "inset 0 0 0 1px rgba(16,185,129,0.22)";
-
-                      const tierInnerGlow = isPro
-                        ? "radial-gradient(120% 100% at 85% 0%, rgba(251, 191, 36, 0.22) 0%, rgba(245, 158, 11, 0.08) 48%, transparent 100%)"
-                        : isOcean
-                        ? "radial-gradient(120% 100% at 85% 0%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0.05) 50%, transparent 100%)"
-                        : isViolet
-                        ? "radial-gradient(120% 100% at 85% 0%, rgba(168, 85, 247, 0.18) 0%, rgba(168, 85, 247, 0.06) 50%, transparent 100%)"
-                        : isUltra
-                        ? "radial-gradient(120% 100% at 85% 0%, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.04) 50%, transparent 100%)"
-                        : isEmerald
-                        ? "radial-gradient(120% 100% at 85% 0%, rgba(16, 185, 129, 0.1) 0%, transparent 60%)"
-                        : undefined;
+                      const {
+                        resolvedEffect,
+                        tierBoxShadow,
+                        tierInnerGlow,
+                        isUltra,
+                        isPro,
+                        isOcean,
+                        isViolet,
+                        isEmerald,
+                        isNone,
+                      } =
+                        resolvePlanEffectStyle(
+                          plan,
+                          isSelected,
+                          reseller ? palette.primaryBg : "#FFFFFF"
+                        );
 
                       return (
                         <button
@@ -1085,91 +1206,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             isSelected ? "!bg-white/[0.11]" : "opacity-90 hover:opacity-100"
                           }`}
                         >
-                          {/* GPU-composited animated tier aura/particles */}
-                          {isPro && (
-                            <>
-                              <span aria-hidden="true" className="tier-anim-gold" />
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-0 overflow-hidden"
-                              >
-                                {[
-                                  { left: "14%", delay: "0s", dur: "2.3s" },
-                                  { left: "31%", delay: "0.7s", dur: "2.6s" },
-                                  { left: "50%", delay: "0.3s", dur: "2.1s" },
-                                  { left: "68%", delay: "1.1s", dur: "2.5s" },
-                                  { left: "84%", delay: "0.5s", dur: "2.4s" },
-                                ].map((spark, i) => (
-                                  <span
-                                    key={i}
-                                    className="gold-spark-particle"
-                                    style={{
-                                      left: spark.left,
-                                      animationDelay: spark.delay,
-                                      animationDuration: spark.dur,
-                                    }}
-                                  />
-                                ))}
-                              </span>
-                            </>
-                          )}
-                          {isEmerald && (
-                            <>
-                              <span aria-hidden="true" className="tier-anim-emerald" />
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-0 overflow-hidden"
-                              >
-                                {[
-                                  { left: "16%", delay: "0s", dur: "2.1s" },
-                                  { left: "44%", delay: "0.8s", dur: "2.4s" },
-                                  { left: "74%", delay: "0.4s", dur: "1.9s" },
-                                  { left: "88%", delay: "1.2s", dur: "2.2s" },
-                                ].map((beam, i) => (
-                                  <span
-                                    key={i}
-                                    className="emerald-beam-particle"
-                                    style={{
-                                      left: beam.left,
-                                      animationDelay: beam.delay,
-                                      animationDuration: beam.dur,
-                                    }}
-                                  />
-                                ))}
-                              </span>
-                            </>
-                          )}
-                          {isOcean && (
-                            <span aria-hidden="true" className="tier-anim-ocean" />
-                          )}
-
-                          {/* Raining red particles for Ultra / red-rain tier */}
-                          {isUltra && (
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 overflow-hidden"
-                            >
-                              {[
-                                { left: "10%", delay: "0s", dur: "1.6s" },
-                                { left: "24%", delay: "0.5s", dur: "1.9s" },
-                                { left: "38%", delay: "0.2s", dur: "1.5s" },
-                                { left: "54%", delay: "0.9s", dur: "1.75s" },
-                                { left: "69%", delay: "0.35s", dur: "2.0s" },
-                                { left: "82%", delay: "0.75s", dur: "1.65s" },
-                                { left: "92%", delay: "0.15s", dur: "1.85s" },
-                              ].map((drop, i) => (
-                                <span
-                                  key={i}
-                                  className="ultra-rain-particle"
-                                  style={{
-                                    left: drop.left,
-                                    animationDelay: drop.delay,
-                                    animationDuration: drop.dur,
-                                  }}
-                                />
-                              ))}
-                            </span>
-                          )}
+                          <PlanEffectLayer effect={resolvedEffect} />
 
                           <div className="relative z-10 flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-0.5">
@@ -1345,29 +1382,43 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
               className="space-y-3"
             >
-              <div
-                style={cardRadiusStyle}
-                className="liquid-glass-bar liquid-glass-rim px-3.5 py-2.5 flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
-                    {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
-                    <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
-                      ({formatToman(activePricing.finalPrice)} تومان)
-                    </span>
-                  </p>
-                </div>
+              {(() => {
+                const selectedEffect = resolvePlanEffectStyle(
+                  selectedPlan,
+                  true,
+                  reseller ? palette.primaryBg : "#FFFFFF"
+                );
+                return (
+                  <div
+                    style={{
+                      ...cardRadiusStyle,
+                      boxShadow: selectedEffect.tierBoxShadow,
+                      backgroundImage: selectedEffect.tierInnerGlow,
+                    }}
+                    className="liquid-glass-bar liquid-glass-rim relative overflow-hidden !bg-white/[0.11] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  >
+                    <PlanEffectLayer effect={selectedEffect.resolvedEffect} />
+                    <div className="relative z-10 min-w-0">
+                      <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
+                        {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
+                        <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
+                          ({formatToman(activePricing.finalPrice)} تومان)
+                        </span>
+                      </p>
+                    </div>
 
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
-                  style={{ color: surfaceText }}
-                >
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                  <span>تغییر</span>
-                </button>
-              </div>
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="liquid-glass-btn liquid-glass-rim relative z-10 shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
+                      style={{ color: surfaceText }}
+                    >
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      <span>تغییر</span>
+                    </button>
+                  </div>
+                );
+              })()}
 
               <BankCard
                 rawNumber={bankCard.rawNumber}
