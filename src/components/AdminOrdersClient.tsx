@@ -715,6 +715,94 @@ export function AdminOrdersClient() {
         {/* TAB 2: PLANS & PRICING EDITOR */}
         {mainTab === "plans" && settings && (
           <div className="space-y-4">
+            {/* Global Percentage Discount Editor */}
+            <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-white">
+                    تخفیف کلی درصدی (روی همه قیمت‌ها)
+                  </h2>
+                  <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+                    درصد تخفیف به صورت خودکار روی قیمت تمام پلن‌ها اعمال می‌شود.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300 tabular-nums">
+                  {toPersianDigits(settings.globalDiscountPercent ?? 0)}٪
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[0, 10, 20, 30, 50].map((pct) => {
+                  const active = (settings.globalDiscountPercent ?? 0) === pct;
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() =>
+                        setSettings({ ...settings, globalDiscountPercent: pct })
+                      }
+                      className={`liquid-glass-btn liquid-glass-rim px-3 py-1.5 text-[11px] font-bold tabular-nums transition active:scale-[0.97] ${
+                        active
+                          ? "!bg-white !text-black"
+                          : "!bg-white/[0.06] text-white/80 hover:text-white"
+                      }`}
+                    >
+                      {pct === 0 ? "بدون تخفیف (۰٪)" : `${toPersianDigits(pct)}٪`}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="global-discount-percent"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
+                    درصد تخفیف (۰ تا ۹۵)
+                  </label>
+                  <input
+                    id="global-discount-percent"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={95}
+                    dir="ltr"
+                    value={settings.globalDiscountPercent ?? 0}
+                    onChange={(e) => {
+                      const val = Math.min(
+                        95,
+                        Math.max(0, Math.round(Number(e.target.value) || 0))
+                      );
+                      setSettings({ ...settings, globalDiscountPercent: val });
+                    }}
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="global-discount-label"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
+                    عنوان تخفیف
+                  </label>
+                  <input
+                    id="global-discount-label"
+                    type="text"
+                    value={settings.globalDiscountLabel ?? "تخفیف افتتاحیه"}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        globalDiscountLabel: e.target.value,
+                      })
+                    }
+                    placeholder="مثلاً تخفیف افتتاحیه"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
             {/* Durations Editor */}
             <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
               <h2 className="text-sm font-extrabold text-white">

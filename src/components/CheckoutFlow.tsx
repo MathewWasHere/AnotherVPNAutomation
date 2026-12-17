@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import {
   DurationMonths,
-  getDurationDiscount,
+  calculatePlanPricing,
 } from "@/lib/plans";
 import { resolveThemePalette } from "@/lib/themes";
 import type { PublicAppSettings, ManagedPlan } from "@/lib/settings-store";
@@ -392,23 +392,20 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     }, 2200);
   }, []);
 
-  const calcPrice = (plan: ManagedPlan, months: DurationMonths) => {
-    const baseTotal = plan.monthlyPrice * months;
-    const dur =
-      settings.durations.find((d) => d.months === months) ?? settings.durations[0];
-    const discount = getDurationDiscount(dur, months);
-    return {
-      baseTotal,
-      discount,
-      finalPrice: Math.max(0, baseTotal - discount),
-    };
-  };
+  const globalDiscountPercent = !reseller
+    ? Math.min(95, Math.max(0, Number(settings.globalDiscountPercent ?? 30)))
+    : 0;
+  const globalDiscountLabel =
+    settings.globalDiscountLabel?.trim() || "تخفیف افتتاحیه";
+
+  const calcPrice = (plan: ManagedPlan, months: DurationMonths) =>
+    calculatePlanPricing(plan, months, settings.durations, globalDiscountPercent);
 
   const selectedPlan =
     enabledPlans.find((p) => p.id === selectedPlanId) ?? defaultPlan;
   const activePricing = selectedPlan
     ? calcPrice(selectedPlan, duration)
-    : { baseTotal: 0, discount: 0, finalPrice: 0 };
+    : { baseTotal: 0, durationDiscount: 0, percentDiscount: 0, discount: 0, finalPrice: 0 };
 
   const handleSubmitOrder = async () => {
     if (!receipt || submitting || !selectedPlan) return;
@@ -774,10 +771,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                       ساده، سریع و بدون قطعی
                     </p>
                   </div>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-1 text-[10px] font-bold text-white/85">
-                    <ShieldCheck className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-                    <span>تحویل آنی</span>
-                  </span>
+                  {globalDiscountPercent > 0 ? (
+                    <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 tabular-nums">
+                      <span>{toPersianDigits(globalDiscountPercent)}٪</span>
+                      <span>{globalDiscountLabel}</span>
+                    </span>
+                  ) : (
+                    <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-1 text-[10px] font-bold text-white/85">
+                      <ShieldCheck className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                      <span>تحویل آنی</span>
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -968,7 +972,19 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                         className="text-[11px] font-semibold text-center tabular-nums"
                         style={{ color: surfaceMuted }}
                       >
-                        با انتخاب {toPersianDigits(duration)} ماهه،{" "}
+                        {globalDiscountPercent > 0 && activePricing.durationDiscount > 0 ? (
+                          <>
+                            با {toPersianDigits(globalDiscountPercent)}٪ {globalDiscountLabel} و تخفیف {toPersianDigits(duration)} ماهه،{" "}
+                          </>
+                        ) : globalDiscountPercent > 0 ? (
+                          <>
+                            با {toPersianDigits(globalDiscountPercent)}٪ {globalDiscountLabel}،{" "}
+                          </>
+                        ) : (
+                          <>
+                            با انتخاب {toPersianDigits(duration)} ماهه،{" "}
+                          </>
+                        )}
                         <span
                           className={`font-extrabold ${!reseller ? "text-emerald-400" : ""}`}
                           style={reseller ? { color: surfaceText } : undefined}

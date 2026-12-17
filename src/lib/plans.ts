@@ -106,14 +106,21 @@ export function getDurationDiscount(
 export function calculatePlanPricing(
   plan: VpnPlan,
   months: DurationMonths,
-  durations: DurationOption[] = DURATION_OPTIONS
+  durations: DurationOption[] = DURATION_OPTIONS,
+  globalDiscountPercent = 0
 ) {
   const baseTotal = plan.monthlyPrice * months;
   const durationOpt = durations.find((d) => d.months === months) ?? durations[0];
-  const discount = getDurationDiscount(durationOpt, months);
-  const finalPrice = Math.max(0, baseTotal - discount);
+  const durationDiscount = getDurationDiscount(durationOpt, months);
+  const afterDuration = Math.max(0, baseTotal - durationDiscount);
+  const pct = Math.min(95, Math.max(0, Number(globalDiscountPercent) || 0));
+  const percentDiscount = pct > 0 ? Math.round((afterDuration * pct) / 100) : 0;
+  const finalPrice = Math.max(0, afterDuration - percentDiscount);
+  const discount = Math.max(0, baseTotal - finalPrice);
   return {
     baseTotal,
+    durationDiscount,
+    percentDiscount,
     discount,
     finalPrice,
   };

@@ -32,6 +32,8 @@ export interface AppSettings {
   maintenanceMessage: string;
   adminPassword: string;
   trialEnabled?: boolean;
+  globalDiscountPercent?: number;
+  globalDiscountLabel?: string;
   themeConfig?: ResellerThemeConfig;
   approvalEtaText?: string;
   bankCard: {
@@ -65,6 +67,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   maintenanceMode: false,
   maintenanceMessage: "در حال بروزرسانی سرورها هستیم؛ لطفاً چند دقیقه دیگر سر بزنید.",
   adminPassword: "admin1234",
+  globalDiscountPercent: 30,
+  globalDiscountLabel: "تخفیف افتتاحیه",
   bankCard: {
     rawNumber: DESTINATION_BANK_CARD.rawNumber,
     bankName: DESTINATION_BANK_CARD.bankName,
@@ -202,6 +206,14 @@ export async function saveSettings(
       : current.themeConfig,
     plans: Array.isArray(patch.plans) ? patch.plans : current.plans,
     durations: Array.isArray(patch.durations) ? patch.durations : current.durations,
+    globalDiscountPercent:
+      patch.globalDiscountPercent !== undefined
+        ? Math.min(95, Math.max(0, Math.round(Number(patch.globalDiscountPercent) || 0)))
+        : current.globalDiscountPercent ?? 30,
+    globalDiscountLabel:
+      typeof patch.globalDiscountLabel === "string"
+        ? patch.globalDiscountLabel.trim()
+        : current.globalDiscountLabel ?? "تخفیف افتتاحیه",
     adminPassword:
       patch.adminPassword && patch.adminPassword.trim().length >= 4
         ? patch.adminPassword.trim()
