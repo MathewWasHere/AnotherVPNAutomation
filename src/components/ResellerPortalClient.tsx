@@ -1147,6 +1147,18 @@ export function ResellerPortalClient({
                       </div>
                     </div>
 
+                    {/* Plan Card Animated Effects Toggle */}
+                    <div className="rounded-xl bg-white/[0.04] px-3">
+                      <IosSwitchRow
+                        label="افکت متحرک کارت پلن‌ها"
+                        description="در حالت خاموش فقط رنگ ثابت هر پلن نمایش داده می‌شود"
+                        checked={Boolean(activeThemeConfig.planEffectsEnabled)}
+                        onChange={(next) =>
+                          updateThemeConfig({ planEffectsEnabled: next })
+                        }
+                      />
+                    </div>
+
                     {/* Custom Approval ETA Text */}
                     <div className="space-y-1.5 pt-1">
                       <label className="text-[11px] text-[#A1A1AA] block">

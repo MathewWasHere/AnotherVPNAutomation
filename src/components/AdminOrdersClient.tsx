@@ -1462,6 +1462,17 @@ export function AdminOrdersClient() {
                           </div>
                         </div>
                       </div>
+
+                      <div className="rounded-xl bg-white/[0.04] px-3">
+                        <IosSwitchRow
+                          label="افکت متحرک کارت پلن‌ها"
+                          description="در حالت خاموش فقط رنگ ثابت هر پلن نمایش داده می‌شود"
+                          checked={Boolean(cfg.planEffectsEnabled)}
+                          onChange={(next) =>
+                            patchTheme({ planEffectsEnabled: next })
+                          }
+                        />
+                      </div>
                     </div>
                   );
                 })()}

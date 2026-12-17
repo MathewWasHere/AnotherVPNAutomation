@@ -202,6 +202,7 @@ export async function saveSettings(
           customAccentHex: "",
           glassStyle: "crystal",
           cornerStyle: "squircle",
+          planEffectsEnabled: false,
         }), ...patch.themeConfig }
       : current.themeConfig,
     plans: Array.isArray(patch.plans) ? patch.plans : current.plans,

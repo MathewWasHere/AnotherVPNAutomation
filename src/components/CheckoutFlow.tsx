@@ -228,6 +228,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     reseller ? reseller.themeConfig : settings.themeConfig,
     reseller?.accentTheme ?? settings.themeConfig?.accentTheme ?? "mono"
   );
+  const showPlanEffects = Boolean(
+    reseller
+      ? reseller.themeConfig?.planEffectsEnabled
+      : settings.themeConfig?.planEffectsEnabled
+  );
 
   const glassAccentHex =
     palette.primaryBg.toUpperCase() === "#FFFFFF" ||
@@ -1168,7 +1173,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                             isSelected ? "!bg-white/[0.11]" : "opacity-90 hover:opacity-100"
                           }`}
                         >
-                          <PlanEffectLayer effect={resolvedEffect} />
+                          {showPlanEffects && <PlanEffectLayer effect={resolvedEffect} />}
 
                           <div className="relative z-10 flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-0.5">
@@ -1359,7 +1364,9 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                     }}
                     className="liquid-glass-bar liquid-glass-rim relative overflow-hidden !bg-white/[0.11] px-3.5 py-2.5 flex items-center justify-between gap-2"
                   >
-                    <PlanEffectLayer effect={selectedEffect.resolvedEffect} />
+                    {showPlanEffects && (
+                      <PlanEffectLayer effect={selectedEffect.resolvedEffect} />
+                    )}
                     <div className="relative z-10 min-w-0">
                       <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
                         {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}

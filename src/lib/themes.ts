@@ -12,6 +12,7 @@ export interface ResellerThemeConfig {
   glassStyle: GlassStyle;
   cornerStyle: CornerStyle;
   layoutTemplate?: LayoutTemplate;
+  planEffectsEnabled?: boolean;
 }
 
 export const DEFAULT_THEME_CONFIG: ResellerThemeConfig = {
@@ -21,6 +22,7 @@ export const DEFAULT_THEME_CONFIG: ResellerThemeConfig = {
   glassStyle: "crystal",
   cornerStyle: "squircle",
   layoutTemplate: "classic",
+  planEffectsEnabled: false,
 };
 
 export const SURFACE_MODES: Record<
