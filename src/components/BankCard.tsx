@@ -89,7 +89,7 @@ export function BankCard({
               {copiedJustNow ? (
                 <>
                   <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
-                  <span>کپی شد ✓</span>
+                  <span>کپی شد</span>
                 </>
               ) : (
                 <>

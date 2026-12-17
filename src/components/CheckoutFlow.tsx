@@ -344,6 +344,15 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     }
   };
 
+  useEffect(() => {
+    // Idle-prefetch Step 2 chunks so tapping "ادامه و پرداخت" is instant
+    const timer = window.setTimeout(() => {
+      void import("./BankCard");
+      void import("./ReceiptUploader");
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
@@ -678,22 +687,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           palette.layoutTemplate === "compact" ? "pt-2" : "pt-3"
         }`}
       >
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence initial={false}>
           {step === 1 && (
             <motion.div
               key="step-1"
               initial={false}
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, transform: "translateY(0px)" }
-              }
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, transform: "translateY(-6px)" }
-              }
-              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.12, ease: [0.23, 1, 0.32, 1] }}
               className={
                 palette.layoutTemplate === "compact" ? "space-y-2" : "space-y-3"
               }

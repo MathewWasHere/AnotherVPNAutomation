@@ -87,14 +87,21 @@
     #07080B;
 }
 
-/* iOS 26 Liquid Glass Corner-Concentrated Specular Fresnel Rim */
+/* iOS 26 Liquid Glass Corner-Concentrated Specular Fresnel Rim (GPU-fast) */
 .liquid-glass-rim {
   position: relative;
   overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.liquid-glass-island.liquid-glass-rim,
+.liquid-glass-bottom-bar.liquid-glass-rim {
+  border: none;
   isolation: isolate;
 }
 
-.liquid-glass-rim::before {
+.liquid-glass-island.liquid-glass-rim::before,
+.liquid-glass-bottom-bar.liquid-glass-rim::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -122,36 +129,35 @@
   corner-shape: squircle;
   background:
     radial-gradient(90% 140% at 50% -20%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.1) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
   box-shadow:
     inset 2px 0 4px rgba(255, 135, 135, 0.09),
     inset -2px 0 4px rgba(135, 200, 255, 0.09),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.34),
     inset 0 -1.5px 3px rgba(255, 255, 255, 0.07),
-    0 16px 42px rgba(0, 0, 0, 0.78);
+    0 12px 32px rgba(0, 0, 0, 0.72);
 }
 
-/* Liquid Glass Bar / Card — Unified iOS 26 Squircle Corners (60fps GPU-friendly) */
+/* Liquid Glass Bar / Card — Unified iOS 26 Squircle Corners (60/120fps GPU-fast) */
 .liquid-glass-bar {
   position: relative;
   overflow: hidden;
-  isolation: isolate;
+  contain: layout style;
   border-radius: 26px;
   corner-shape: squircle;
   background:
     radial-gradient(110% 90% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 58%, rgba(255, 255, 255, 0.065) 100%),
-    rgba(12, 13, 17, 0.76);
+    rgba(12, 13, 17, 0.82);
   box-shadow:
     inset 1.5px 0 3px rgba(255, 135, 135, 0.07),
     inset -1.5px 0 3px rgba(135, 200, 255, 0.07),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.22),
     inset 0 -1px 2px rgba(255, 255, 255, 0.05),
-    0 12px 32px rgba(0, 0, 0, 0.62);
+    0 10px 26px rgba(0, 0, 0, 0.56);
   transition:
-    transform var(--dur-ui) var(--ease-out),
-    background-color var(--dur-ui) var(--ease-out),
-    box-shadow var(--dur-ui) var(--ease-out);
+    transform var(--dur-press) var(--ease-out),
+    opacity var(--dur-press) var(--ease-out);
 }
 
 /* High-Blur Bottom Floating Island Bar (prevents text bleed-through) */
@@ -161,14 +167,14 @@
   isolation: isolate;
   border-radius: 26px;
   corner-shape: squircle;
-  background: rgba(10, 10, 13, 0.9);
-  -webkit-backdrop-filter: blur(28px) saturate(1.25);
-  backdrop-filter: blur(28px) saturate(1.25);
+  background: rgba(10, 10, 13, 0.92);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
   box-shadow:
     inset 1.5px 0 3px rgba(255, 135, 135, 0.07),
     inset -1.5px 0 3px rgba(135, 200, 255, 0.07),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.22),
-    0 14px 38px rgba(0, 0, 0, 0.84);
+    0 12px 30px rgba(0, 0, 0, 0.8);
 }
 
 /* Native iOS Bottom Sheet surface */
@@ -179,34 +185,31 @@
   border-top-left-radius: 30px;
   border-top-right-radius: 30px;
   corner-shape: squircle;
-  background: rgba(14, 14, 18, 0.94);
-  -webkit-backdrop-filter: blur(32px) saturate(1.3);
-  backdrop-filter: blur(32px) saturate(1.3);
+  background: rgba(14, 14, 18, 0.96);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
   box-shadow:
     inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
-    0 -20px 60px rgba(0, 0, 0, 0.85);
+    0 -16px 44px rgba(0, 0, 0, 0.82);
   overscroll-behavior: contain;
 }
 
-/* Liquid Glass Button — iOS 26 Squircle (60fps GPU-friendly) */
+/* Liquid Glass Button — iOS 26 Squircle (60/120fps GPU-fast) */
 .liquid-glass-btn {
   position: relative;
   overflow: hidden;
-  isolation: isolate;
   border-radius: 18px;
   corner-shape: squircle;
   background:
     radial-gradient(120% 130% at 50% -10%, rgba(255, 255, 255, 0.21) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.11) 100%),
-    rgba(20, 21, 26, 0.72);
+    rgba(20, 21, 26, 0.78);
   box-shadow:
     inset 1.5px 0 3px rgba(255, 135, 135, 0.09),
     inset -1.5px 0 3px rgba(135, 200, 255, 0.09),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.3),
-    0 6px 22px rgba(0, 0, 0, 0.5);
+    0 6px 18px rgba(0, 0, 0, 0.45);
   transition:
     transform var(--dur-press) var(--ease-out),
-    background-color var(--dur-ui) var(--ease-out),
-    box-shadow var(--dur-ui) var(--ease-out),
     opacity var(--dur-press) var(--ease-out);
 }
 
