@@ -1101,26 +1101,44 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             >
               <div
                 style={cardRadiusStyle}
-                className="liquid-glass-bar liquid-glass-rim px-3.5 py-2.5 flex items-center justify-between gap-2"
+                className="liquid-glass-bar liquid-glass-rim px-3.5 py-2.5 space-y-2"
               >
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
-                    {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
-                    <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
-                      ({formatToman(activePricing.finalPrice)} تومان)
-                    </span>
-                  </p>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
+                      {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
+                      <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
+                        ({formatToman(activePricing.finalPrice)} تومان)
+                      </span>
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
+                    style={{ color: surfaceText }}
+                  >
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    <span>تغییر</span>
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
-                  style={{ color: surfaceText }}
-                >
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                  <span>تغییر</span>
-                </button>
+                {/* Clear 2-step summary strip aligned inside the card */}
+                <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.07] text-[10px] font-bold">
+                  <div className="flex items-center gap-1.5 text-white/90">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] font-extrabold">
+                      ۱
+                    </span>
+                    <span>واریز به کارت زیر</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-emerald-400">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[9px] font-extrabold">
+                      {receipt ? "✓" : "۲"}
+                    </span>
+                    <span>{receipt ? "فیش آماده ارسال است" : "ارسال عکس فیش در پایین"}</span>
+                  </div>
+                </div>
               </div>
 
               <BankCard

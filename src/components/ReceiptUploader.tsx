@@ -58,8 +58,8 @@ export function ReceiptUploader({
           disabled={compressing}
           className={`liquid-glass-bar liquid-glass-rim w-full min-h-[82px] border border-dashed active:scale-[0.97] transition-[transform,border-color,box-shadow] duration-200 flex items-center justify-between gap-3 px-4 py-3 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
             highlightNext
-              ? "border-emerald-400/75 shadow-[0_0_24px_rgba(16,185,129,0.16)]"
-              : "border-white/20 hover:border-emerald-500/45"
+              ? "border-emerald-400 bg-emerald-500/[0.08] shadow-[0_0_26px_rgba(16,185,129,0.22)]"
+              : "border-emerald-400/55 bg-emerald-500/[0.04] hover:border-emerald-400/80"
           }`}
         >
           {compressing ? (
@@ -77,35 +77,21 @@ export function ReceiptUploader({
           ) : (
             <>
               <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center transition-colors duration-200 ${
-                    highlightNext ? "text-emerald-400" : "text-white/90"
-                  }`}
-                >
+                <div className="liquid-glass-btn liquid-glass-rim flex h-10 w-10 shrink-0 items-center justify-center text-emerald-400">
                   <ImagePlus className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs font-extrabold text-white leading-snug">
-                    مرحله دوم: ارسال عکس فیش
+                    قدم بعدی: ارسال عکس فیش واریزی
                   </p>
-                  <p
-                    className={`text-[11px] leading-snug transition-colors duration-200 ${
-                      highlightNext ? "text-emerald-400 font-semibold" : "text-[#A1A1AA]"
-                    }`}
-                  >
+                  <p className="text-[11px] leading-snug text-emerald-300 font-semibold">
                     {highlightNext
-                      ? "کپی شد؛ حالا عکس فیش را انتخاب کنید"
-                      : "پس از واریز، عکس فیش را انتخاب کنید"}
+                      ? "شماره کارت کپی شد؛ عکس فیش را انتخاب کنید"
+                      : "پس از واریز، عکس فیش را اینجا بفرستید"}
                   </p>
                 </div>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-colors duration-200 ${
-                  highlightNext
-                    ? "bg-emerald-500 text-black"
-                    : "bg-white/10 text-white"
-                }`}
-              >
+              <span className="shrink-0 rounded-full bg-emerald-500 text-black px-3.5 py-2 text-[11px] font-extrabold shadow-[0_4px_16px_rgba(16,185,129,0.3)]">
                 انتخاب فیش
               </span>
             </>
