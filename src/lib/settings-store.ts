@@ -9,6 +9,7 @@ import {
 export interface ManagedPlan extends VpnPlan {
   enabled: boolean;
   dataLimitGB: number;
+  badgeText?: string;
 }
 
 export interface AppSettings {

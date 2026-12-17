@@ -729,10 +729,47 @@ export function AdminOrdersClient() {
                     onChange={(next) => updatePlan(idx, { enabled: next })}
                   />
                   <IosSwitchRow
-                    label="نشان پیشنهادی"
+                    label="تگ ویژه پلن (محبوب‌ترین / به‌صرفه‌ترین)"
                     checked={Boolean(plan.popular)}
-                    onChange={(next) => updatePlan(idx, { popular: next })}
+                    onChange={(next) =>
+                      updatePlan(idx, {
+                        popular: next,
+                        badgeText: plan.badgeText || "محبوب‌ترین",
+                      })
+                    }
                   />
+                  {plan.popular && (
+                    <div className="py-2.5 space-y-1.5">
+                      <input
+                        type="text"
+                        aria-label={`متن تگ ${plan.name}`}
+                        value={plan.badgeText ?? "محبوب‌ترین"}
+                        onChange={(e) =>
+                          updatePlan(idx, { badgeText: e.target.value })
+                        }
+                        placeholder="مثلاً محبوب‌ترین یا به‌صرفه‌ترین…"
+                        className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {["محبوب‌ترین", "به‌صرفه‌ترین", "پرفروش‌ترین"].map(
+                          (tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => updatePlan(idx, { badgeText: tag })}
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                                (plan.badgeText || "محبوب‌ترین") === tag
+                                  ? "border-amber-400/60 bg-amber-500/20 text-amber-300"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              {tag}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">

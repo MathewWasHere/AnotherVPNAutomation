@@ -636,6 +636,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 className="liquid-glass-btn liquid-glass-rim inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
                 style={{ color: surfaceText }}
               >
+                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" />
+                </span>
                 <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>پشتیبانی</span>
               </button>
@@ -957,6 +961,17 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                 >
                                   {plan.name}
                                 </span>
+                                {plan.popular && (
+                                  <span
+                                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${
+                                      !reseller
+                                        ? "bg-amber-500/15 text-amber-300 border-amber-400/35"
+                                        : "bg-white/12 text-white border-white/25"
+                                    }`}
+                                  >
+                                    {plan.badgeText?.trim() || "محبوب‌ترین"}
+                                  </span>
+                                )}
                                 {isSelected && (
                                   <span
                                     style={
@@ -967,11 +982,24 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                           }
                                         : undefined
                                     }
-                                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                                    className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border border-white/25 shadow-sm ${
                                       !reseller ? "bg-emerald-500 text-black" : ""
                                     }`}
                                   >
-                                    <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                                    <svg
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                      className="h-3 w-3"
+                                      aria-hidden="true"
+                                    >
+                                      <path
+                                        d="M3.2 8.4L6.4 11.6L13 4.4"
+                                        stroke="currentColor"
+                                        strokeWidth="2.4"
+                                        strokeLinecap="square"
+                                        strokeLinejoin="miter"
+                                      />
+                                    </svg>
                                   </span>
                                 )}
                               </div>

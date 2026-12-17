@@ -1189,6 +1189,30 @@ export function ResellerPortalClient({
                             </span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = reseller.retailPlans.map((p, i) =>
+                                  i === idx
+                                    ? {
+                                        ...p,
+                                        popular: !p.popular,
+                                        badgeText: p.badgeText || "محبوب‌ترین",
+                                      }
+                                    : p
+                                );
+                                setReseller({ ...reseller, retailPlans: next });
+                              }}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                                plan.popular
+                                  ? "border-amber-400/50 bg-amber-500/20 text-amber-300"
+                                  : "border-white/15 text-[#A1A1AA]"
+                              }`}
+                            >
+                              {plan.popular
+                                ? plan.badgeText || "محبوب‌ترین"
+                                : "+ تگ ویژه"}
+                            </button>
                             <IosSwitchRow
                               label=""
                               checked={plan.enabled}
