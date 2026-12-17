@@ -113,7 +113,7 @@ export function SubscriptionView({ order }: { order: VpnOrder }) {
                 ) : (
                   <Copy className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>{copied ? "کپی شد ✓" : "کپی لینک اتصال"}</span>
+                <span>{copied ? "کپی شد" : "کپی لینک اتصال"}</span>
               </button>
 
               <button

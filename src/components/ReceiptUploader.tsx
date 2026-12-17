@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, RefreshCw, CheckCircle2, Loader2 } from "lucide-react";
+import { ImagePlus, CheckCircle2, Loader2 } from "lucide-react";
 import { compressReceiptImage, CompressedImageResult } from "@/lib/image-compress";
 import { toPersianDigits } from "@/lib/format";
 
@@ -99,22 +99,22 @@ export function ReceiptUploader({
         </button>
       ) : (
         <div className="liquid-glass-bar liquid-glass-rim overflow-hidden p-2.5">
-          <div className="relative h-28 w-full overflow-hidden rounded-xl bg-black/80">
+          <div
+            onClick={triggerPicker}
+            role="button"
+            tabIndex={0}
+            aria-label="تغییر عکس فیش واریزی"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") triggerPicker();
+            }}
+            className="relative h-28 w-full overflow-hidden rounded-xl bg-black/80 cursor-pointer"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={value.dataUrl}
               alt="پیش‌نمایش فیش واریزی"
               className="h-full w-full object-contain"
             />
-            <button
-              type="button"
-              onClick={triggerPicker}
-              disabled={compressing}
-              className="liquid-glass-btn liquid-glass-rim absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${compressing ? "animate-spin" : ""}`} />
-              <span>تغییر عکس</span>
-            </button>
           </div>
 
           <div className="mt-3 flex items-center justify-between px-1 text-xs text-[#A1A1AA]">

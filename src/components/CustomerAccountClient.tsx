@@ -384,7 +384,7 @@ export function CustomerAccountClient({
                       ) : (
                         <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      <span>{copiedKey === "sub" ? "کپی شد ✓" : "کپی لینک اشتراک"}</span>
+                      <span>{copiedKey === "sub" ? "کپی شد" : "کپی لینک اشتراک"}</span>
                     </button>
                     <button
                       type="button"
