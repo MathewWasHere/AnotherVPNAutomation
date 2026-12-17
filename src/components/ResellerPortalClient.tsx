@@ -17,6 +17,7 @@ import {
   Send,
   Sliders,
   ShoppingBag,
+  Sparkles,
   Trash2,
   Users,
   Wallet,
@@ -50,6 +51,7 @@ import { ReceiptLightbox } from "./ReceiptLightbox";
 import { Toast } from "./Toast";
 import { BottomSheet } from "./BottomSheet";
 import { IosSwitchRow, SegmentedControl, ConfirmSheet } from "./AppleUiPrimitives";
+import { ResellerOnboardingWizard } from "./ResellerOnboardingWizard";
 
 export type ResellerTab = "overview" | "orders" | "settings" | "customers";
 
@@ -113,6 +115,7 @@ export function ResellerPortalClient({
   const [rejectReason, setRejectReason] = useState("");
   const [confirmDeletePlanIdx, setConfirmDeletePlanIdx] = useState<number | null>(null);
   const [settingsSection, setSettingsSection] = useState<"brand" | "plans" | "payment">("brand");
+  const [showWizard, setShowWizard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testingBot, setTestingBot] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -135,7 +138,16 @@ export function ResellerPortalClient({
         return;
       }
       const data = await res.json();
-      if (data.reseller) setReseller(data.reseller);
+      if (data.reseller) {
+        setReseller(data.reseller);
+        if (
+          typeof window !== "undefined" &&
+          localStorage.getItem(`pn_reseller_tour_done_${data.reseller.id}`) !== "1" &&
+          (!data.reseller.cardNumber || !data.reseller.telegramBotToken)
+        ) {
+          setShowWizard(true);
+        }
+      }
       if (data.kpis) setKpis(data.kpis);
       if (data.orders) setOrders(data.orders);
       if (data.customers) setCustomers(data.customers);
@@ -195,8 +207,8 @@ export function ResellerPortalClient({
     }
   };
 
-  const handleSaveSettings = async () => {
-    if (!reseller || saving) return;
+  const handleSaveSettings = async (): Promise<boolean> => {
+    if (!reseller || saving) return false;
     setSaving(true);
     try {
       const token = localStorage.getItem("pn_reseller_token");
@@ -232,10 +244,11 @@ export function ResellerPortalClient({
       };
       if (!res.ok) {
         showToast(data.error || "خطا در ذخیره تنظیمات");
-        return;
+        return false;
       }
       if (data.reseller) setReseller(data.reseller);
       showToast("تنظیمات فروشگاه و ربات شما ذخیره شد ✓");
+      return true;
     } finally {
       setSaving(false);
     }
@@ -555,6 +568,18 @@ export function ResellerPortalClient({
                       <span>مشاهده و تایید ←</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowWizard(true)}
+                    className="w-full rounded-2xl bg-white/[0.05] border border-white/10 px-3.5 py-2 text-[11px] font-bold text-white/90 flex items-center justify-between hover:bg-white/10 transition-colors duration-150"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                      <span>راه‌اندازی قدم‌به‌قدم پنل (ویزارد هوشمند)</span>
+                    </span>
+                    <span className="text-emerald-400">شروع ←</span>
+                  </button>
 
                   {(!reseller.cardNumber || !reseller.telegramBotToken) && (
                     <button
@@ -1840,6 +1865,32 @@ export function ResellerPortalClient({
           setConfirmDeletePlanIdx(null);
         }}
       />
+
+      {reseller && (
+        <ResellerOnboardingWizard
+          open={showWizard}
+          reseller={reseller}
+          onChange={(patch) => setReseller({ ...reseller, ...patch })}
+          onSaveStep={handleSaveSettings}
+          onTestBot={handleTestTelegramBot}
+          testingBot={testingBot}
+          onComplete={() => {
+            if (typeof window !== "undefined") {
+              localStorage.setItem(`pn_reseller_tour_done_${reseller.id}`, "1");
+              const url = `${window.location.origin}/s/${reseller.slug}`;
+              navigator.clipboard?.writeText(url);
+            }
+            setShowWizard(false);
+            showToast("فروشگاه شما آماده فروش شد و لینک فروشگاه کپی شد");
+          }}
+          onDismiss={() => {
+            if (typeof window !== "undefined") {
+              localStorage.setItem(`pn_reseller_tour_done_${reseller.id}`, "1");
+            }
+            setShowWizard(false);
+          }}
+        />
+      )}
     </div>
   );
 }
