@@ -5,8 +5,8 @@ import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
+  display: "block",
+  preload: true,
   variable: "--font-vazirmatn",
 });
 
