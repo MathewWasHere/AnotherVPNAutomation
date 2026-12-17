@@ -31,6 +31,7 @@ import {
   DEFAULT_THEME_CONFIG,
   SURFACE_MODES,
   resolveThemePalette,
+  type LayoutTemplate,
   type ResellerThemeConfig,
   type SurfaceMode,
 } from "@/lib/themes";
@@ -64,6 +65,7 @@ interface ResellerData {
   baleSupportUrl?: string;
   telegramBotToken?: string;
   telegramChatId?: string;
+  approvalEtaText?: string;
   walletBalance: number;
   wholesalePrices: Record<string, number>;
   retailPlans: ManagedPlan[];
@@ -216,6 +218,7 @@ export function ResellerPortalClient({
           baleSupportUrl: reseller.baleSupportUrl || "",
           telegramBotToken: reseller.telegramBotToken || "",
           telegramChatId: reseller.telegramChatId || "",
+          approvalEtaText: reseller.approvalEtaText || "زیر ۲ دقیقه",
           trialEnabled: reseller.trialEnabled,
           retailPlans: reseller.retailPlans,
         }),
@@ -931,6 +934,96 @@ export function ResellerPortalClient({
                         </div>
                       </div>
                     </div>
+
+                    {/* Storefront Layout Template */}
+                    <div className="space-y-1.5 pt-1">
+                      <label className="text-[11px] text-[#A1A1AA] block">
+                        تمپلیت و چیدمان صفحه فروشگاه
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            {
+                              id: "classic",
+                              label: "کلاسیک",
+                              desc: "لوگو در هدر",
+                            },
+                            {
+                              id: "centered-hero",
+                              label: "لوگوی بزرگ وسط",
+                              desc: "نمایش مرکزی لوگو",
+                            },
+                            {
+                              id: "compact",
+                              label: "فشرده",
+                              desc: "بدون فضای خالی",
+                            },
+                          ] as { id: LayoutTemplate; label: string; desc: string }[]
+                        ).map((tpl) => {
+                          const active =
+                            (activeThemeConfig.layoutTemplate ?? "classic") === tpl.id;
+                          return (
+                            <button
+                              key={tpl.id}
+                              type="button"
+                              onClick={() =>
+                                updateThemeConfig({ layoutTemplate: tpl.id })
+                              }
+                              className={`rounded-xl py-2 px-2 text-center border transition-colors duration-150 ${
+                                active
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              <p className="text-[11px] font-extrabold">{tpl.label}</p>
+                              <p className="text-[9px] opacity-75 mt-0.5">{tpl.desc}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Custom Approval ETA Text */}
+                    <div className="space-y-1.5 pt-1">
+                      <label className="text-[11px] text-[#A1A1AA] block">
+                        زمان تقریبی تایید فیش (نمایش به مشتری در مرحله انتظار)
+                      </label>
+                      <input
+                        type="text"
+                        value={reseller.approvalEtaText ?? "زیر ۲ دقیقه"}
+                        onChange={(e) =>
+                          setReseller({
+                            ...reseller,
+                            approvalEtaText: e.target.value,
+                          })
+                        }
+                        placeholder="مثلاً زیر ۲۰ دقیقه"
+                        className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          "زیر ۲ دقیقه",
+                          "۱۰ تا ۱۵ دقیقه",
+                          "حداکثر ۲۰ دقیقه",
+                          "زیر ۱ ساعت",
+                        ].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() =>
+                              setReseller({ ...reseller, approvalEtaText: preset })
+                            }
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-bold border ${
+                              (reseller.approvalEtaText || "زیر ۲ دقیقه") === preset
+                                ? "border-white bg-white/15 text-white"
+                                : "border-white/10 text-[#A1A1AA]"
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1304,7 +1397,31 @@ export function ResellerPortalClient({
                         {reseller.baleSupportUrl && <span>• بله</span>}
                       </div>
                     </div>
-                    <div className="space-y-2">
+                    <div
+                      className={
+                        previewTheme.layoutTemplate === "compact"
+                          ? "space-y-1.5"
+                          : "space-y-2"
+                      }
+                    >
+                      {previewTheme.layoutTemplate === "centered-hero" && (
+                        <div className="flex flex-col items-center text-center py-1 gap-1">
+                          {reseller.logoDataUrl && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={reseller.logoDataUrl}
+                              alt="preview"
+                              className="h-10 w-auto object-contain"
+                            />
+                          )}
+                          <span
+                            className="text-xs font-extrabold"
+                            style={{ color: previewTheme.surface.textPrimary }}
+                          >
+                            {reseller.brandName}
+                          </span>
+                        </div>
+                      )}
                       {reseller.retailPlans
                         .filter((p) => p.enabled !== false)
                         .slice(0, 2)

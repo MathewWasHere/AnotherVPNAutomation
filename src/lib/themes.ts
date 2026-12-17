@@ -3,6 +3,7 @@ import { ACCENT_THEMES, type AccentTheme } from "./plans";
 export type SurfaceMode = "obsidian" | "midnight" | "slate" | "pearl";
 export type GlassStyle = "crystal" | "frosted";
 export type CornerStyle = "squircle" | "soft";
+export type LayoutTemplate = "classic" | "centered-hero" | "compact";
 
 export interface ResellerThemeConfig {
   surfaceMode: SurfaceMode;
@@ -10,6 +11,7 @@ export interface ResellerThemeConfig {
   customAccentHex?: string;
   glassStyle: GlassStyle;
   cornerStyle: CornerStyle;
+  layoutTemplate?: LayoutTemplate;
 }
 
 export const DEFAULT_THEME_CONFIG: ResellerThemeConfig = {
@@ -18,6 +20,7 @@ export const DEFAULT_THEME_CONFIG: ResellerThemeConfig = {
   customAccentHex: "",
   glassStyle: "crystal",
   cornerStyle: "squircle",
+  layoutTemplate: "classic",
 };
 
 export const SURFACE_MODES: Record<
@@ -121,6 +124,7 @@ export function resolveThemePalette(
     glowRgba,
     glassStyle: config?.glassStyle ?? "crystal",
     cornerStyle: config?.cornerStyle ?? "squircle",
+    layoutTemplate: config?.layoutTemplate ?? "classic",
     radiusCard: (config?.cornerStyle ?? "squircle") === "squircle" ? "26px" : "18px",
     radiusPill: (config?.cornerStyle ?? "squircle") === "squircle" ? "22px" : "14px",
   };

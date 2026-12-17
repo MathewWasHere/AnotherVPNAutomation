@@ -6,7 +6,6 @@ import confetti from "canvas-confetti";
 import { QRCodeSVG } from "qrcode.react";
 import Link from "next/link";
 import {
-  Check,
   Copy,
   ExternalLink,
   Gift,
@@ -26,15 +25,38 @@ import { HappGuideCard } from "./HappGuideCard";
 interface LiveDeliveryScreenProps {
   initialOrder: VpnOrder;
   referralSettings: PublicAppSettings["referral"];
+  approvalEtaText?: string;
   magicLink?: string | null;
   onToast: (msg: string) => void;
   onRetryRejected: () => void;
   onStartNewOrder: () => void;
 }
 
+function AppleCheckBadge() {
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.22)]">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className="h-4 w-4"
+        aria-hidden="true"
+      >
+        <path
+          d="M5.5 12.5L9.75 16.75L18.5 7.5"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export function LiveDeliveryScreen({
   initialOrder,
   referralSettings,
+  approvalEtaText,
   magicLink,
   onToast,
   onRetryRejected,
@@ -124,11 +146,9 @@ export function LiveDeliveryScreen({
 
         <div className="space-y-4">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-black">
-              <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />
-            </div>
+            <AppleCheckBadge />
             <div className="flex-1">
-              <p className="text-sm font-extrabold text-white">۱. سفارشت ثبت شد ✓</p>
+              <p className="text-sm font-extrabold text-white">۱. سفارشت ثبت شد</p>
               <p className="text-xs text-[#A1A1AA]">
                 مبلغ {formatToman(order.amountToman)} تومان ثبت شد
               </p>
@@ -138,15 +158,32 @@ export function LiveDeliveryScreen({
           <div className="flex items-center gap-3.5">
             {isPending ? (
               <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
-                <span className="absolute inset-0 rounded-full bg-emerald-400/30 animate-ping" />
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-emerald-400 bg-black text-emerald-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                </span>
+                <span className="absolute inset-0 rounded-full bg-emerald-400/15 animate-pulse" />
+                <svg
+                  viewBox="0 0 36 36"
+                  className="h-9 w-9 animate-spin [animation-duration:1.8s]"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15"
+                    fill="none"
+                    stroke="rgba(16,185,129,0.22)"
+                    strokeWidth="2.5"
+                  />
+                  <path
+                    d="M18 3a15 15 0 0 1 15 15"
+                    fill="none"
+                    stroke="#10B981"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="absolute h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.85)]" />
               </div>
             ) : isApproved ? (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-black">
-                <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />
-              </div>
+              <AppleCheckBadge />
             ) : (
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-500/60 bg-red-600/20 text-red-400">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
@@ -160,7 +197,7 @@ export function LiveDeliveryScreen({
               >
                 {isRejected
                   ? "۲. فیش نیاز به ارسال مجدد داره"
-                  : "۲. داریم فیش رو چک می‌کنیم (زیر ۲ دقیقه)"}
+                  : `۲. داریم فیش رو چک می‌کنیم (${approvalEtaText || "زیر ۲ دقیقه"})`}
               </p>
               <p className="text-xs text-[#A1A1AA]">
                 {isPending

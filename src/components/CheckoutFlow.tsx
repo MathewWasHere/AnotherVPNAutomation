@@ -632,7 +632,11 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-3 pb-24 relative z-10">
+      <main
+        className={`flex-1 px-4 pb-24 relative z-10 ${
+          palette.layoutTemplate === "compact" ? "pt-2" : "pt-3"
+        }`}
+      >
         <AnimatePresence mode="wait" initial={false}>
           {step === 1 && (
             <motion.div
@@ -649,20 +653,46 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   : { opacity: 0, transform: "translateY(-6px)" }
               }
               transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-              className="space-y-3"
+              className={
+                palette.layoutTemplate === "compact" ? "space-y-2" : "space-y-3"
+              }
             >
-              {/* Calm Compact Hero Header */}
-              <div className="px-1 flex items-baseline justify-between gap-2">
-                <h1
-                  className="text-lg font-extrabold tracking-tight"
-                  style={{ color: surfaceText }}
-                >
-                  انتخاب اشتراک
-                </h1>
-                <p className="text-xs" style={{ color: surfaceMuted }}>
-                  ساده، سریع و تحویل آنی
-                </p>
-              </div>
+              {/* Storefront Hero Header (supports classic, centered-hero, compact templates) */}
+              {palette.layoutTemplate === "centered-hero" && reseller ? (
+                <div className="px-2 pt-1 pb-1.5 flex flex-col items-center text-center gap-2">
+                  {reseller.logoDataUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={reseller.logoDataUrl}
+                      alt={reseller.brandName}
+                      className="h-14 w-auto max-w-[180px] object-contain select-none"
+                    />
+                  )}
+                  <div className="space-y-0.5">
+                    <h1
+                      className="text-lg font-extrabold tracking-tight"
+                      style={{ color: surfaceText }}
+                    >
+                      {reseller.brandName}
+                    </h1>
+                    <p className="text-xs" style={{ color: surfaceMuted }}>
+                      اشتراک پرسرعت • ساده و تحویل آنی
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="px-1 flex items-baseline justify-between gap-2">
+                  <h1
+                    className="text-lg font-extrabold tracking-tight"
+                    style={{ color: surfaceText }}
+                  >
+                    انتخاب اشتراک
+                  </h1>
+                  <p className="text-xs" style={{ color: surfaceMuted }}>
+                    ساده، سریع و تحویل آنی
+                  </p>
+                </div>
+              )}
 
               {/* Smart Renewal Reminder Banner (when any subscription is within 5 days of expiry) */}
               {(() => {
@@ -1087,6 +1117,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               <LiveDeliveryScreen
                 initialOrder={activeOrder}
                 referralSettings={settings.referral}
+                approvalEtaText={reseller?.approvalEtaText}
                 magicLink={magicLink}
                 onToast={showToast}
                 onRetryRejected={() => {

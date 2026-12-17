@@ -38,6 +38,7 @@ export async function PATCH(req: NextRequest) {
       baleSupportUrl?: string;
       telegramBotToken?: string;
       telegramChatId?: string;
+      approvalEtaText?: string;
       trialEnabled?: boolean;
       retailPlans?: ManagedPlan[];
     };
@@ -92,6 +93,10 @@ export async function PATCH(req: NextRequest) {
         body.telegramChatId !== undefined
           ? body.telegramChatId.trim()
           : reseller.telegramChatId,
+      approvalEtaText:
+        body.approvalEtaText !== undefined
+          ? body.approvalEtaText.trim() || "زیر ۲ دقیقه"
+          : reseller.approvalEtaText,
       trialEnabled:
         typeof body.trialEnabled === "boolean"
           ? body.trialEnabled

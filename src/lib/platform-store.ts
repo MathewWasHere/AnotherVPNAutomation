@@ -36,6 +36,7 @@ export interface ResellerRecord {
   baleSupportUrl?: string;
   telegramBotToken?: string;
   telegramChatId?: string;
+  approvalEtaText?: string;
   walletBalance: number;
   wholesalePrices: Record<string, number>;
   retailPlans: ManagedPlan[];
@@ -129,6 +130,7 @@ async function getSeedPlatform(): Promise<PlatformData> {
         baleSupportUrl: "",
         telegramBotToken: "",
         telegramChatId: "",
+        approvalEtaText: "زیر ۲ دقیقه",
         walletBalance: 1500000,
         wholesalePrices: { ...DEFAULT_WHOLESALE_PRICES },
         retailPlans: defaultRetail,
