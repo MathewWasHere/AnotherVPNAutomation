@@ -5,11 +5,23 @@ import {
   type VpnPlan,
   type DurationOption,
 } from "./plans";
+import type { ResellerThemeConfig } from "./themes";
+
+export type PlanCardEffect =
+  | "auto"
+  | "emerald"
+  | "gold-glow"
+  | "red-rain"
+  | "ocean-pulse"
+  | "violet-aurora"
+  | "none";
 
 export interface ManagedPlan extends VpnPlan {
   enabled: boolean;
   dataLimitGB: number;
   badgeText?: string;
+  secondaryBadgeText?: string;
+  cardEffect?: PlanCardEffect;
 }
 
 export interface AppSettings {
@@ -20,6 +32,8 @@ export interface AppSettings {
   maintenanceMessage: string;
   adminPassword: string;
   trialEnabled?: boolean;
+  themeConfig?: ResellerThemeConfig;
+  approvalEtaText?: string;
   bankCard: {
     rawNumber: string;
     bankName: string;

@@ -30,13 +30,15 @@ import {
 import {
   DEFAULT_THEME_CONFIG,
   SURFACE_MODES,
+  CARD_EFFECT_OPTIONS,
+  PLAN_BADGE_PRESETS,
   resolveThemePalette,
   type LayoutTemplate,
   type ResellerThemeConfig,
   type SurfaceMode,
 } from "@/lib/themes";
 import type { VpnOrder } from "@/lib/orders-store";
-import type { ManagedPlan } from "@/lib/settings-store";
+import type { ManagedPlan, PlanCardEffect } from "@/lib/settings-store";
 import type { WalletTransaction } from "@/lib/platform-store";
 import { compressReceiptImage } from "@/lib/image-compress";
 import {
@@ -801,6 +803,59 @@ export function ResellerPortalClient({
 
             {tab === "settings" && (
               <div className="space-y-4">
+                {/* 3-Step Guided Setup Progress Bar (makes setup effortless for any reseller) */}
+                <div className="liquid-glass-bar liquid-glass-rim p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-white">راهنمای سریع راه‌اندازی فروشگاه</span>
+                    <span className="text-emerald-400">
+                      {[
+                        Boolean(reseller.brandName.trim()),
+                        reseller.retailPlans.length > 0,
+                        Boolean(reseller.cardNumber.trim() && reseller.telegramBotToken?.trim()),
+                      ].filter(Boolean).length}{" "}
+                      از ۳ کامل
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setSettingsSection("brand")}
+                      className={`rounded-xl px-2 py-1.5 border text-center ${
+                        reseller.brandName.trim()
+                          ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+                          : "border-white/15 text-[#A1A1AA]"
+                      }`}
+                    >
+                      {reseller.brandName.trim() ? "✓ " : "۱. "}نام و ظاهر
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsSection("plans")}
+                      className={`rounded-xl px-2 py-1.5 border text-center ${
+                        reseller.retailPlans.length > 0
+                          ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+                          : "border-white/15 text-[#A1A1AA]"
+                      }`}
+                    >
+                      {reseller.retailPlans.length > 0 ? "✓ " : "۲. "}قیمت‌ها
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsSection("payment")}
+                      className={`rounded-xl px-2 py-1.5 border text-center ${
+                        reseller.cardNumber.trim() && reseller.telegramBotToken?.trim()
+                          ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+                          : "border-amber-400/40 bg-amber-500/10 text-amber-300"
+                      }`}
+                    >
+                      {reseller.cardNumber.trim() && reseller.telegramBotToken?.trim()
+                        ? "✓ "
+                        : "۳. "}
+                      کارت و ربات
+                    </button>
+                  </div>
+                </div>
+
                 <SegmentedControl
                   layoutId="reseller-settings-subtab"
                   ariaLabel="بخش‌های تنظیمات"
@@ -810,15 +865,18 @@ export function ResellerPortalClient({
                   activeText={previewTheme.primaryText}
                   inactiveText={previewTheme.surface.textSecondary}
                   options={[
-                    { id: "brand", label: "برند و ظاهر" },
-                    { id: "plans", label: "پلن‌ها و قیمت" },
-                    { id: "payment", label: "کارت و ربات" },
+                    { id: "brand", label: "۱. ظاهر" },
+                    { id: "plans", label: "۲. پلن‌ها" },
+                    { id: "payment", label: "۳. کارت و ربات" },
                   ]}
                 />
 
                 {/* Brand, Logo & Color Palette */}
                 {settingsSection === "brand" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3.5">
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] text-[#D4D4D8] leading-relaxed">
+                    💡 <strong className="text-white">راهنما:</strong> اسم و لوگوی فروشگاهتان را بگذارید و رنگ دلخواه را بزنید؛ پایین صفحه پیش‌نمایش زنده را می‌بینید.
+                  </div>
                   <h2 className="text-sm font-extrabold text-white">
                     برند، لوگو و پالت رنگی اختصاصی
                   </h2>
@@ -1112,6 +1170,9 @@ export function ResellerPortalClient({
                 {/* Bank Card & Support Links (Telegram & Bale) */}
                 {settingsSection === "payment" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] text-[#D4D4D8] leading-relaxed">
+                    💡 <strong className="text-white">راهنما:</strong> پول مشتری مستقیم به شماره کارت زیر واریز می‌شود. آیدی پشتیبانی را بگذارید تا مشتری با ۱ کلیک به شما پیام بدهد.
+                  </div>
                   <h2 className="text-sm font-extrabold text-white">
                     کارت بانکی و لینک‌های پشتیبانی
                   </h2>
@@ -1192,7 +1253,7 @@ export function ResellerPortalClient({
                     </h2>
                   </div>
                   <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                    توکن ربات خودتان (از BotFather) و چت‌آیدی عددی‌تان را وارد کنید تا هر فیش واریزی با دکمه‌های تایید و رد مستقیم به تلگرام شما بیاید.
+                    ۱) در تلگرام <span dir="ltr" className="text-white font-bold">@BotFather</span> را باز کرده و با <span dir="ltr" className="text-white">/newbot</span> ربات بسازید و توکنش را پایین بگذارید. ۲) آیدی عددی خودتان را از <span dir="ltr" className="text-white font-bold">@userinfobot</span> بگیرید تا فیش‌ها با دکمه تایید/رد به تلگرام شما بیاید.
                   </p>
                   <div className="space-y-2.5">
                     <input
@@ -1241,6 +1302,9 @@ export function ResellerPortalClient({
                 {/* Retail Plans Editor + Trial Toggle */}
                 {settingsSection === "plans" && (
                 <div className="liquid-glass-bar liquid-glass-rim p-4 space-y-3">
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] text-[#D4D4D8] leading-relaxed">
+                    💡 <strong className="text-white">راهنما:</strong> هر قیمتی بالاتر از «کف عمده» بگذارید، مابه‌تفاوتش سود خالص شماست! می‌توانید برای هر پلن تا ۲ تگ و افکت رنگی انتخاب کنید.
+                  </div>
                   <h2 className="text-sm font-extrabold text-white">
                     پلن‌ها و قیمت فروش شما
                   </h2>
@@ -1318,12 +1382,99 @@ export function ResellerPortalClient({
                                 type="button"
                                 aria-label={`حذف پلن ${plan.name}`}
                                 onClick={() => setConfirmDeletePlanIdx(idx)}
-                                className="h-7 w-7 rounded-full bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-red-300 active:scale-[0.95] transition-[transform,color] duration-150"
+                                className="liquid-glass-btn liquid-glass-rim !bg-red-600/15 border border-red-500/35 text-red-300 h-7 w-7 flex items-center justify-center hover:!bg-red-600/25"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                             )}
                           </div>
+                        </div>
+
+                        {plan.popular && (
+                          <div className="space-y-1.5 pt-1">
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <input
+                                type="text"
+                                aria-label={`تگ اول ${plan.name}`}
+                                value={plan.badgeText ?? "محبوب‌ترین"}
+                                onChange={(e) => {
+                                  const next = reseller.retailPlans.map((p, i) =>
+                                    i === idx ? { ...p, badgeText: e.target.value } : p
+                                  );
+                                  setReseller({ ...reseller, retailPlans: next });
+                                }}
+                                placeholder="تگ اول…"
+                                className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-1.5 text-[11px] text-white"
+                              />
+                              <input
+                                type="text"
+                                aria-label={`تگ دوم ${plan.name}`}
+                                value={plan.secondaryBadgeText ?? ""}
+                                onChange={(e) => {
+                                  const next = reseller.retailPlans.map((p, i) =>
+                                    i === idx
+                                      ? { ...p, secondaryBadgeText: e.target.value }
+                                      : p
+                                  );
+                                  setReseller({ ...reseller, retailPlans: next });
+                                }}
+                                placeholder="تگ دوم (اختیاری)…"
+                                className="w-full rounded-xl bg-black/70 border border-white/15 px-2.5 py-1.5 text-[11px] text-white"
+                              />
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {PLAN_BADGE_PRESETS.map((tag) => (
+                                <button
+                                  key={tag}
+                                  type="button"
+                                  onClick={() => {
+                                    const next = reseller.retailPlans.map((p, i) =>
+                                      i === idx
+                                        ? !p.badgeText || p.badgeText === tag
+                                          ? { ...p, badgeText: tag }
+                                          : { ...p, secondaryBadgeText: tag }
+                                        : p
+                                    );
+                                    setReseller({ ...reseller, retailPlans: next });
+                                  }}
+                                  className="rounded-full px-2 py-0.5 text-[9px] font-bold border border-white/15 text-[#D4D4D8]"
+                                >
+                                  {tag}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {CARD_EFFECT_OPTIONS.map((eff) => {
+                            const active = (plan.cardEffect ?? "auto") === eff.id;
+                            return (
+                              <button
+                                key={eff.id}
+                                type="button"
+                                onClick={() => {
+                                  const next = reseller.retailPlans.map((p, i) =>
+                                    i === idx
+                                      ? { ...p, cardEffect: eff.id as PlanCardEffect }
+                                      : p
+                                  );
+                                  setReseller({ ...reseller, retailPlans: next });
+                                }}
+                                className={`rounded-full px-2 py-0.5 text-[9px] font-bold border inline-flex items-center gap-1 ${
+                                  active
+                                    ? "border-white bg-white/15 text-white"
+                                    : "border-white/10 text-[#A1A1AA]"
+                                }`}
+                              >
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full"
+                                  style={{ backgroundColor: eff.dot }}
+                                />
+                                <span>{eff.label}</span>
+                              </button>
+                            );
+                          })}
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">

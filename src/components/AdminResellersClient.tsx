@@ -448,11 +448,11 @@ export function AdminResellersClient() {
                   <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">کپی فروشگاه</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteTarget(r)}
-                  className="py-2 px-2 text-[11px] font-bold flex items-center justify-center gap-1 rounded-[18px] border border-red-500/35 bg-red-600/15 text-red-300 hover:bg-red-600/25 active:scale-[0.97] transition-[transform,background-color] duration-150"
-                >
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(r)}
+                    className="liquid-glass-btn liquid-glass-rim !bg-red-600/15 border border-red-500/35 text-red-300 py-2 px-2 text-[11px] font-bold flex items-center justify-center gap-1 hover:!bg-red-600/25"
+                  >
                   <Trash2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>حذف</span>
                 </button>

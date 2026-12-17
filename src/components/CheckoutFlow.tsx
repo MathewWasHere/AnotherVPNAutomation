@@ -97,8 +97,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     : settings.trialEnabled !== false;
 
   const palette = resolveThemePalette(
-    reseller?.themeConfig,
-    reseller?.accentTheme ?? "mono"
+    reseller ? reseller.themeConfig : settings.themeConfig,
+    reseller?.accentTheme ?? settings.themeConfig?.accentTheme ?? "mono"
   );
 
   const plansList = reseller ? reseller.retailPlans : settings.plans;
@@ -561,7 +561,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     <div
       className="min-h-dvh flex flex-col relative"
       style={
-        reseller
+        reseller || settings.themeConfig
           ? {
               backgroundColor: palette.surface.bg,
               color: surfaceText,
@@ -571,8 +571,8 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
     >
       <Toast message={toastMsg} />
 
-      {/* Dynamic Reseller Theme Backdrop Glow */}
-      {reseller && (
+      {/* Dynamic Theme Backdrop Glow */}
+      {(reseller || (settings.themeConfig && settings.themeConfig.accentTheme !== "mono")) && (
         <div
           className="fixed inset-x-0 top-0 h-80 pointer-events-none z-0"
           style={{
@@ -933,36 +933,72 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                       const isSelected = plan.id === selectedPlan?.id;
                       const pricing = calcPrice(plan, duration);
                       const planKey = `${plan.id} ${plan.name}`;
-                      const isUltra = /ultra|اولترا/i.test(planKey);
-                      const isPro = !isUltra && /pro|پرو/i.test(planKey);
+                      const explicitEffect = plan.cardEffect ?? "auto";
+                      const resolvedEffect =
+                        explicitEffect !== "auto"
+                          ? explicitEffect
+                          : /ultra|اولترا/i.test(planKey)
+                          ? "red-rain"
+                          : /pro|پرو/i.test(planKey)
+                          ? "gold-glow"
+                          : "emerald";
 
-                      const tierBorderHex = reseller
-                        ? palette.primaryBg
+                      const isUltra = resolvedEffect === "red-rain";
+                      const isPro = resolvedEffect === "gold-glow";
+                      const isOcean = resolvedEffect === "ocean-pulse";
+                      const isViolet = resolvedEffect === "violet-aurora";
+                      const isEmerald = resolvedEffect === "emerald";
+                      const isNone = resolvedEffect === "none";
+
+                      const tierBorderHex = isNone
+                        ? reseller
+                          ? palette.primaryBg
+                          : "#FFFFFF"
                         : isUltra
                         ? "#EF4444"
                         : isPro
                         ? "#F59E0B"
+                        : isOcean
+                        ? "#38BDF8"
+                        : isViolet
+                        ? "#A855F7"
                         : "#10B981";
 
-                      const tierBoxShadow = isSelected
-                        ? isUltra && !reseller
-                          ? "inset 0 0 0 1.5px #EF4444, 0 0 28px rgba(239,68,68,0.24)"
-                          : isPro && !reseller
-                          ? "inset 0 0 0 1.5px #F59E0B, 0 0 28px rgba(245,158,11,0.24)"
-                          : `inset 0 0 0 1.5px ${tierBorderHex}, 0 10px 24px rgba(0,0,0,0.28)`
-                        : isUltra && !reseller
+                      const tierBoxShadow = isNone
+                        ? isSelected
+                          ? `inset 0 0 0 1.5px ${tierBorderHex}, 0 10px 24px rgba(0,0,0,0.28)`
+                          : undefined
+                        : isSelected
+                        ? isUltra
+                          ? "inset 0 0 0 1.5px #EF4444, inset 0 0 22px rgba(239,68,68,0.12), 0 0 28px rgba(239,68,68,0.24)"
+                          : isPro
+                          ? "inset 0 0 0 1.5px #F59E0B, inset 0 0 28px rgba(245,158,11,0.18), 0 0 32px rgba(245,158,11,0.28)"
+                          : isOcean
+                          ? "inset 0 0 0 1.5px #38BDF8, inset 0 0 24px rgba(56,189,248,0.14), 0 0 28px rgba(56,189,248,0.24)"
+                          : isViolet
+                          ? "inset 0 0 0 1.5px #A855F7, inset 0 0 24px rgba(168,85,247,0.15), 0 0 28px rgba(168,85,247,0.24)"
+                          : "inset 0 0 0 1.5px #10B981, 0 10px 24px rgba(0,0,0,0.28)"
+                        : isUltra
                         ? "inset 0 0 0 1px rgba(239,68,68,0.28), 0 0 18px rgba(239,68,68,0.08)"
-                        : isPro && !reseller
-                        ? "inset 0 0 0 1px rgba(245,158,11,0.3), 0 0 18px rgba(245,158,11,0.1)"
+                        : isPro
+                        ? "inset 0 0 0 1px rgba(245,158,11,0.34), inset 0 0 20px rgba(245,158,11,0.11), 0 0 20px rgba(245,158,11,0.12)"
+                        : isOcean
+                        ? "inset 0 0 0 1px rgba(56,189,248,0.3), inset 0 0 16px rgba(56,189,248,0.08)"
+                        : isViolet
+                        ? "inset 0 0 0 1px rgba(168,85,247,0.3), inset 0 0 16px rgba(168,85,247,0.09)"
                         : "inset 0 0 0 1px rgba(16,185,129,0.22)";
 
-                      const tierTintClass = reseller
-                        ? ""
+                      const tierInnerGlow = isPro
+                        ? "radial-gradient(120% 100% at 85% 0%, rgba(251, 191, 36, 0.22) 0%, rgba(245, 158, 11, 0.08) 48%, transparent 100%)"
+                        : isOcean
+                        ? "radial-gradient(120% 100% at 85% 0%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0.05) 50%, transparent 100%)"
+                        : isViolet
+                        ? "radial-gradient(120% 100% at 85% 0%, rgba(168, 85, 247, 0.18) 0%, rgba(168, 85, 247, 0.06) 50%, transparent 100%)"
                         : isUltra
-                        ? "bg-gradient-to-l from-red-500/[0.09] via-transparent to-red-600/[0.04]"
-                        : isPro
-                        ? "bg-gradient-to-l from-amber-500/[0.09] via-transparent to-amber-400/[0.04]"
-                        : "bg-gradient-to-l from-emerald-500/[0.06] via-transparent to-transparent";
+                        ? "radial-gradient(120% 100% at 85% 0%, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.04) 50%, transparent 100%)"
+                        : isEmerald
+                        ? "radial-gradient(120% 100% at 85% 0%, rgba(16, 185, 129, 0.1) 0%, transparent 60%)"
+                        : undefined;
 
                       return (
                         <button
@@ -972,13 +1008,14 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                           style={{
                             ...cardRadiusStyle,
                             boxShadow: tierBoxShadow,
+                            backgroundImage: tierInnerGlow,
                           }}
-                          className={`liquid-glass-bar liquid-glass-rim relative overflow-hidden w-full px-4 py-3 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${tierTintClass} ${
+                          className={`liquid-glass-bar liquid-glass-rim relative overflow-hidden w-full px-4 py-3 text-right active:scale-[0.97] transition-[transform,opacity,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                             isSelected ? "!bg-white/[0.11]" : "opacity-90 hover:opacity-100"
                           }`}
                         >
-                          {/* Raining red particles for Ultra tier */}
-                          {isUltra && !reseller && (
+                          {/* Raining red particles for Ultra / red-rain tier */}
+                          {isUltra && (
                             <span
                               aria-hidden="true"
                               className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -1007,7 +1044,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
                           <div className="relative z-10 flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                 <span
                                   className="text-sm font-extrabold truncate"
                                   style={{ color: surfaceText }}
@@ -1015,24 +1052,35 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                   {plan.name}
                                 </span>
                                 {plan.popular && (
-                                  <span
-                                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${
-                                      !reseller
-                                        ? isUltra
+                                  <>
+                                    <span
+                                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${
+                                        isUltra
                                           ? "bg-red-500/20 text-red-300 border-red-400/40"
                                           : isPro
-                                          ? "bg-amber-500/20 text-amber-300 border-amber-400/45 shadow-[0_0_12px_rgba(245,158,11,0.22)]"
-                                          : "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
-                                        : "bg-white/12 text-white border-white/25"
-                                    }`}
-                                  >
-                                    {plan.badgeText?.trim() || "محبوب‌ترین"}
-                                  </span>
+                                          ? "bg-amber-500/20 text-amber-300 border-amber-400/45 shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                                          : isOcean
+                                          ? "bg-sky-500/20 text-sky-300 border-sky-400/40"
+                                          : isViolet
+                                          ? "bg-purple-500/20 text-purple-300 border-purple-400/40"
+                                          : isEmerald
+                                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+                                          : "bg-white/12 text-white border-white/25"
+                                      }`}
+                                    >
+                                      {plan.badgeText?.trim() || "محبوب‌ترین"}
+                                    </span>
+                                    {plan.secondaryBadgeText?.trim() && (
+                                      <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold border bg-white/12 text-white border-white/25">
+                                        {plan.secondaryBadgeText.trim()}
+                                      </span>
+                                    )}
+                                  </>
                                 )}
                                 {isSelected && (
                                   <span
                                     style={
-                                      reseller
+                                      isNone && reseller
                                         ? {
                                             backgroundColor: palette.primaryBg,
                                             color: palette.primaryText,
@@ -1040,12 +1088,18 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                                         : undefined
                                     }
                                     className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border border-white/25 shadow-sm ${
-                                      !reseller
-                                        ? isUltra
-                                          ? "bg-red-500 text-white"
-                                          : isPro
-                                          ? "bg-amber-400 text-black shadow-[0_0_12px_rgba(245,158,11,0.5)]"
-                                          : "bg-emerald-500 text-black"
+                                      isUltra
+                                        ? "bg-red-500 text-white"
+                                        : isPro
+                                        ? "bg-amber-400 text-black shadow-[0_0_12px_rgba(245,158,11,0.5)]"
+                                        : isOcean
+                                        ? "bg-sky-400 text-black"
+                                        : isViolet
+                                        ? "bg-purple-500 text-white"
+                                        : isEmerald
+                                        ? "bg-emerald-500 text-black"
+                                        : !reseller
+                                        ? "bg-white text-black"
                                         : ""
                                     }`}
                                   >
@@ -1248,7 +1302,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
               <LiveDeliveryScreen
                 initialOrder={activeOrder}
                 referralSettings={settings.referral}
-                approvalEtaText={reseller?.approvalEtaText}
+                approvalEtaText={reseller?.approvalEtaText || settings.approvalEtaText}
                 magicLink={magicLink}
                 onToast={showToast}
                 onRetryRejected={() => {

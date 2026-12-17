@@ -22,7 +22,16 @@ import {
   Layers,
 } from "lucide-react";
 import type { VpnOrder } from "@/lib/orders-store";
-import type { PublicAppSettings, ManagedPlan } from "@/lib/settings-store";
+import type { PublicAppSettings, ManagedPlan, PlanCardEffect } from "@/lib/settings-store";
+import { ACCENT_THEMES, type AccentTheme } from "@/lib/plans";
+import {
+  DEFAULT_THEME_CONFIG,
+  SURFACE_MODES,
+  CARD_EFFECT_OPTIONS,
+  PLAN_BADGE_PRESETS,
+  type ResellerThemeConfig,
+  type SurfaceMode,
+} from "@/lib/themes";
 import {
   formatRelativeTimeFa,
   formatToman,
@@ -716,7 +725,7 @@ export function AdminOrdersClient() {
                     type="button"
                     aria-label={`حذف پلن ${plan.name}`}
                     onClick={() => setConfirmDeletePlanIdx(idx)}
-                    className="h-8 w-8 shrink-0 rounded-full bg-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-red-300 active:scale-[0.95] transition-[transform,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                    className="liquid-glass-btn liquid-glass-rim !bg-red-600/15 border border-red-500/35 text-red-300 h-8 w-8 shrink-0 flex items-center justify-center hover:!bg-red-600/25"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -739,37 +748,94 @@ export function AdminOrdersClient() {
                     }
                   />
                   {plan.popular && (
-                    <div className="py-2.5 space-y-1.5">
-                      <input
-                        type="text"
-                        aria-label={`متن تگ ${plan.name}`}
-                        value={plan.badgeText ?? "محبوب‌ترین"}
-                        onChange={(e) =>
-                          updatePlan(idx, { badgeText: e.target.value })
-                        }
-                        placeholder="مثلاً محبوب‌ترین یا به‌صرفه‌ترین…"
-                        className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
-                      />
+                    <div className="py-2.5 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          aria-label={`تگ اول ${plan.name}`}
+                          value={plan.badgeText ?? "محبوب‌ترین"}
+                          onChange={(e) =>
+                            updatePlan(idx, { badgeText: e.target.value })
+                          }
+                          placeholder="تگ اول (مثلاً به‌صرفه‌ترین)…"
+                          className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
+                        />
+                        <input
+                          type="text"
+                          aria-label={`تگ دوم ${plan.name}`}
+                          value={plan.secondaryBadgeText ?? ""}
+                          onChange={(e) =>
+                            updatePlan(idx, { secondaryBadgeText: e.target.value })
+                          }
+                          placeholder="تگ دوم (اختیاری، مثلاً پرفروش‌ترین)…"
+                          className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-2.5 py-2 text-xs text-white"
+                        />
+                      </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {["محبوب‌ترین", "به‌صرفه‌ترین", "پرفروش‌ترین"].map(
-                          (tag) => (
-                            <button
-                              key={tag}
-                              type="button"
-                              onClick={() => updatePlan(idx, { badgeText: tag })}
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                                (plan.badgeText || "محبوب‌ترین") === tag
-                                  ? "border-amber-400/60 bg-amber-500/20 text-amber-300"
-                                  : "border-white/10 text-[#A1A1AA]"
-                              }`}
-                            >
-                              {tag}
-                            </button>
-                          )
+                        {PLAN_BADGE_PRESETS.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              if (!plan.badgeText || plan.badgeText === tag) {
+                                updatePlan(idx, { badgeText: tag });
+                              } else {
+                                updatePlan(idx, { secondaryBadgeText: tag });
+                              }
+                            }}
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                              plan.badgeText === tag || plan.secondaryBadgeText === tag
+                                ? "border-amber-400/60 bg-amber-500/20 text-amber-300"
+                                : "border-white/10 text-[#A1A1AA]"
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                        {plan.secondaryBadgeText && (
+                          <button
+                            type="button"
+                            onClick={() => updatePlan(idx, { secondaryBadgeText: "" })}
+                            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold border border-red-500/30 text-red-300"
+                          >
+                            حذف تگ دوم
+                          </button>
                         )}
                       </div>
                     </div>
                   )}
+
+                  {/* Card Effect Selector */}
+                  <div className="py-2.5 space-y-1.5">
+                    <span className="text-[11px] text-[#A1A1AA] block">
+                      افکت و رنگ کارت پلن
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CARD_EFFECT_OPTIONS.map((eff) => {
+                        const active = (plan.cardEffect ?? "auto") === eff.id;
+                        return (
+                          <button
+                            key={eff.id}
+                            type="button"
+                            onClick={() =>
+                              updatePlan(idx, { cardEffect: eff.id as PlanCardEffect })
+                            }
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-bold border inline-flex items-center gap-1.5 ${
+                              active
+                                ? "border-white bg-white/15 text-white"
+                                : "border-white/10 text-[#A1A1AA]"
+                            }`}
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: eff.dot }}
+                            />
+                            <span>{eff.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
@@ -1100,6 +1166,119 @@ export function AdminOrdersClient() {
                     />
                   </div>
                 )}
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="admin-eta-text"
+                    className="text-[11px] text-[#A1A1AA] block"
+                  >
+                    زمان تقریبی تایید فیش (نمایش به مشتری)
+                  </label>
+                  <input
+                    id="admin-eta-text"
+                    type="text"
+                    value={settings.approvalEtaText ?? "زیر ۲ دقیقه"}
+                    onChange={(e) =>
+                      setSettings({ ...settings, approvalEtaText: e.target.value })
+                    }
+                    placeholder="مثلاً زیر ۲ دقیقه…"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 focus-visible:border-white focus-visible:outline-none px-3 py-2 text-xs text-white"
+                  />
+                </div>
+
+                {/* Full Storefront Theme Customization for Super Admin */}
+                {(() => {
+                  const cfg: ResellerThemeConfig =
+                    settings.themeConfig ?? DEFAULT_THEME_CONFIG;
+                  const patchTheme = (patch: Partial<ResellerThemeConfig>) =>
+                    setSettings({
+                      ...settings,
+                      themeConfig: { ...cfg, ...patch },
+                    });
+                  return (
+                    <div className="space-y-3 pt-2 border-t border-white/[0.08]">
+                      <p className="text-xs font-extrabold text-white">
+                        شخصی‌سازی کامل ظاهر فروشگاه اصلی
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(Object.keys(SURFACE_MODES) as SurfaceMode[]).map((sm) => {
+                          const s = SURFACE_MODES[sm];
+                          const active = cfg.surfaceMode === sm;
+                          return (
+                            <button
+                              key={sm}
+                              type="button"
+                              onClick={() => patchTheme({ surfaceMode: sm })}
+                              className={`rounded-xl py-2 px-2.5 text-[11px] font-bold border flex items-center gap-2 ${
+                                active
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              <span
+                                className="h-3.5 w-3.5 rounded-full border border-white/25 shrink-0"
+                                style={{ backgroundColor: s.bg }}
+                              />
+                              <span>{s.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(Object.keys(ACCENT_THEMES) as AccentTheme[]).map((k) => {
+                          const th = ACCENT_THEMES[k];
+                          const active =
+                            !cfg.customAccentHex && cfg.accentTheme === k;
+                          return (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() =>
+                                patchTheme({ accentTheme: k, customAccentHex: "" })
+                              }
+                              className={`rounded-xl py-2 px-2 text-[11px] font-bold border flex items-center justify-center gap-1.5 ${
+                                active
+                                  ? "border-white bg-white/15 text-white"
+                                  : "border-white/10 text-[#A1A1AA]"
+                              }`}
+                            >
+                              <span
+                                className="h-2.5 w-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: th.primaryBg }}
+                              />
+                              <span>{th.label.split(" ")[0]}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[#A1A1AA]">
+                          رنگ دلخواه دکمه‌ها:
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            aria-label="رنگ دلخواه دکمه‌ها"
+                            value={cfg.customAccentHex || "#10B981"}
+                            onChange={(e) =>
+                              patchTheme({ customAccentHex: e.target.value })
+                            }
+                            className="h-6 w-8 rounded bg-transparent cursor-pointer border-0 p-0"
+                          />
+                          {cfg.customAccentHex && (
+                            <button
+                              type="button"
+                              onClick={() => patchTheme({ customAccentHex: "" })}
+                              className="text-[10px] text-[#A1A1AA] underline"
+                            >
+                              ریست
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="space-y-1">
                   <label
