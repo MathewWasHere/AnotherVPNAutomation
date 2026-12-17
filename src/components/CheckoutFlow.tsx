@@ -759,16 +759,25 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   </div>
                 </div>
               ) : (
-                <div className="px-1 flex items-baseline justify-between gap-2">
-                  <h1
-                    className="text-lg font-extrabold tracking-tight"
-                    style={{ color: surfaceText }}
-                  >
-                    انتخاب اشتراک
-                  </h1>
-                  <p className="text-xs" style={{ color: surfaceMuted }}>
-                    ساده، سریع و تحویل آنی
-                  </p>
+                <div className="px-1 pt-0.5 flex items-center justify-between gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <h1
+                      className="text-[19px] font-extrabold tracking-tight leading-tight"
+                      style={{ color: surfaceText }}
+                    >
+                      انتخاب اشتراک
+                    </h1>
+                    <p
+                      className="text-[11px] font-medium"
+                      style={{ color: surfaceMuted }}
+                    >
+                      ساده، سریع و بدون قطعی
+                    </p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-1 text-[10px] font-bold text-white/85">
+                    <ShieldCheck className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                    <span>تحویل آنی</span>
+                  </span>
                 </div>
               )}
 
