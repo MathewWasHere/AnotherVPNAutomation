@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSettings } from "@/lib/settings-store";
 import {
+  deleteReseller,
   getResellerById,
   listCustomersByReseller,
   listWalletTransactions,
@@ -74,4 +75,19 @@ export async function PATCH(
   }
   const { passwordHash: _ph, ...safe } = updated;
   return NextResponse.json({ reseller: safe });
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!(await checkSuperAdmin(req))) {
+    return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 401 });
+  }
+  const { id } = await context.params;
+  const ok = await deleteReseller(id);
+  if (!ok) {
+    return NextResponse.json({ error: "نماینده یافت نشد" }, { status: 404 });
+  }
+  return NextResponse.json({ ok: true });
 }

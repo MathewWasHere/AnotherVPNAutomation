@@ -11,6 +11,8 @@ import {
   PauseCircle,
   PlayCircle,
   Eye,
+  Copy,
+  Trash2,
 } from "lucide-react";
 import { formatToman, toPersianDigits } from "@/lib/format";
 import { DEFAULT_WHOLESALE_PRICES } from "@/lib/plans";
@@ -60,11 +62,49 @@ export function AdminResellersClient() {
   const [toppingUp, setToppingUp] = useState(false);
   const [suspendTarget, setSuspendTarget] = useState<AdminResellerRow | null>(null);
   const [togglingSuspend, setTogglingSuspend] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AdminResellerRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast((p) => (p === msg ? null : p)), 2400);
   }, []);
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    showToast(label);
+  };
+
+  const handleDeleteReseller = async (r: AdminResellerRow) => {
+    if (!adminPassword || deleting) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/resellers/${r.id}`, {
+        method: "DELETE",
+        headers: { "x-admin-password": adminPassword },
+      });
+      if (!res.ok) {
+        showToast("خطا در حذف نماینده");
+        return;
+      }
+      setDeleteTarget(null);
+      showToast(`نماینده «${r.brandName}» حذف شد ✓`);
+      await loadResellers(adminPassword);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     setAdminPassword(sessionStorage.getItem("anotherthing_admin_pw"));
@@ -377,10 +417,63 @@ export function AdminResellersClient() {
                   )}
                 </button>
               </div>
+
+              {/* Copy Panel Link, Storefront Link & Delete Reseller */}
+              <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url =
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/reseller/login`
+                        : "/reseller/login";
+                    copyText(url, "لینک پنل نماینده کپی شد ✓");
+                  }}
+                  className="liquid-glass-btn liquid-glass-rim py-2 px-2 text-[11px] font-bold text-white flex items-center justify-center gap-1"
+                >
+                  <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">کپی لینک پنل</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url =
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/s/${r.slug}`
+                        : `/s/${r.slug}`;
+                    copyText(url, "لینک فروشگاه نماینده کپی شد ✓");
+                  }}
+                  className="liquid-glass-btn liquid-glass-rim py-2 px-2 text-[11px] font-bold text-white flex items-center justify-center gap-1"
+                >
+                  <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">کپی فروشگاه</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(r)}
+                  className="py-2 px-2 text-[11px] font-bold flex items-center justify-center gap-1 rounded-[18px] border border-red-500/35 bg-red-600/15 text-red-300 hover:bg-red-600/25 active:scale-[0.97] transition-[transform,background-color] duration-150"
+                >
+                  <Trash2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>حذف</span>
+                </button>
+              </div>
             </div>
           ))
         )}
       </main>
+
+      {/* Delete Reseller Confirmation Sheet */}
+      <ConfirmSheet
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        loading={deleting}
+        title={deleteTarget ? `حذف ${deleteTarget.brandName}` : "حذف نماینده"}
+        description="با حذف نماینده، دسترسی فروشگاه و پنل این نماینده به طور کامل پاک می‌شود. آیا مطمئن هستید؟"
+        confirmLabel="بله، حذف کامل شود"
+        onConfirm={() => {
+          if (deleteTarget) handleDeleteReseller(deleteTarget);
+        }}
+      />
 
       {/* Suspend Confirmation Sheet */}
       <ConfirmSheet

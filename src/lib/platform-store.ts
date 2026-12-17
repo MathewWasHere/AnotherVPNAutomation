@@ -516,3 +516,12 @@ export async function listWalletTransactions(
   const db = await readPlatform();
   return db.walletTransactions.filter((t) => t.resellerId === resellerId);
 }
+
+export async function deleteReseller(id: string): Promise<boolean> {
+  const db = await readPlatform();
+  const next = db.resellers.filter((r) => r.id !== id);
+  if (next.length === db.resellers.length) return false;
+  db.resellers = next;
+  await writePlatform(db);
+  return true;
+}
