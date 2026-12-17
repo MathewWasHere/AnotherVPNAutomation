@@ -10,7 +10,6 @@ import {
   Copy,
   CreditCard,
   Loader2,
-  Megaphone,
   Palette,
   Send,
   Sparkles,
@@ -79,7 +78,7 @@ const STEPS = [
   {
     id: 4,
     title: "فروشگاهت آماده است!",
-    subtitle: "لینک و متن تبلیغ آماده رو کپی کن و همین الان بفروش",
+    subtitle: "لینک اختصاصی فروشگاهت رو کپی کن و همین الان بفروش",
     icon: Sparkles,
   },
 ] as const;
@@ -103,7 +102,6 @@ export function ResellerOnboardingWizard({
   const [step, setStep] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const [showBotOptional, setShowBotOptional] = useState(false);
-  const [promoCopied, setPromoCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
@@ -123,8 +121,6 @@ export function ResellerOnboardingWizard({
     typeof window !== "undefined"
       ? `${window.location.origin}/s/${reseller.slug}`
       : `/s/${reseller.slug}`;
-
-  const promoMessage = `اشتراک پرسرعت و بدون قطعی ${reseller.brandName || "ما"}\nتحویل آنی و پشتیبانی سریع\n\nهمین الان آنلاین بخر:\n${storefrontUrl}`;
 
   const handleNext = async () => {
     if (saving) return;
@@ -515,37 +511,6 @@ export function ResellerOnboardingWizard({
                     {storefrontUrl}
                   </p>
                 </div>
-
-                {/* Ready-to-Post Promo Text */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(promoMessage);
-                    setPromoCopied(true);
-                  }}
-                  className={`w-full rounded-2xl border p-3 text-right flex items-center justify-between gap-2 transition-colors duration-150 ${
-                    promoCopied
-                      ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-300"
-                      : "border-white/15 bg-white/[0.04] text-white hover:bg-white/[0.08]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Megaphone className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold">
-                        {promoCopied ? "متن تبلیغ کپی شد!" : "کپی متن تبلیغ آماده برای کانال"}
-                      </p>
-                      <p className="text-[10px] text-[#A1A1AA] truncate">
-                        متن معرفی همراه با لینک فروشگاه شما برای جذب اولین مشتری
-                      </p>
-                    </div>
-                  </div>
-                  {promoCopied ? (
-                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Copy className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
-                  )}
-                </button>
 
                 {/* Collapsible Optional Telegram Bot */}
                 <div className="rounded-2xl bg-white/[0.03] border border-white/10 overflow-hidden">
