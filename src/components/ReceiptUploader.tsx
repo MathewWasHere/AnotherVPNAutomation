@@ -9,12 +9,14 @@ interface ReceiptUploaderProps {
   value: CompressedImageResult | null;
   onChange: (result: CompressedImageResult | null) => void;
   highlightNext?: boolean;
+  accentStyle?: React.CSSProperties;
 }
 
 export function ReceiptUploader({
   value,
   onChange,
   highlightNext = false,
+  accentStyle,
 }: ReceiptUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [compressing, setCompressing] = useState(false);
@@ -91,7 +93,10 @@ export function ReceiptUploader({
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-emerald-500 text-black px-3.5 py-2 text-[11px] font-extrabold shadow-[0_4px_16px_rgba(16,185,129,0.3)]">
+              <span
+                style={accentStyle}
+                className="liquid-glass-btn shrink-0 px-3.5 py-2 text-[11px] font-extrabold text-white"
+              >
                 انتخاب فیش
               </span>
             </>

@@ -77,7 +77,17 @@ interface CheckoutFlowProps {
 export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
-  const settings = initialSettings;
+  const [settings, setSettings] = useState<PublicAppSettings>(initialSettings);
+
+  useEffect(() => {
+    if (reseller) return;
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { settings?: PublicAppSettings } | null) => {
+        if (d?.settings) setSettings(d.settings);
+      })
+      .catch(() => {});
+  }, [reseller]);
 
   const brandName = reseller ? reseller.brandName : settings.brandName;
   const bankCard = reseller
@@ -1312,44 +1322,26 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
             >
               <div
                 style={cardRadiusStyle}
-                className="liquid-glass-bar liquid-glass-rim px-3.5 py-2.5 space-y-2"
+                className="liquid-glass-bar liquid-glass-rim px-3.5 py-2.5 flex items-center justify-between gap-2"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
-                      {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
-                      <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
-                        ({formatToman(activePricing.finalPrice)} تومان)
-                      </span>
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
-                    style={{ color: surfaceText }}
-                  >
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    <span>تغییر</span>
-                  </button>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold truncate" style={{ color: surfaceText }}>
+                    {selectedPlan.name} • {toPersianDigits(duration)} ماهه{" "}
+                    <span className="font-bold tabular-nums" style={{ color: surfaceMuted }}>
+                      ({formatToman(activePricing.finalPrice)} تومان)
+                    </span>
+                  </p>
                 </div>
 
-                {/* Clear 2-step summary strip aligned inside the card */}
-                <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.07] text-[10px] font-bold">
-                  <div className="flex items-center gap-1.5 text-white/90">
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] font-extrabold">
-                      ۱
-                    </span>
-                    <span>واریز به کارت زیر</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-emerald-400">
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[9px] font-extrabold">
-                      {receipt ? "✓" : "۲"}
-                    </span>
-                    <span>{receipt ? "فیش آماده ارسال است" : "ارسال عکس فیش در پایین"}</span>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold"
+                  style={{ color: surfaceText }}
+                >
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  <span>تغییر</span>
+                </button>
               </div>
 
               <BankCard
@@ -1366,6 +1358,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 value={receipt}
                 onChange={setReceipt}
                 highlightNext={cardCopied}
+                accentStyle={tintedGlassStyle}
               />
 
               <div aria-live="polite">
@@ -1465,18 +1458,10 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                 type="button"
                 disabled={!receipt || submitting}
                 onClick={handleSubmitOrder}
-                style={
+                style={receipt && !submitting ? tintedGlassStyle : undefined}
+                className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold transition-[transform,opacity] duration-200 ${
                   receipt && !submitting
-                    ? {
-                        background: !reseller ? "#10B981" : palette.primaryBg,
-                        color: !reseller ? "#000000" : palette.primaryText,
-                        boxShadow: "0 0 28px rgba(16,185,129,0.45)",
-                      }
-                    : undefined
-                }
-                className={`flex-1 max-w-[195px] flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-extrabold transition-[transform,background-color,box-shadow] duration-200 ${
-                  receipt && !submitting
-                    ? "liquid-cta-primary"
+                    ? "liquid-glass-btn"
                     : "liquid-glass-btn liquid-glass-rim text-[#A1A1AA] opacity-60 cursor-not-allowed"
                 }`}
               >
