@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { QRCodeSVG } from "qrcode.react";
 import {
   Check,
   ArrowLeft,
@@ -28,10 +28,39 @@ import { formatToman, toPersianDigits } from "@/lib/format";
 import { CompressedImageResult } from "@/lib/image-compress";
 import type { OrderType, VpnOrder } from "@/lib/orders-store";
 import { Toast } from "./Toast";
-import { BankCard } from "./BankCard";
-import { ReceiptUploader } from "./ReceiptUploader";
-import { LiveDeliveryScreen } from "./LiveDeliveryScreen";
 import { BottomSheet } from "./BottomSheet";
+
+const QRCodeSVG = dynamic(
+  () => import("qrcode.react").then((m) => m.QRCodeSVG),
+  { ssr: false }
+);
+const BankCard = dynamic(
+  () => import("./BankCard").then((m) => m.BankCard),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[190px] w-full rounded-[26px] skeleton-shimmer" />
+    ),
+  }
+);
+const ReceiptUploader = dynamic(
+  () => import("./ReceiptUploader").then((m) => m.ReceiptUploader),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[116px] w-full rounded-[26px] skeleton-shimmer" />
+    ),
+  }
+);
+const LiveDeliveryScreen = dynamic(
+  () => import("./LiveDeliveryScreen").then((m) => m.LiveDeliveryScreen),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[320px] w-full rounded-[26px] skeleton-shimmer" />
+    ),
+  }
+);
 
 type Step = 1 | 2 | 3;
 

@@ -72,7 +72,8 @@ export function LiveDeliveryScreen({
   useEffect(() => {
     if (order.status !== "pending") return;
 
-    const timer = setInterval(async () => {
+    const pollOnce = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const res = await fetch(`/api/orders/${order.id}`, { cache: "no-store" });
         if (!res.ok) return;
@@ -83,9 +84,18 @@ export function LiveDeliveryScreen({
       } catch {
         // Ignore transient drops
       }
-    }, 2500);
+    };
 
-    return () => clearInterval(timer);
+    const timer = setInterval(pollOnce, 2500);
+    const onVisibility = () => {
+      if (!document.hidden) pollOnce();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [order.id, order.status]);
 
   useEffect(() => {

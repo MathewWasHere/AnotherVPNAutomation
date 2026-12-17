@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Vazirmatn } from "next/font/google";
 import "./globals.css";
 import { LiquidGlassFilters } from "@/components/LiquidGlassFilters";
+
+const vazirmatn = Vazirmatn({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+  variable: "--font-vazirmatn",
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -34,21 +42,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl" className="dark">
+    <html lang="fa" dir="rtl" className={`dark ${vazirmatn.variable}`}>
       <head>
         <meta name="robots" content="noindex, nofollow" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <style
           dangerouslySetInnerHTML={{
             __html:
@@ -56,7 +54,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-dvh bw-canvas text-white antialiased selection:bg-white/25 selection:text-white">
+      <body className={`${vazirmatn.className} min-h-dvh bw-canvas text-white antialiased selection:bg-white/25 selection:text-white`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-[100] rounded-full bg-white px-4 py-2 text-xs font-extrabold text-black shadow-lg"

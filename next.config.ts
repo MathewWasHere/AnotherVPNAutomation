@@ -7,6 +7,24 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/(logo-white\\.png|favicon\\.png|apple-icon\\.png|icon\\.png)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/_next/static/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },

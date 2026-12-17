@@ -31,7 +31,7 @@
   body {
     background-color: #000000;
     color: #FFFFFF;
-    font-family: "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    font-family: var(--font-vazirmatn), "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
     font-feature-settings: "ss01" 1, "tnum" 1;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
