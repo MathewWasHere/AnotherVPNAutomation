@@ -401,14 +401,28 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
     const savedOrderId = localStorage.getItem(storageOrderKey);
     if (savedOrderId && !renewParam) {
-      fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" })
+      fetch(`/api/orders/${savedOrderId}?_t=${Date.now()}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { order?: VpnOrder } | null) => {
-          if (d?.order && d.order.status === "pending") {
-            setActiveOrder(d.order);
-            setStep(3);
-          } else if (d?.order && d.order.status === "approved") {
+          const ord = d?.order;
+          if (!ord) {
             localStorage.removeItem(storageOrderKey);
+            return;
+          }
+          if (ord.status === "pending" || ord.status === "rejected") {
+            setActiveOrder(ord);
+            setStep(3);
+            return;
+          }
+          if (ord.status === "approved") {
+            const ageMs = Date.now() - new Date(ord.updatedAt || ord.createdAt).getTime();
+            const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+            if (Number.isFinite(ageMs) && ageMs <= sevenDaysMs) {
+              setActiveOrder(ord);
+              setStep(3);
+            } else {
+              localStorage.removeItem(storageOrderKey);
+            }
           }
         })
         .catch(() => {});

@@ -262,6 +262,28 @@ export function LiveDeliveryScreen({
               </p>
             </div>
           </div>
+
+          {isPending && (
+            <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2">
+              <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                حتی اگر فردا برگردی، همین سایت یا لینک پیگیری مستقیم اشتراکت رو نشون می‌ده.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const trackingUrl =
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}/sub/${order.id}`
+                      : `/sub/${order.id}`;
+                  copyText(trackingUrl, "لینک پیگیری سفارش کپی شد ✓");
+                }}
+                className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>کپی لینک پیگیری</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {order.customerPhone && (
