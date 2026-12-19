@@ -8,6 +8,7 @@ import {
   getResellerById,
 } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
+import { toPersianDigits } from "@/lib/format";
 import {
   timingSafeEqualStr,
   verifyToken,
@@ -24,12 +25,19 @@ export async function GET(
     return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
   }
   const { receiptDataUrl: _omitReceipt, ...publicOrder } = order;
-  return NextResponse.json({
-    order: {
-      ...publicOrder,
-      receiptDataUrl: "",
+  return NextResponse.json(
+    {
+      order: {
+        ...publicOrder,
+        receiptDataUrl: "",
+      },
     },
-  });
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+      },
+    }
+  );
 }
 
 export async function PATCH(
@@ -118,13 +126,6 @@ export async function PATCH(
       panelSynced = pg.synced;
       pasarguardSubUrl = pg.subscriptionUrl;
       pasarguardUsername = pg.username;
-
-      if (existing.referralCodeUsed) {
-        await creditReferralReward(
-          existing.referralCodeUsed,
-          settings.referral?.bonusDays ?? 15
-        );
-      }
     }
 
     const updated = await updateOrderStatus(
@@ -138,9 +139,22 @@ export async function PATCH(
       return NextResponse.json({ error: "سفارش یافت نشد" }, { status: 404 });
     }
 
+    let referralNote: string | undefined;
+    if (action === "approve" && existing.status !== "approved" && existing.referralCodeUsed) {
+      const refRes = await creditReferralReward(
+        existing.referralCodeUsed,
+        settings.referral?.bonusDays ?? 15
+      );
+      if (refRes.credited) {
+        referralNote = refRes.panelExtended && refRes.inviterUsername
+          ? `🎁 رفرال: +${toPersianDigits(refRes.bonusDays)} روز به اشتراک <code>${refRes.inviterUsername}</code> اضافه شد`
+          : `🎁 رفرال: کد <code>${existing.referralCodeUsed}</code> ثبت شد${refRes.error ? ` (${refRes.error})` : ""}`;
+      }
+    }
+
     if (action === "approve") {
       if (!existing.resellerId) {
-        await notifyAdminOrderApproved(updated);
+        await notifyAdminOrderApproved(updated, undefined, referralNote);
       } else if (resellerBrandForNotice) {
         await notifySuperAdminResellerSale(
           updated,

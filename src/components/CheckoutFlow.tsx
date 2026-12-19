@@ -907,13 +907,13 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
                   {globalDiscountPercent > 0 ? (
                     <span
                       dir="ltr"
-                      className="liquid-glass-btn liquid-glass-rim shrink-0 inline-flex items-center gap-2 !rounded-full !bg-white/[0.05] px-3 py-1 tabular-nums"
+                      className="launch-discount-pill shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 tabular-nums"
                     >
-                      <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                      <span className="relative z-10 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/75">
                         {globalDiscountLabel}
                       </span>
-                      <span className="h-2.5 w-px bg-white/20" aria-hidden="true" />
-                      <span className="text-[10.5px] font-extrabold tracking-[0.06em] text-white">
+                      <span className="relative z-10 h-2.5 w-px bg-emerald-300/35" aria-hidden="true" />
+                      <span className="relative z-10 text-[11px] font-black tracking-[0.05em] bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-200 bg-clip-text text-transparent">
                         {globalDiscountPercent}% OFF
                       </span>
                     </span>

@@ -77,6 +77,7 @@ interface PlatformData {
   resellers: ResellerRecord[];
   walletTransactions: WalletTransaction[];
   trials: TrialRecord[];
+  nextUserSeq?: number;
 }
 
 interface KVLike {
@@ -294,23 +295,107 @@ export async function listCustomersByReseller(
   return db.customers.filter((c) => c.resellerId === resellerId);
 }
 
+export interface ReferralRewardResult {
+  credited: boolean;
+  bonusDays: number;
+  inviterPhone?: string;
+  inviterUsername?: string;
+  panelExtended: boolean;
+  newExpiresAt?: string;
+  error?: string;
+}
+
+export async function getNextUserSequence(): Promise<number> {
+  const db = await readPlatform();
+  const current = Math.max(696, Math.floor(db.nextUserSeq ?? 696));
+  db.nextUserSeq = current + 1;
+  await writePlatform(db);
+  return current;
+}
+
+export async function getCustomerByReferralCode(
+  code: string | undefined
+): Promise<CustomerRecord | undefined> {
+  if (!code?.trim()) return undefined;
+  const db = await readPlatform();
+  const target = code.trim().toLowerCase();
+  return db.customers.find((c) => c.referralCode.toLowerCase() === target);
+}
+
 export async function creditReferralReward(
   referralCodeUsed: string | undefined,
   bonusDays = 15
-): Promise<void> {
-  if (!referralCodeUsed) return;
+): Promise<ReferralRewardResult> {
+  if (!referralCodeUsed?.trim()) {
+    return { credited: false, bonusDays, panelExtended: false };
+  }
   const db = await readPlatform();
+  const target = referralCodeUsed.trim().toLowerCase();
   const idx = db.customers.findIndex(
-    (c) => c.referralCode.toLowerCase() === referralCodeUsed.trim().toLowerCase()
+    (c) => c.referralCode.toLowerCase() === target
   );
-  if (idx === -1) return;
-  db.customers[idx] = {
+  if (idx === -1) {
+    return {
+      credited: false,
+      bonusDays,
+      panelExtended: false,
+      error: "کد معرف یافت نشد",
+    };
+  }
+
+  const inviter = {
     ...db.customers[idx],
     invitedCount: db.customers[idx].invitedCount + 1,
     bonusDaysEarned: db.customers[idx].bonusDaysEarned + bonusDays,
     updatedAt: new Date().toISOString(),
   };
+  db.customers[idx] = inviter;
   await writePlatform(db);
+
+  // Locate inviter's latest approved subscription and extend it in PasarGuard
+  try {
+    const { listOrders } = await import("./orders-store");
+    const orders = await listOrders();
+    const inviterOrder = orders.find(
+      (o) =>
+        o.status === "approved" &&
+        (o.customerId === inviter.id ||
+          (Boolean(inviter.phone) && o.customerPhone === inviter.phone)) &&
+        Boolean(o.pasarguardUsername || o.existingSubCode)
+    );
+    const inviterUsername =
+      inviterOrder?.pasarguardUsername || inviterOrder?.existingSubCode;
+
+    if (!inviterUsername) {
+      return {
+        credited: true,
+        bonusDays,
+        inviterPhone: inviter.phone,
+        panelExtended: false,
+        error: "اشتراک فعالی برای معرف پیدا نشد",
+      };
+    }
+
+    const { extendPasarguardUserDays } = await import("./pasarguard");
+    const ext = await extendPasarguardUserDays(inviterUsername, bonusDays);
+    return {
+      credited: true,
+      bonusDays,
+      inviterPhone: inviter.phone,
+      inviterUsername,
+      panelExtended: ext.synced,
+      newExpiresAt: ext.expiresAt,
+      error: ext.error,
+    };
+  } catch (err) {
+    return {
+      credited: true,
+      bonusDays,
+      inviterPhone: inviter.phone,
+      panelExtended: false,
+      error: err instanceof Error ? err.message : "خطا در تمدید اشتراک معرف",
+    };
+  }
 }
 
 // ---------- TRIALS ----------

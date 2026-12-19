@@ -1,5 +1,5 @@
 import type { VpnOrder } from "./orders-store";
-import { formatToman, toPersianDigits } from "./format";
+import { formatIranDateTime, formatToman, toPersianDigits } from "./format";
 import { getEnvVar } from "./env";
 
 function escapeHtml(str: string): string {
@@ -11,6 +11,7 @@ function escapeHtml(str: string): string {
 
 function buildOrderCaption(order: VpnOrder): string {
   const typeLabel = order.orderType === "renewal" ? "تمدید اشتراک" : "سرویس جدید";
+  const iranTime = formatIranDateTime(order.createdAt);
   const lines = [
     `📥 <b>سفارش جدید ${escapeHtml(order.orderCode)}</b>`,
     `• نوع: ${typeLabel}`,
@@ -18,11 +19,19 @@ function buildOrderCaption(order: VpnOrder): string {
     `• مدت: ${toPersianDigits(order.durationMonths)} ماهه`,
     `• مبلغ: <b>${formatToman(order.amountToman)} تومان</b>`,
   ];
+  if (iranTime) {
+    lines.push(`• زمان (ایران): ${iranTime}`);
+  }
   if (order.existingSubCode) {
     lines.push(`• کد اشتراک قبلی: <code>${escapeHtml(order.existingSubCode)}</code>`);
   }
   if (order.customerContact) {
     lines.push(`• ارتباط مشتری: ${escapeHtml(order.customerContact)}`);
+  }
+  if (order.referralCodeUsed) {
+    lines.push(
+      `🎁 <b>رفرال:</b> دعوت‌شده با کد <code>${escapeHtml(order.referralCodeUsed)}</code> (هدیه ۱۵ روز پس از تایید)`
+    );
   }
   return lines.join("\n");
 }
@@ -117,15 +126,20 @@ export async function notifyAdminNewOrder(
 
 export async function notifyAdminOrderApproved(
   order: VpnOrder,
-  customCreds?: { token?: string; chatId?: string }
+  customCreds?: { token?: string; chatId?: string },
+  referralNote?: string
 ): Promise<void> {
   const token = customCreds?.token?.trim() || (await getEnvVar("TELEGRAM_BOT_TOKEN"));
   const chatId = customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
   if (!token || !chatId) return;
 
+  const iranTime = formatIranDateTime();
   const text = [
     `✅ <b>سفارش ${order.orderCode} تایید شد</b>`,
     `• پلن: ${order.planName} (${toPersianDigits(order.durationMonths)} ماهه)`,
+    order.pasarguardUsername ? `• یوزر: <code>${escapeHtml(order.pasarguardUsername)}</code>` : "",
+    iranTime ? `• زمان (ایران): ${iranTime}` : "",
+    referralNote ? `• ${referralNote}` : "",
     order.subscriptionUrl ? `• لینک: <code>${order.subscriptionUrl}</code>` : "",
   ]
     .filter(Boolean)
@@ -155,11 +169,16 @@ export async function notifySuperAdminResellerSale(
   const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
   if (!token || !chatId) return;
 
+  const iranTime = formatIranDateTime();
   const lines = [
     `💼 <b>فروش جدید نماینده (${escapeHtml(resellerBrand)})</b> • ${escapeHtml(order.orderCode)}`,
     `• پلن: ${escapeHtml(order.planName)} (${escapeHtml(order.trafficLabel)}) • ${toPersianDigits(order.durationMonths)} ماهه`,
     `• مبلغ فروش: ${formatToman(order.amountToman)} تومان`,
     `• سهم عمده کسرشده: <b>${formatToman(order.wholesaleToman ?? 0)} تومان</b>`,
+    iranTime ? `• زمان (ایران): ${iranTime}` : "",
+    order.referralCodeUsed
+      ? `🎁 رفرال: کد <code>${escapeHtml(order.referralCodeUsed)}</code>`
+      : "",
     typeof remainingBalance === "number"
       ? `• مانده کیف پول نماینده: ${formatToman(remainingBalance)} تومان`
       : "",

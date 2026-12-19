@@ -8,7 +8,7 @@ import {
 } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
 import { notifySuperAdminResellerSale } from "@/lib/telegram";
-import { formatToman, toPersianDigits } from "@/lib/format";
+import { formatIranDateTime, formatToman, toPersianDigits } from "@/lib/format";
 
 interface TelegramUpdate {
   callback_query?: {
@@ -134,14 +134,6 @@ export async function POST(
         }
         pasarguardSubUrl = pg.subscriptionUrl;
         pasarguardUsername = pg.username;
-
-        if (existing.referralCodeUsed) {
-          const settings = await getSettings();
-          await creditReferralReward(
-            existing.referralCodeUsed,
-            settings.referral?.bonusDays ?? 15
-          );
-        }
       }
 
       const updated = await updateOrderStatus(
@@ -160,6 +152,21 @@ export async function POST(
         return NextResponse.json({ ok: true });
       }
 
+      let referralLine = "";
+      if (action === "approve" && existing.referralCodeUsed) {
+        const settings = await getSettings();
+        const refRes = await creditReferralReward(
+          existing.referralCodeUsed,
+          settings.referral?.bonusDays ?? 15
+        );
+        if (refRes.credited) {
+          referralLine =
+            refRes.panelExtended && refRes.inviterUsername
+              ? `🎁 رفرال: +${toPersianDigits(refRes.bonusDays)} روز به اشتراک <code>${refRes.inviterUsername}</code> اضافه شد`
+              : `🎁 رفرال: کد <code>${existing.referralCodeUsed}</code> ثبت شد${refRes.error ? ` (${refRes.error})` : ""}`;
+        }
+      }
+
       if (action === "approve") {
         await notifySuperAdminResellerSale(updated, reseller.brandName, balanceAfter);
       }
@@ -173,19 +180,25 @@ export async function POST(
       });
 
       if (cq.message) {
+        const iranTime = formatIranDateTime();
         const statusFooter =
           action === "approve"
             ? [
                 `✅ <b>تایید شد</b> • ${updated.orderCode}`,
                 `• پلن: ${updated.planName} (${toPersianDigits(updated.durationMonths)} ماهه)`,
                 `• مبلغ: ${formatToman(updated.amountToman)} تومان`,
+                updated.pasarguardUsername
+                  ? `• یوزر: <code>${updated.pasarguardUsername}</code>`
+                  : "",
+                iranTime ? `• زمان (ایران): ${iranTime}` : "",
+                referralLine,
                 updated.subscriptionUrl
                   ? `• لینک اشتراک:\n<code>${updated.subscriptionUrl}</code>`
                   : "",
               ]
                 .filter(Boolean)
                 .join("\n")
-            : `❌ <b>رد شد</b> • ${updated.orderCode}\n• مبلغ: ${formatToman(updated.amountToman)} تومان`;
+            : `❌ <b>رد شد</b> • ${updated.orderCode}\n• مبلغ: ${formatToman(updated.amountToman)} تومان${iranTime ? `\n• زمان (ایران): ${iranTime}` : ""}`;
 
         if (cq.message.caption !== undefined) {
           await tgCall(token, "editMessageCaption", {

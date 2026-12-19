@@ -577,6 +577,53 @@
   will-change: transform, opacity;
 }
 
+/* Exciting Liquid Glass Launch Discount Capsule (Stripe / Apple Event sheen) */
+@keyframes launch-pill-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  45%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.launch-discount-pill {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background:
+    radial-gradient(120% 140% at 50% -20%, rgba(52, 211, 153, 0.24) 0%, rgba(16, 185, 129, 0.08) 58%, rgba(251, 191, 36, 0.1) 100%),
+    rgba(10, 14, 14, 0.82);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.3),
+    0 0 18px rgba(16, 185, 129, 0.22),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.launch-discount-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  animation: launch-pill-sheen 3.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-discount-pill::after {
+    animation: none !important;
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tier-beam-rotator,
   .tier-sheen-gold,

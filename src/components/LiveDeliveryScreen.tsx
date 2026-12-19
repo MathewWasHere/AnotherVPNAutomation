@@ -74,27 +74,38 @@ export function LiveDeliveryScreen({
   useEffect(() => {
     if (order.status !== "pending") return;
 
+    let inFlight = false;
+    let active = true;
+
     const pollOnce = async () => {
+      if (!active || inFlight) return;
       if (typeof document !== "undefined" && document.hidden) return;
+      inFlight = true;
       try {
-        const res = await fetch(`/api/orders/${order.id}`, { cache: "no-store" });
+        const res = await fetch(`/api/orders/${order.id}?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
         if (!res.ok) return;
         const data = (await res.json()) as { order?: VpnOrder };
-        if (data.order) {
+        if (active && data.order) {
           setOrder(data.order);
         }
       } catch {
         // Ignore transient drops
+      } finally {
+        inFlight = false;
       }
     };
 
-    const timer = setInterval(pollOnce, 2500);
+    void pollOnce();
+    const timer = setInterval(pollOnce, 1000);
     const onVisibility = () => {
-      if (!document.hidden) pollOnce();
+      if (!document.hidden) void pollOnce();
     };
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };

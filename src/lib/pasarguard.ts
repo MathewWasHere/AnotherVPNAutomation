@@ -58,11 +58,15 @@ export async function provisionPasarguardUser(
   const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
   const mockFlag = (await getEnvVar("MOCK_MODE"))?.trim().toLowerCase();
 
-  const prefix = resellerSlug ? `rs_${resellerSlug.replace(/[^a-z0-9]/gi, "")}` : "at";
-  const username =
-    order.orderType === "renewal" && order.existingSubCode
-      ? order.existingSubCode.trim()
-      : `${prefix}_${order.orderCode.toLowerCase().replace(/[^a-z0-9]/g, "")}_${randomHex(2)}`;
+  const isRenewal = order.orderType === "renewal" && Boolean(order.existingSubCode?.trim());
+  let username: string;
+  if (isRenewal && order.existingSubCode) {
+    username = order.existingSubCode.trim();
+  } else {
+    const { getNextUserSequence } = await import("./platform-store");
+    const seq = await getNextUserSequence();
+    username = String(seq);
+  }
 
   const totalDays = order.durationMonths * 30;
   const expireDate = new Date(Date.now() + totalDays * 24 * 60 * 60 * 1000);
@@ -77,7 +81,7 @@ export async function provisionPasarguardUser(
       expiresAt,
       subscriptionUrl:
         order.subscriptionUrl ||
-        `https://sub.anotherthing.vip/v1/sub/${prefix}_${token}`,
+        `https://sub.anotherthing.vip/v1/sub/${username}_${token}`,
     };
   }
 
@@ -99,59 +103,184 @@ export async function provisionPasarguardUser(
   const hwidLimit = matchedPlan?.devices ?? null;
 
   try {
-    const payload = {
-      username,
-      proxy_settings: { vless: {} },
-      expire: expiresAt,
-      data_limit: dataLimit,
-      data_limit_reset_strategy: "no_reset",
-      group_ids: [1],
-      hwid_limit: hwidLimit,
-      status: "active",
-      note: `Order ${order.orderCode} | ${order.planName}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
-    };
+    const maxAttempts = isRenewal ? 1 : 6;
+    let lastError = "";
+    const { getNextUserSequence } = await import("./platform-store");
 
-    const res = await fetch(`${baseUrl}/api/user`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (attempt > 0) {
+        const nextSeq = await getNextUserSequence();
+        username = String(nextSeq);
+      }
 
-    if (!res.ok) {
+      const payload = {
+        username,
+        proxy_settings: { vless: {} },
+        expire: expiresAt,
+        data_limit: dataLimit,
+        data_limit_reset_strategy: "no_reset",
+        group_ids: [1],
+        hwid_limit: hwidLimit,
+        status: "active",
+        note: `Order ${order.orderCode} | ${order.planName}${resellerSlug ? ` | reseller:${resellerSlug}` : ""}`,
+      };
+
+      const res = await fetch(`${baseUrl}/api/user`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          subscription_url?: string;
+          username?: string;
+        };
+
+        const subUrl = data.subscription_url
+          ? data.subscription_url.startsWith("http")
+            ? data.subscription_url
+            : `${baseUrl}${data.subscription_url}`
+          : undefined;
+
+        return {
+          synced: true,
+          mockMode: false,
+          subscriptionUrl: subUrl,
+          username: data.username || username,
+          expiresAt,
+        };
+      }
+
       const text = await res.text();
+      lastError = `HTTP ${res.status}: ${text}`;
+      const isDuplicate =
+        (res.status === 409 || res.status === 422) && /exist|duplicate|taken/i.test(text);
+      if (!isRenewal && isDuplicate) {
+        continue;
+      }
       return {
         synced: false,
         mockMode: false,
-        error: `HTTP ${res.status}: ${text}`,
+        error: lastError,
       };
     }
 
-    const data = (await res.json()) as {
-      subscription_url?: string;
-      username?: string;
-    };
-
-    const subUrl = data.subscription_url
-      ? data.subscription_url.startsWith("http")
-        ? data.subscription_url
-        : `${baseUrl}${data.subscription_url}`
-      : undefined;
-
     return {
-      synced: true,
+      synced: false,
       mockMode: false,
-      subscriptionUrl: subUrl,
-      username: data.username || username,
-      expiresAt,
+      error: lastError || "Could not allocate unique username",
     };
   } catch (err) {
     return {
       synced: false,
       mockMode: false,
       error: err instanceof Error ? err.message : "Pasarguard request failed",
+    };
+  }
+}
+
+export async function extendPasarguardUserDays(
+  username: string,
+  extraDays: number
+): Promise<PasarguardResult> {
+  const cleanUser = username.trim();
+  if (!cleanUser || extraDays <= 0) {
+    return { synced: false, mockMode: false, error: "Invalid username or days" };
+  }
+
+  const settings = await getSettings();
+  const baseUrl = (
+    settings.integrations?.pasarguardBaseUrl?.trim() ||
+    (await getEnvVar("PASARGUARD_BASE_URL"))?.trim() ||
+    DEFAULT_PASARGUARD_URL
+  ).replace(/\/+$/, "");
+  const apiKey = (await getEnvVar("PASARGUARD_API_KEY"))?.trim();
+  const mockFlag = (await getEnvVar("MOCK_MODE"))?.trim().toLowerCase();
+
+  if (mockFlag === "true" || !baseUrl || !apiKey) {
+    const mockExpire = new Date(Date.now() + extraDays * 24 * 60 * 60 * 1000);
+    return {
+      synced: true,
+      mockMode: true,
+      username: cleanUser,
+      expiresAt: toIsoUtc(mockExpire),
+    };
+  }
+
+  try {
+    const getRes = await fetch(
+      `${baseUrl}/api/user/${encodeURIComponent(cleanUser)}`,
+      {
+        method: "GET",
+        headers: { "X-API-Key": apiKey },
+      }
+    );
+    if (!getRes.ok) {
+      const errText = await getRes.text();
+      return {
+        synced: false,
+        mockMode: false,
+        username: cleanUser,
+        error: `GET HTTP ${getRes.status}: ${errText}`,
+      };
+    }
+
+    const existing = (await getRes.json()) as { expire?: string | number | null };
+    let currentExpireMs = Date.now();
+    if (typeof existing.expire === "number") {
+      currentExpireMs =
+        existing.expire < 1e12 ? existing.expire * 1000 : existing.expire;
+    } else if (typeof existing.expire === "string" && existing.expire.trim()) {
+      const parsed = Date.parse(existing.expire);
+      if (!Number.isNaN(parsed)) currentExpireMs = parsed;
+    }
+
+    const baseMs = Math.max(Date.now(), currentExpireMs);
+    const newExpiresAt = toIsoUtc(
+      new Date(baseMs + extraDays * 24 * 60 * 60 * 1000)
+    );
+
+    const putRes = await fetch(
+      `${baseUrl}/api/user/${encodeURIComponent(cleanUser)}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": apiKey,
+        },
+        body: JSON.stringify({
+          expire: newExpiresAt,
+          status: "active",
+        }),
+      }
+    );
+
+    if (!putRes.ok) {
+      const errText = await putRes.text();
+      return {
+        synced: false,
+        mockMode: false,
+        username: cleanUser,
+        error: `PUT HTTP ${putRes.status}: ${errText}`,
+      };
+    }
+
+    return {
+      synced: true,
+      mockMode: false,
+      username: cleanUser,
+      expiresAt: newExpiresAt,
+    };
+  } catch (err) {
+    return {
+      synced: false,
+      mockMode: false,
+      username: cleanUser,
+      error: err instanceof Error ? err.message : "Pasarguard extend error",
     };
   }
 }

@@ -28,3 +28,25 @@ export function formatRelativeTimeFa(isoDate: string): string {
   const days = Math.floor(hours / 24);
   return `${toPersianDigits(days)} روز پیش`;
 }
+
+export function formatIranDateTime(input?: string | Date): string {
+  const date = input ? new Date(input) : new Date();
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    const datePart = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(date);
+    const timePart = new Intl.DateTimeFormat("fa-IR", {
+      timeZone: "Asia/Tehran",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(date);
+    return `${datePart} - ساعت ${timePart}`;
+  } catch {
+    return date.toISOString();
+  }
+}
