@@ -91,11 +91,34 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json(
+        { error: "درخواست ارسال عکس ناقص بود؛ لطفاً دوباره تلاش کنید." },
+        { status: 400 }
+      );
+    }
+
     if (!body?.planId || !body?.receiptDataUrl || !body?.amountToman) {
       return NextResponse.json(
         { error: "اطلاعات سفارش ناقص است." },
         { status: 400 }
+      );
+    }
+
+    const receiptStr = String(body.receiptDataUrl);
+    if (!receiptStr.startsWith("data:image/")) {
+      return NextResponse.json(
+        { error: "فرمت تصویر فیش معتبر نیست؛ لطفاً اسکرین‌شات JPG یا PNG بفرستید." },
+        { status: 400 }
+      );
+    }
+    if (receiptStr.length > 2.8 * 1024 * 1024) {
+      return NextResponse.json(
+        { error: "حجم عکس بیش از حد مجاز است؛ لطفاً اسکرین‌شات فیش را ارسال کنید." },
+        { status: 413 }
       );
     }
 
@@ -174,9 +197,9 @@ export async function POST(req: NextRequest) {
       referralCodeUsed: body.referralCodeUsed
         ? String(body.referralCodeUsed)
         : undefined,
-      existingSubCode: body.existingSubCode,
-      customerContact: body.customerContact || handle,
-      receiptDataUrl: String(body.receiptDataUrl),
+      existingSubCode: body.existingSubCode ? String(body.existingSubCode) : undefined,
+      customerContact: String(body.customerContact || handle),
+      receiptDataUrl: receiptStr,
     });
 
     const customerToken = await signToken({
@@ -217,8 +240,13 @@ export async function POST(req: NextRequest) {
       telegramNotified = tg.ok;
     }
 
+    // Strip heavy base64 receiptDataUrl from response so mobile clients don't re-download it
+    const responseOrder = {
+      ...order,
+      receiptDataUrl: `/api/orders/${order.id}/receipt`,
+    };
     const res = NextResponse.json(
-      { order, customerToken, magicLink, telegramNotified },
+      { order: responseOrder, customerToken, magicLink, telegramNotified },
       { status: 201 }
     );
     res.cookies.set("pn_customer_token", customerToken, {

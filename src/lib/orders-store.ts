@@ -32,7 +32,9 @@ export interface VpnOrder {
 
 interface KVLike {
   get<T = unknown>(key: string, type: "json"): Promise<T | null>;
+  get(key: string, type: "text"): Promise<string | null>;
   put(key: string, value: string): Promise<void>;
+  delete?(key: string): Promise<void>;
 }
 
 function randomHex(byteLength: number): string {
@@ -113,7 +115,9 @@ const SEED_ORDERS: VpnOrder[] = [
 ];
 
 const KV_KEY = "orders_list";
+const KV_RECEIPT_PREFIX = "receipt:";
 let memoryOrders: VpnOrder[] | null = null;
+const memoryReceipts = new Map<string, string>();
 
 async function getCloudflareKV(): Promise<KVLike | null> {
   try {
@@ -159,7 +163,28 @@ async function readOrders(): Promise<VpnOrder[]> {
 async function writeOrders(orders: VpnOrder[]): Promise<void> {
   const kv = await getCloudflareKV();
   if (kv) {
-    await kv.put(KV_KEY, JSON.stringify(orders));
+    // Keep orders_list lightweight: offload up to 5 inline base64 receipts per write
+    // so orders_list never hits Cloudflare KV's 25MB value limit or slows 1s polling.
+    let offloaded = 0;
+    const compactOrders: VpnOrder[] = [];
+    for (const o of orders) {
+      if (
+        offloaded < 5 &&
+        o.receiptDataUrl &&
+        o.receiptDataUrl.startsWith("data:image/") &&
+        o.receiptDataUrl.length > 2000
+      ) {
+        await kv.put(`${KV_RECEIPT_PREFIX}${o.id}`, o.receiptDataUrl);
+        compactOrders.push({
+          ...o,
+          receiptDataUrl: `/api/orders/${o.id}/receipt`,
+        });
+        offloaded++;
+      } else {
+        compactOrders.push(o);
+      }
+    }
+    await kv.put(KV_KEY, JSON.stringify(compactOrders));
     return;
   }
 
@@ -178,6 +203,24 @@ async function writeOrders(orders: VpnOrder[]): Promise<void> {
       // ignore
     }
   }
+}
+
+export async function getOrderReceipt(id: string): Promise<string | null> {
+  const kv = await getCloudflareKV();
+  if (kv) {
+    const separated = await kv.get(`${KV_RECEIPT_PREFIX}${id}`, "text");
+    if (separated && separated.startsWith("data:")) {
+      return separated;
+    }
+  } else {
+    const mem = memoryReceipts.get(id);
+    if (mem) return mem;
+  }
+  const order = await getOrderById(id);
+  if (order?.receiptDataUrl && order.receiptDataUrl.startsWith("data:")) {
+    return order.receiptDataUrl;
+  }
+  return null;
 }
 
 export async function listOrders(resellerId?: string | null): Promise<VpnOrder[]> {
@@ -226,6 +269,15 @@ export async function createOrder(input: CreateOrderInput): Promise<VpnOrder> {
   const id = `ord_${randomHex(6)}`;
   const numCode = 4830 + orders.length;
   const giftCode = input.isGift ? `GIFT-${randomHex(3).toUpperCase()}` : undefined;
+  const kv = await getCloudflareKV();
+  let storedReceiptField = input.receiptDataUrl;
+  if (kv) {
+    await kv.put(`${KV_RECEIPT_PREFIX}${id}`, input.receiptDataUrl);
+    storedReceiptField = `/api/orders/${id}/receipt`;
+  } else {
+    memoryReceipts.set(id, input.receiptDataUrl);
+  }
+
   const order: VpnOrder = {
     id,
     orderCode: `PN-${numCode}`,
@@ -245,14 +297,15 @@ export async function createOrder(input: CreateOrderInput): Promise<VpnOrder> {
     referralCodeUsed: input.referralCodeUsed?.trim() || undefined,
     existingSubCode: input.existingSubCode?.trim() || undefined,
     customerContact: input.customerContact?.trim() || input.customerPhone || undefined,
-    receiptDataUrl: input.receiptDataUrl,
+    receiptDataUrl: storedReceiptField,
     status: "pending",
     createdAt: now,
     updatedAt: now,
   };
   const updated = [order, ...orders];
   await writeOrders(updated);
-  return order;
+  // Return full receiptDataUrl so Telegram sendPhoto receives the real image immediately
+  return { ...order, receiptDataUrl: input.receiptDataUrl };
 }
 
 export async function updateOrderStatus(
@@ -306,11 +359,24 @@ export async function clearOrderHistory(
   resellerId: string | null = null
 ): Promise<number> {
   const orders = await readOrders();
+  const removed = orders.filter((o) =>
+    resellerId === null
+      ? o.resellerId === null || o.resellerId === undefined
+      : o.resellerId === resellerId
+  );
   const kept = orders.filter((o) =>
     resellerId === null
       ? o.resellerId !== null && o.resellerId !== undefined
       : o.resellerId !== resellerId
   );
+  const kv = await getCloudflareKV();
+  if (kv && typeof kv.delete === "function") {
+    for (const r of removed.slice(0, 20)) {
+      await kv.delete(`${KV_RECEIPT_PREFIX}${r.id}`).catch(() => {});
+    }
+  } else {
+    for (const r of removed) memoryReceipts.delete(r.id);
+  }
   const removedCount = orders.length - kept.length;
   await writeOrders(kept);
   return removedCount;

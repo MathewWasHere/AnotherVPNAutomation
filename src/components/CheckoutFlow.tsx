@@ -571,7 +571,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
 
       const sendWithRetry = async (attemptsLeft: number): Promise<Response> => {
         const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 15000);
+        const timer = window.setTimeout(() => controller.abort(), 30000);
         try {
           return await fetch("/api/orders", {
             method: "POST",
@@ -581,7 +581,7 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
           });
         } catch (err) {
           if (attemptsLeft > 0) {
-            await new Promise((r) => setTimeout(r, 700));
+            await new Promise((r) => setTimeout(r, attemptsLeft === 2 ? 800 : 1600));
             return sendWithRetry(attemptsLeft - 1);
           }
           throw err;
@@ -590,14 +590,26 @@ export function CheckoutFlow({ initialSettings, reseller }: CheckoutFlowProps) {
         }
       };
 
-      const res = await sendWithRetry(1);
-
-      const data = (await res.json()) as {
+      const res = await sendWithRetry(2);
+      const rawText = await res.text();
+      let data: {
         order?: VpnOrder;
         customerToken?: string;
         magicLink?: string;
         error?: string;
-      };
+      } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        if (res.status === 413) {
+          throw new Error("حجم عکس زیاد است؛ لطفاً از فیش اسکرین‌شات بگیرید و دوباره بفرستید.");
+        }
+        throw new Error(
+          res.ok
+            ? "پاسخ سرور ناقص بود؛ لطفاً دوباره تلاش کنید."
+            : `خطای ارتباط با سرور (کد ${res.status})؛ لطفاً دوباره تلاش کنید.`
+        );
+      }
       if (!res.ok || !data.order) {
         throw new Error(data.error || "خطا در ثبت سفارش");
       }

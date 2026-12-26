@@ -48,7 +48,7 @@ export function ReceiptUploader({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*"
         onChange={handleFileChange}
         className="hidden"
       />
