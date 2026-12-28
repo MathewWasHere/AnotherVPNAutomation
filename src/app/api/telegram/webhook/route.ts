@@ -6,8 +6,8 @@ import { creditReferralReward } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
 import { formatIranDateTime, formatToman, toPersianDigits } from "@/lib/format";
 import {
-  isAuthorizedTelegramAdmin,
   syncOrderTelegramMessages,
+  verifyTelegramAdminAccess,
 } from "@/lib/telegram";
 
 interface TelegramUpdate {
@@ -50,7 +50,15 @@ export async function POST(req: NextRequest) {
     // Handle inline button click (Approve / Reject)
     if (update.callback_query) {
       const cq = update.callback_query;
-      if (!isAuthorizedTelegramAdmin(cq.from.id, adminChatId)) {
+      const extraAdminUserIds = await getEnvVar("TELEGRAM_ADMIN_USER_IDS");
+      const authorized = await verifyTelegramAdminAccess(
+        token,
+        cq.from.id,
+        adminChatId,
+        cq.message?.chat.id,
+        extraAdminUserIds
+      );
+      if (!authorized) {
         await tgCall(token, "answerCallbackQuery", {
           callback_query_id: cq.id,
           text: "شما دسترسی مدیریت ندارید.",
@@ -181,11 +189,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // Handle /start greeting
-    if (update.message?.text?.startsWith("/start")) {
+    // Handle /start greeting & /id helper (works in both DMs and groups)
+    const msgText = (update.message?.text || "").trim();
+    if (/^\/(id|chatid)(@\w+)?(\s|$)/i.test(msgText) && update.message) {
+      const chatIdOut = String(update.message.chat.id);
+      const userIdOut = update.message.from ? String(update.message.from.id) : "نامشخص";
       await tgCall(token, "sendMessage", {
         chat_id: update.message.chat.id,
-        text: "سلام! ربات مدیریت anotherthing آماده است. هر فیش واریزی جدید با دکمه‌های تایید و رد همین‌جا برایت ارسال می‌شود.",
+        text: `🆔 <b>اطلاعات شناسه تلگرام</b>\n• Chat ID (برای گروه/کانال/پی‌وی): <code>${chatIdOut}</code>\n• User ID شما: <code>${userIdOut}</code>`,
+        parse_mode: "HTML",
+      });
+    } else if (/^\/start(@\w+)?(\s|$)/i.test(msgText) && update.message) {
+      const chatIdOut = String(update.message.chat.id);
+      const isGroup = chatIdOut.startsWith("-");
+      await tgCall(token, "sendMessage", {
+        chat_id: update.message.chat.id,
+        text: isGroup
+          ? `سلام! ربات مدیریت anotherthing به گروه اضافه شد.\n• آیدی عددی گروه: <code>${chatIdOut}</code>\n\nاین آیدی را در <code>TELEGRAM_ADMIN_CHAT_ID</code> بگذارید تا تمام فیش‌ها اینجا بیاید و ادمین‌های گروه بتوانند تایید/رد بزنند.`
+          : `سلام! ربات مدیریت anotherthing آماده است.\n• آیدی عددی شما: <code>${chatIdOut}</code>\nهر فیش واریزی جدید با دکمه‌های تایید و رد همین‌جا برایت ارسال می‌شود.`,
+        parse_mode: "HTML",
       });
     }
 

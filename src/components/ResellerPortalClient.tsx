@@ -1316,7 +1316,7 @@ export function ResellerPortalClient({
                           telegramChatId: e.target.value,
                         })
                       }
-                      placeholder="Chat IDs (e.g. 5215123018, 987654321)"
+                      placeholder="Chat IDs / Group ID (e.g. -100123456 or 5215123018, 987654321)"
                       className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
                     />
                     <button

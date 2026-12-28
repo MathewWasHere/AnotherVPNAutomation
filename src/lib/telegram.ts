@@ -29,6 +29,55 @@ export function isAuthorizedTelegramAdmin(
   return parseChatIds(rawChatIds).includes(idStr);
 }
 
+/**
+ * Authorizes Telegram inline button clicks for:
+ * 1. Direct personal numeric IDs listed in rawChatIds (comma-separated) or extraUserIds.
+ * 2. Group/Supergroup chats (negative ID starting with `-`) listed in rawChatIds,
+ *    verifying via getChatMember that the clicker is a creator or administrator.
+ */
+export async function verifyTelegramAdminAccess(
+  token: string,
+  userId: number | string,
+  rawChatIds?: string | null,
+  messageChatId?: number | string | null,
+  extraUserIds?: string | null
+): Promise<boolean> {
+  const userStr = String(userId).trim();
+  if (!userStr) return false;
+
+  const allowedIds = parseChatIds(rawChatIds);
+  if (allowedIds.includes(userStr)) return true;
+
+  if (extraUserIds && parseChatIds(extraUserIds).includes(userStr)) {
+    return true;
+  }
+
+  const msgChatStr = messageChatId !== undefined && messageChatId !== null
+    ? String(messageChatId).trim()
+    : "";
+  if (
+    msgChatStr.startsWith("-") &&
+    allowedIds.includes(msgChatStr)
+  ) {
+    try {
+      const res = await fetch(
+        `https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(msgChatStr)}&user_id=${encodeURIComponent(userStr)}`
+      );
+      if (!res.ok) return false;
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        result?: { status?: string };
+      } | null;
+      const status = data?.result?.status;
+      return status === "creator" || status === "administrator";
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
 export async function syncOrderTelegramMessages(
   token: string,
   orderId: string,

@@ -8,9 +8,9 @@ import {
 } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
 import {
-  isAuthorizedTelegramAdmin,
   notifySuperAdminResellerSale,
   syncOrderTelegramMessages,
+  verifyTelegramAdminAccess,
 } from "@/lib/telegram";
 import { formatIranDateTime, formatToman, toPersianDigits } from "@/lib/format";
 
@@ -28,6 +28,7 @@ interface TelegramUpdate {
   };
   message?: {
     chat: { id: number };
+    from?: { id: number };
     text?: string;
   };
 }
@@ -62,7 +63,13 @@ export async function POST(
 
     if (update.callback_query) {
       const cq = update.callback_query;
-      if (!isAuthorizedTelegramAdmin(cq.from.id, adminChatId)) {
+      const authorized = await verifyTelegramAdminAccess(
+        token,
+        cq.from.id,
+        adminChatId,
+        cq.message?.chat.id
+      );
+      if (!authorized) {
         await tgCall(token, "answerCallbackQuery", {
           callback_query_id: cq.id,
           text: "شما دسترسی مدیریت این فروشگاه را ندارید.",
@@ -219,10 +226,24 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    if (update.message?.text?.startsWith("/start")) {
+    const msgText = (update.message?.text || "").trim();
+    if (/^\/(id|chatid)(@\w+)?(\s|$)/i.test(msgText) && update.message) {
+      const chatIdOut = String(update.message.chat.id);
+      const userIdOut = update.message.from ? String(update.message.from.id) : "نامشخص";
       await tgCall(token, "sendMessage", {
         chat_id: update.message.chat.id,
-        text: `سلام! ربات مدیریت فروشگاه ${reseller.brandName} متصل است. فیش‌های جدید با دکمه تایید و رد همین‌جا برایتان ارسال می‌شوند.`,
+        text: `🆔 <b>اطلاعات شناسه تلگرام</b>\n• Chat ID: <code>${chatIdOut}</code>\n• User ID شما: <code>${userIdOut}</code>`,
+        parse_mode: "HTML",
+      });
+    } else if (/^\/start(@\w+)?(\s|$)/i.test(msgText) && update.message) {
+      const chatIdOut = String(update.message.chat.id);
+      const isGroup = chatIdOut.startsWith("-");
+      await tgCall(token, "sendMessage", {
+        chat_id: update.message.chat.id,
+        text: isGroup
+          ? `سلام! ربات مدیریت فروشگاه ${reseller.brandName} به گروه اضافه شد.\n• آیدی عددی گروه: <code>${chatIdOut}</code>\nاین آیدی را در تنظیمات تلگرام پنل نمایندگی وارد کنید.`
+          : `سلام! ربات مدیریت فروشگاه ${reseller.brandName} متصل است.\n• آیدی عددی شما: <code>${chatIdOut}</code>\nفیش‌های جدید با دکمه تایید و رد همین‌جا برایتان ارسال می‌شوند.`,
+        parse_mode: "HTML",
       });
     }
 
