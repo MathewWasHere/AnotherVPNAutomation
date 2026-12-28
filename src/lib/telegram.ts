@@ -1,6 +1,79 @@
-import type { VpnOrder } from "./orders-store";
+import {
+  getOrderTelegramMessages,
+  saveOrderTelegramMessages,
+  type TelegramMessageRef,
+  type VpnOrder,
+} from "./orders-store";
 import { formatIranDateTime, formatToman, toPersianDigits } from "./format";
 import { getEnvVar } from "./env";
+
+export function parseChatIds(raw?: string | null): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const clean = part.trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out;
+}
+
+export function isAuthorizedTelegramAdmin(
+  userId: number | string,
+  rawChatIds?: string | null
+): boolean {
+  const idStr = String(userId).trim();
+  if (!idStr) return false;
+  return parseChatIds(rawChatIds).includes(idStr);
+}
+
+export async function syncOrderTelegramMessages(
+  token: string,
+  orderId: string,
+  statusFooter: string,
+  fallbackMessage?: TelegramMessageRef
+): Promise<void> {
+  const saved = await getOrderTelegramMessages(orderId).catch(() => []);
+  const targets: TelegramMessageRef[] = [...saved];
+  if (
+    fallbackMessage &&
+    !targets.some(
+      (t) =>
+        String(t.chatId) === String(fallbackMessage.chatId) &&
+        t.messageId === fallbackMessage.messageId
+    )
+  ) {
+    targets.push(fallbackMessage);
+  }
+
+  await Promise.allSettled(
+    targets.map((msg) => {
+      const method = msg.isCaption ? "editMessageCaption" : "editMessageText";
+      const body = msg.isCaption
+        ? {
+            chat_id: msg.chatId,
+            message_id: msg.messageId,
+            caption: statusFooter,
+            parse_mode: "HTML",
+            reply_markup: { inline_keyboard: [] },
+          }
+        : {
+            chat_id: msg.chatId,
+            message_id: msg.messageId,
+            text: statusFooter,
+            parse_mode: "HTML",
+            reply_markup: { inline_keyboard: [] },
+          };
+      return fetch(`https://api.telegram.org/bot${token}/${method}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    })
+  );
+}
 
 function escapeHtml(str: string): string {
   return str
@@ -71,9 +144,11 @@ export async function notifyAdminNewOrder(
   customCreds?: { token?: string; chatId?: string }
 ): Promise<{ ok: boolean; error?: string }> {
   const token = customCreds?.token?.trim() || (await getEnvVar("TELEGRAM_BOT_TOKEN"));
-  const chatId = customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
+  const rawChatIds =
+    customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
+  const chatIds = parseChatIds(rawChatIds);
 
-  if (!token || !chatId) {
+  if (!token || chatIds.length === 0) {
     return { ok: false, error: "Telegram credentials missing" };
   }
 
@@ -81,47 +156,78 @@ export async function notifyAdminNewOrder(
   const replyMarkup = buildOrderInlineKeyboard(order.id);
   const parsed = dataUrlToBlob(order.receiptDataUrl);
 
-  try {
-    if (parsed) {
-      const form = new FormData();
-      form.append("chat_id", chatId);
-      form.append("photo", parsed.blob, `receipt-${order.orderCode}.${parsed.ext}`);
-      form.append("caption", caption);
-      form.append("parse_mode", "HTML");
-      form.append("reply_markup", JSON.stringify(replyMarkup));
+  const sentRefs: TelegramMessageRef[] = [];
+  let lastError: string | undefined;
 
-      const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
-        method: "POST",
-        body: form,
-      });
-      if (res.ok) return { ok: true };
-    }
+  await Promise.allSettled(
+    chatIds.map(async (targetChatId) => {
+      try {
+        if (parsed) {
+          const form = new FormData();
+          form.append("chat_id", targetChatId);
+          form.append("photo", parsed.blob, `receipt-${order.orderCode}.${parsed.ext}`);
+          form.append("caption", caption);
+          form.append("parse_mode", "HTML");
+          form.append("reply_markup", JSON.stringify(replyMarkup));
 
-    const fallbackRes = await fetch(
-      `https://api.telegram.org/bot${token}/sendMessage`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: caption,
-          parse_mode: "HTML",
-          reply_markup: replyMarkup,
-        }),
+          const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+            method: "POST",
+            body: form,
+          });
+          if (res.ok) {
+            const json = (await res.json().catch(() => null)) as {
+              result?: { message_id?: number };
+            } | null;
+            if (typeof json?.result?.message_id === "number") {
+              sentRefs.push({
+                chatId: targetChatId,
+                messageId: json.result.message_id,
+                isCaption: true,
+              });
+            }
+            return;
+          }
+        }
+
+        const fallbackRes = await fetch(
+          `https://api.telegram.org/bot${token}/sendMessage`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: targetChatId,
+              text: caption,
+              parse_mode: "HTML",
+              reply_markup: replyMarkup,
+            }),
+          }
+        );
+
+        if (!fallbackRes.ok) {
+          lastError = await fallbackRes.text();
+          return;
+        }
+        const json = (await fallbackRes.json().catch(() => null)) as {
+          result?: { message_id?: number };
+        } | null;
+        if (typeof json?.result?.message_id === "number") {
+          sentRefs.push({
+            chatId: targetChatId,
+            messageId: json.result.message_id,
+            isCaption: false,
+          });
+        }
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : "Telegram error";
       }
-    );
+    })
+  );
 
-    if (!fallbackRes.ok) {
-      const errText = await fallbackRes.text();
-      return { ok: false, error: errText };
-    }
+  if (sentRefs.length > 0) {
+    await saveOrderTelegramMessages(order.id, sentRefs).catch(() => {});
     return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Telegram error",
-    };
   }
+  return { ok: false, error: lastError || "Telegram send failed" };
 }
 
 export async function notifyAdminOrderApproved(
@@ -130,8 +236,10 @@ export async function notifyAdminOrderApproved(
   referralNote?: string
 ): Promise<void> {
   const token = customCreds?.token?.trim() || (await getEnvVar("TELEGRAM_BOT_TOKEN"));
-  const chatId = customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
-  if (!token || !chatId) return;
+  const rawChatIds =
+    customCreds?.chatId?.trim() || (await getEnvVar("TELEGRAM_ADMIN_CHAT_ID"));
+  const chatIds = parseChatIds(rawChatIds);
+  if (!token || chatIds.length === 0) return;
 
   const iranTime = formatIranDateTime();
   const text = [
@@ -145,19 +253,19 @@ export async function notifyAdminOrderApproved(
     .filter(Boolean)
     .join("\n");
 
-  try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-      }),
-    });
-  } catch {
-    // Non-blocking notification
-  }
+  await Promise.allSettled(
+    chatIds.map((targetChatId) =>
+      fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: targetChatId,
+          text,
+          parse_mode: "HTML",
+        }),
+      })
+    )
+  );
 }
 
 export async function notifySuperAdminResellerSale(
@@ -166,8 +274,9 @@ export async function notifySuperAdminResellerSale(
   remainingBalance?: number
 ): Promise<void> {
   const token = await getEnvVar("TELEGRAM_BOT_TOKEN");
-  const chatId = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
-  if (!token || !chatId) return;
+  const rawChatIds = await getEnvVar("TELEGRAM_ADMIN_CHAT_ID");
+  const chatIds = parseChatIds(rawChatIds);
+  if (!token || chatIds.length === 0) return;
 
   const iranTime = formatIranDateTime();
   const lines = [
@@ -186,17 +295,17 @@ export async function notifySuperAdminResellerSale(
     .filter(Boolean)
     .join("\n");
 
-  try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: lines,
-        parse_mode: "HTML",
-      }),
-    });
-  } catch {
-    // Non-blocking notification
-  }
+  await Promise.allSettled(
+    chatIds.map((targetChatId) =>
+      fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: targetChatId,
+          text: lines,
+          parse_mode: "HTML",
+        }),
+      })
+    )
+  );
 }

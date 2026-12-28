@@ -116,8 +116,16 @@ const SEED_ORDERS: VpnOrder[] = [
 
 const KV_KEY = "orders_list";
 const KV_RECEIPT_PREFIX = "receipt:";
+const KV_TG_MSGS_PREFIX = "tg_msgs:";
 let memoryOrders: VpnOrder[] | null = null;
 const memoryReceipts = new Map<string, string>();
+const memoryTgMsgs = new Map<string, TelegramMessageRef[]>();
+
+export interface TelegramMessageRef {
+  chatId: string;
+  messageId: number;
+  isCaption: boolean;
+}
 
 async function getCloudflareKV(): Promise<KVLike | null> {
   try {
@@ -380,4 +388,32 @@ export async function clearOrderHistory(
   const removedCount = orders.length - kept.length;
   await writeOrders(kept);
   return removedCount;
+}
+
+export async function saveOrderTelegramMessages(
+  orderId: string,
+  refs: TelegramMessageRef[]
+): Promise<void> {
+  if (!orderId || refs.length === 0) return;
+  const kv = await getCloudflareKV();
+  if (kv) {
+    await kv.put(`${KV_TG_MSGS_PREFIX}${orderId}`, JSON.stringify(refs));
+    return;
+  }
+  memoryTgMsgs.set(orderId, refs);
+}
+
+export async function getOrderTelegramMessages(
+  orderId: string
+): Promise<TelegramMessageRef[]> {
+  if (!orderId) return [];
+  const kv = await getCloudflareKV();
+  if (kv) {
+    const stored = await kv.get<TelegramMessageRef[]>(
+      `${KV_TG_MSGS_PREFIX}${orderId}`,
+      "json"
+    );
+    return Array.isArray(stored) ? stored : [];
+  }
+  return memoryTgMsgs.get(orderId) ?? [];
 }

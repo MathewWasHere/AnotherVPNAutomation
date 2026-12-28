@@ -7,7 +7,11 @@ import {
   getResellerById,
 } from "@/lib/platform-store";
 import { getSettings } from "@/lib/settings-store";
-import { notifySuperAdminResellerSale } from "@/lib/telegram";
+import {
+  isAuthorizedTelegramAdmin,
+  notifySuperAdminResellerSale,
+  syncOrderTelegramMessages,
+} from "@/lib/telegram";
 import { formatIranDateTime, formatToman, toPersianDigits } from "@/lib/format";
 
 interface TelegramUpdate {
@@ -58,7 +62,7 @@ export async function POST(
 
     if (update.callback_query) {
       const cq = update.callback_query;
-      if (String(cq.from.id) !== adminChatId) {
+      if (!isAuthorizedTelegramAdmin(cq.from.id, adminChatId)) {
         await tgCall(token, "answerCallbackQuery", {
           callback_query_id: cq.id,
           text: "شما دسترسی مدیریت این فروشگاه را ندارید.",
@@ -200,23 +204,16 @@ export async function POST(
                 .join("\n")
             : `❌ <b>رد شد</b> • ${updated.orderCode}\n• مبلغ: ${formatToman(updated.amountToman)} تومان${iranTime ? `\n• زمان (ایران): ${iranTime}` : ""}`;
 
-        if (cq.message.caption !== undefined) {
-          await tgCall(token, "editMessageCaption", {
-            chat_id: cq.message.chat.id,
-            message_id: cq.message.message_id,
-            caption: statusFooter,
-            parse_mode: "HTML",
-            reply_markup: { inline_keyboard: [] },
-          });
-        } else {
-          await tgCall(token, "editMessageText", {
-            chat_id: cq.message.chat.id,
-            message_id: cq.message.message_id,
-            text: statusFooter,
-            parse_mode: "HTML",
-            reply_markup: { inline_keyboard: [] },
-          });
-        }
+        await syncOrderTelegramMessages(
+          token,
+          updated.id,
+          statusFooter,
+          {
+            chatId: String(cq.message.chat.id),
+            messageId: cq.message.message_id,
+            isCaption: cq.message.caption !== undefined,
+          }
+        );
       }
 
       return NextResponse.json({ ok: true });

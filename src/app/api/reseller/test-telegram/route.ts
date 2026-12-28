@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, type ResellerTokenPayload } from "@/lib/auth";
 import { getResellerById } from "@/lib/platform-store";
+import { parseChatIds } from "@/lib/telegram";
 
 export async function POST(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
@@ -24,9 +25,10 @@ export async function POST(req: NextRequest) {
     telegramChatId?: string;
   };
   const token = (body.telegramBotToken || reseller.telegramBotToken || "").trim();
-  const chatId = (body.telegramChatId || reseller.telegramChatId || "").trim();
+  const rawChatIds = (body.telegramChatId || reseller.telegramChatId || "").trim();
+  const chatIds = parseChatIds(rawChatIds);
 
-  if (!token || !chatId) {
+  if (!token || chatIds.length === 0) {
     return NextResponse.json(
       { error: "لطفاً ابتدا توکن ربات و چت‌آیدی عددی را وارد کنید." },
       { status: 400 }
@@ -44,23 +46,35 @@ export async function POST(req: NextRequest) {
       }),
     });
 
-    const msgRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: `✅ ربات فروشگاه ${reseller.brandName} با موفقیت متصل شد!\nاز این به بعد فیش‌های واریزی با دکمه‌های تایید و رد همین‌جا برایتان می‌آید.`,
-      }),
-    });
+    const msgResults = await Promise.allSettled(
+      chatIds.map((targetChatId) =>
+        fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: targetChatId,
+            text: `✅ ربات فروشگاه ${reseller.brandName} با موفقیت متصل شد!\nاز این به بعد فیش‌های واریزی با دکمه‌های تایید و رد همین‌جا برایتان می‌آید.`,
+          }),
+        })
+      )
+    );
+    const sentCount = msgResults.filter(
+      (r) => r.status === "fulfilled" && r.value.ok
+    ).length;
 
-    if (!whRes.ok || !msgRes.ok) {
+    if (!whRes.ok || sentCount === 0) {
       return NextResponse.json(
         { error: "توکن یا چت‌آیدی نامعتبر است (یا ربات را /start نکرده‌اید)." },
         { status: 400 }
       );
     }
 
-    return NextResponse.json({ ok: true, webhookUrl });
+    return NextResponse.json({
+      ok: true,
+      webhookUrl,
+      sentCount,
+      totalCount: chatIds.length,
+    });
   } catch {
     return NextResponse.json(
       { error: "خطا در ارتباط با API تلگرام" },
